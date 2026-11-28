@@ -10,8 +10,8 @@ enum PatternSection: String, CaseIterable, Identifiable {
 
 /// Every pattern in the app, plus its 30-second interview answer.
 enum PatternID: String, CaseIterable, Identifiable, Hashable {
-    case mvc, mvvm, viper, coordinator
-    case dependencyInjection, protocolOriented, facadeModules, serviceVsSingleton, decoupledLayers
+    case mvc, mvvm, mvp, viper, vip, coordinator, unidirectional
+    case dependencyInjection, protocolOriented, facadeModules, repository, factoryBuilder, serviceVsSingleton, decoupledLayers, featureModules
     case delegate, pubSub, completionHandler, promisesAsync
     case declarative, stateManagement
 
@@ -19,8 +19,8 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
 
     var section: PatternSection {
         switch self {
-        case .mvc, .mvvm, .viper, .coordinator: .ui
-        case .dependencyInjection, .protocolOriented, .facadeModules, .serviceVsSingleton, .decoupledLayers: .system
+        case .mvc, .mvvm, .mvp, .viper, .vip, .coordinator, .unidirectional: .ui
+        case .dependencyInjection, .protocolOriented, .facadeModules, .repository, .factoryBuilder, .serviceVsSingleton, .decoupledLayers, .featureModules: .system
         case .delegate, .pubSub, .completionHandler, .promisesAsync: .callbacks
         case .declarative, .stateManagement: .swiftUI
         }
@@ -46,6 +46,15 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
                 tradeoff: "In UIKit you hand-roll bindings (closures, Combine). Overkill for trivial screens.",
                 interviewLine: "The test for MVVM: can I test canSave without a simulator? If yes, the arrow points the right way.",
                 files: ["App/Patterns/UI/MVVM/NoteViewModel.swift", "App/Patterns/UI/MVVM/MVVMNoteViewController.swift"])
+        case .mvp:
+            PatternInfo(
+                title: "MVP (Passive View)", symbol: "rectangle.portrait.and.arrow.right",
+                oneLiner: "The view is passive: it forwards events and obeys commands. The presenter holds all the logic.",
+                whatItIs: "View ↔ Presenter through a protocol (MVPNoteView). The presenter pushes commands like setSaveEnabled into the view.",
+                whenToUse: "UIKit screens where you want presenter tests with a fake view and no binding framework.",
+                tradeoff: "Chatty view protocols that grow with every label. MVVM binds state instead of pushing commands.",
+                interviewLine: "MVP pushes commands into a dumb view, and MVVM exposes state the view binds to. Both make logic testable without UIKit.",
+                files: ["App/Patterns/UI/MVP/MVPNote.swift"])
         case .viper:
             PatternInfo(
                 title: "VIPER", symbol: "square.grid.3x2",
@@ -55,6 +64,15 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
                 tradeoff: "Many files and protocols per screen. Slow to change for small features.",
                 interviewLine: "VIPER buys explicit boundaries with boilerplate. I usually get most of the value from MVVM plus a coordinator.",
                 files: ["App/Patterns/UI/VIPER/NoteVIPER.swift"])
+        case .vip:
+            PatternInfo(
+                title: "Clean Swift (VIP)", symbol: "arrow.triangle.2.circlepath",
+                oneLiner: "View → Interactor → Presenter → View: data goes one way round a loop, as plain Request/Response/ViewModel structs.",
+                whatItIs: "The View sends a Request to the Interactor (business logic), which passes a Response to the Presenter, which displays a ViewModel back on the View.",
+                whenToUse: "Teams wanting VIPER-level boundaries with a one-way flow that's easy to test hop by hop.",
+                tradeoff: "Three structs and three protocols per use case. Heavy for small screens.",
+                interviewLine: "VIPER's view and presenter talk both ways. VIP makes it a one-way cycle, so each hop is a pure input-output test.",
+                files: ["App/Patterns/UI/VIP/NoteVIP.swift"])
         case .coordinator:
             PatternInfo(
                 title: "Coordinator / Routing", symbol: "arrow.triangle.branch",
@@ -64,6 +82,15 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
                 tradeoff: "More objects to keep alive. You must manage child coordinators and their lifetimes.",
                 interviewLine: "Screens shouldn't know what comes after them. The coordinator does, so I can reorder a flow without touching a screen.",
                 files: ["App/Patterns/UI/Coordinator/ThanksFlowCoordinator.swift"])
+        case .unidirectional:
+            PatternInfo(
+                title: "Unidirectional (TCA / Redux)", symbol: "arrow.right.circle",
+                oneLiner: "State changes in exactly one place: a reducer that takes the current state and an action.",
+                whatItIs: "The View sends Actions to a Store, which runs reduce(&state, action). Async work comes back as Effects that emit more Actions.",
+                whenToUse: "Complex screens with many events and async work, where you want every state change traceable and testable.",
+                tradeoff: "Ceremony for every event. Large app-wide stores need scoping, or every change re-renders too much.",
+                interviewLine: "If every change goes through one reducer, I can replay a bug from its action log and test it without a UI.",
+                files: ["App/Patterns/UI/Unidirectional/NoteFeature.swift"])
         case .dependencyInjection:
             PatternInfo(
                 title: "Dependency Injection", symbol: "syringe",
@@ -91,6 +118,24 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
                 tradeoff: "A facade can become a god object. Keep it small and split it by capability.",
                 interviewLine: "I put subsystems in Swift packages with one public facade. Access control enforces the boundary, so it's more than a convention.",
                 files: ["Packages/PumpkinKit/Sources/PumpkinStorage/ThanksVault.swift", "Packages/PumpkinKit/Sources/PumpkinRPC/PumpkinPatchClient.swift"])
+        case .repository:
+            PatternInfo(
+                title: "Repository", symbol: "tray.2",
+                oneLiner: "One collection-like API for your models that hides whether data came from cache, disk or network.",
+                whatItIs: "ThanksRepository reads cache → disk, and writes disk first, then cache, then syncs remote. Callers just call notes() and save(_:).",
+                whenToUse: "Offline-first apps, or any feature that reads from more than one source.",
+                tradeoff: "Easy to grow into a god object. Cache invalidation and conflict rules still need explicit design.",
+                interviewLine: "The repository decides the source of truth. For offline-first, local is the truth and the network is just sync.",
+                files: ["App/Patterns/System/RepositoryDemo.swift"])
+        case .factoryBuilder:
+            PatternInfo(
+                title: "Factory & Builder", symbol: "hammer",
+                oneLiner: "A factory picks and wires the concrete type. A builder assembles a value step by step and validates once.",
+                whatItIs: "NoteScreenFactory.make(.mvvm) returns a UIViewController with its dependencies set. ThankYouNoteBuilder chains to/saying/with and builds a valid note or nil.",
+                whenToUse: "Factory: screens or objects needing dependencies the caller shouldn't know. Builder: multi-step or user-driven construction.",
+                tradeoff: "In Swift, default arguments often replace a builder. A factory with a giant switch becomes a dumping ground.",
+                interviewLine: "A factory keeps construction and dependencies in one place, and returns a fresh instance so nothing is shared by accident.",
+                files: ["App/Patterns/System/FactoryBuilderDemo.swift"])
         case .serviceVsSingleton:
             PatternInfo(
                 title: "Services vs Singletons", symbol: "1.circle",
@@ -109,6 +154,15 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
                 tradeoff: "More modules and protocols up front. Don't layer a weekend prototype.",
                 interviewLine: "My test: could I swap disk storage for CloudKit without touching a view? If yes, the layers are real.",
                 files: ["Packages/PumpkinKit/Package.swift", "Packages/PumpkinKit/Sources/PumpkinDomain/Domain.swift"])
+        case .featureModules:
+            PatternInfo(
+                title: "Feature Modules", symbol: "shippingbox",
+                oneLiner: "Split each feature into a tiny interface module and an implementation module, wired at one composition root.",
+                whatItIs: "ThanksHistoryInterface holds the protocol. ThanksHistory implements it with internal screens. Only AppContainer imports the implementation.",
+                whenToUse: "Growing apps and teams: faster incremental builds, isolated preview apps, clear ownership.",
+                tradeoff: "More Package.swift plumbing, and a cross-feature change touches several modules.",
+                interviewLine: "Features depend on each other's interfaces, never implementations. That's what keeps builds fast and ownership clear as the team grows.",
+                files: ["Packages/PumpkinKit/Sources/ThanksHistoryInterface/ThanksHistoryProviding.swift", "Packages/PumpkinKit/Sources/ThanksHistory/ThanksHistoryModule.swift", "App/Patterns/System/FeatureModulesDemo.swift"])
         case .delegate:
             PatternInfo(
                 title: "Delegate", symbol: "person.2",
@@ -171,13 +225,19 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .mvc: UIKitScreen { MVCNoteViewController(notes: container.notes, onSaved: container.didSave) }
         case .mvvm: UIKitScreen { MVVMNoteViewController(viewModel: NoteViewModel(notes: container.notes, onSaved: container.didSave)) }
+        case .mvp: UIKitScreen { MVPNoteViewController(presenter: MVPNotePresenter(notes: container.notes, onSaved: container.didSave)) }
         case .viper: UIKitScreen { NoteModule.build(notes: container.notes, onSaved: container.didSave) }
+        case .vip: UIKitScreen { VIPNoteViewController.build(notes: container.notes, onSaved: container.didSave) }
         case .coordinator: CoordinatorDemoView()
+        case .unidirectional: NoteFeatureView()
         case .dependencyInjection: DependencyInjectionDemo()
         case .protocolOriented: ProtocolOrientedDemo()
         case .facadeModules: FacadeDemo()
+        case .repository: RepositoryDemo()
+        case .factoryBuilder: FactoryBuilderDemo()
         case .serviceVsSingleton: ServiceVsSingletonDemo()
         case .decoupledLayers: DecoupledLayersDemo()
+        case .featureModules: FeatureModulesDemo()
         case .delegate: UIKitScreen { DelegateHostViewController() }
         case .pubSub: PubSubDemo()
         case .completionHandler: CompletionHandlerDemo()
@@ -206,7 +266,7 @@ struct PatternCatalogView: View {
         NavigationStack {
             List {
                 Section {
-                    Text("Write a thank-you note, pick a pumpkin. The same tiny feature is built in every pattern, so you can compare them side by side. Each screen opens with a 30-second interview answer.")
+                    Text("Write a thank-you note, pick a pumpkin. The same tiny feature is built in every pattern, so you can compare them side by side. Each screen shows how the pattern is wired in this app, plus swipeable interview cards.")
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
@@ -247,7 +307,7 @@ struct PatternScreen: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            AnswerCard(info: pattern.info, deeper: pattern.goDeeper)
+            PatternHeader(pattern: pattern)
             Divider()
             pattern.demo(container: container)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

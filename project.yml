@@ -24,6 +24,10 @@ targets:
         product: PumpkinStorage
       - package: PumpkinKit
         product: PumpkinRPC
+      - package: PumpkinKit
+        product: ThanksHistoryInterface
+      - package: PumpkinKit
+        product: ThanksHistory
     info:
       path: App/Info.plist
       properties:

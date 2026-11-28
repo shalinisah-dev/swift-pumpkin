@@ -1,0 +1,548 @@
+{
+ "mvc": [
+  {
+   "kind": "direct",
+   "round": "coding",
+   "question": "In UIKit MVC, why do view controllers become massive, and how would you fix that without leaving MVC?",
+   "answer": "They soak up networking callbacks, delegate and data source methods, trait changes, model observation and business logic. DeLong's fix stays inside UIKit: a parent view controller owns the layout and embeds small child controllers, each running one region of the screen. Children pass user actions up through delegates until a parent can act on them.",
+   "source": "Dave DeLong, A Better MVC, Part 3: Fixing Massive View Controller (2017)",
+   "url": "https://davedelong.com/blog/2017/11/06/a-better-mvc-part-3-fixing-massive-view-controller/"
+  },
+  {
+   "kind": "indirect",
+   "round": "systemDesign",
+   "question": "A lead wants to replace plain MVC with a custom third-party architecture across the app. What long-term costs do you raise?",
+   "answer": "DeLong argues that patterns living outside UIKit carry ongoing costs. New hires have to learn the app and the custom architecture. Every OS feature, such as size classes, Dynamic Type or state restoration, needs extra work to fit the pattern. If requirements outgrow a third-party dependency, the whole app has to fork it or wait.",
+   "source": "Dave DeLong, A Better MVC, Part 1: The Problems (2017)",
+   "url": "https://davedelong.com/blog/2017/11/06/a-better-mvc-part-1-the-problems/"
+  },
+  {
+   "kind": "indirect",
+   "round": "coding",
+   "question": "A 1,500-line view controller is mostly table data source code and networking. What do you extract first, and why?",
+   "answer": "Eidhof pulls the data source into its own class that maps index paths to items and configures cells, so it can be reused and tested alone. Filtering logic moves onto the model, networking and caching move into a class that reports back through callbacks, and layout code moves into UIView subclasses. View controllers are the least reusable code you have.",
+   "source": "Chris Eidhof, Lighter View Controllers, objc.io Issue 1 (2013)",
+   "url": "https://www.objc.io/issues/1-view-controllers/lighter-view-controllers/"
+  }
+ ],
+ "mvvm": [
+  {
+   "kind": "direct",
+   "round": "coding",
+   "question": "MVVM vs MVC in UIKit: what exactly moves into the view model, and what does that buy you?",
+   "answer": "Presentation logic moves over, such as joining a name with an optional salutation or turning a date into a string. The view model exposes ready-to-show strings, and viewDidLoad just assigns them to labels. Tests then check those strings directly, without building a view controller, so changes to the view hierarchy don't break them. Furrow calls it a refinement of MVC.",
+   "source": "Ash Furrow, Introduction to MVVM, objc.io Issue 13 (2014)",
+   "url": "https://www.objc.io/issues/13-architecture/mvvm/"
+  },
+  {
+   "kind": "indirect",
+   "round": "coding",
+   "question": "The model changes from network updates while the screen is visible. How does your view model keep the view in sync?",
+   "answer": "With an immutable model, the view model can set its display properties once in its initializer. A mutable model needs a binding mechanism so each change flows from the model through the view model to the view. Furrow notes that KVO works but is verbose. He preferred ReactiveCocoa, while stressing that MVVM itself doesn't require any framework.",
+   "source": "Ash Furrow, Introduction to MVVM, objc.io Issue 13 (2014)",
+   "url": "https://www.objc.io/issues/13-architecture/mvvm/"
+  },
+  {
+   "kind": "indirect",
+   "round": "systemDesign",
+   "question": "Your team is debating MVC versus MVVM with coordinators for a new app. What questions should settle it?",
+   "answer": "The objc.io authors build one app in five patterns instead of picking a winner. They reduce the choice to two shared problems: how the view and the model talk to each other, and where non-model state lives, such as selection or scroll position. So compare candidates on data flow and view state, not on the pattern's name.",
+   "source": "Chris Eidhof, Matt Gallagher, Florian Kugler, App Architecture, objc.io (2018)",
+   "url": "https://www.objc.io/books/app-architecture/"
+  }
+ ],
+ "mvp": [
+  {
+   "kind": "direct",
+   "round": "coding",
+   "question": "What is Passive View, and how does it differ from Supervising Controller?",
+   "answer": "In Passive View the view has no logic. It forwards input, and the presenter updates the model and sets every widget. Supervising Controller lets the view handle simple declarative mappings itself, which leaves that code untested. Passive View relies less on observers and binding, so it's more explicit and easier to debug.",
+   "source": "Martin Fowler, Passive View (2006)",
+   "url": "https://martinfowler.com/eaaDev/PassiveScreen.html"
+  },
+  {
+   "kind": "indirect",
+   "round": "coding",
+   "question": "You need to unit-test form validation and error display without instantiating UIKit. How do you structure the screen?",
+   "answer": "Apply Fowler's Humble View rule: \"any object that is difficult to test should have minimal behavior.\" Put validation and display decisions in a presenter, and hide the view behind a protocol. In tests a test double stands in for the view and records what the presenter set. Passive View is the most humble option, but needs that double.",
+   "source": "Martin Fowler, GUI Architectures (2006)",
+   "url": "https://martinfowler.com/eaaDev/uiArchs.html"
+  },
+  {
+   "kind": "indirect",
+   "round": "systemDesign",
+   "question": "Two screens show the same model and must both update when it changes. Observer synchronization or explicit flow synchronization?",
+   "answer": "Fowler compares the two. With observer synchronization, each controller ignores the other widgets and just reacts to the model, which helps when several windows show the same data. The catch is that implicit observer behavior is hard to trace and debug. Flow synchronization updates controls explicitly and is easier to follow, but the form has to know every dependent widget.",
+   "source": "Martin Fowler, GUI Architectures (2006)",
+   "url": "https://martinfowler.com/eaaDev/uiArchs.html"
+  }
+ ],
+ "viper": [
+  {
+   "kind": "direct",
+   "round": "systemDesign",
+   "question": "Walk through VIPER's roles. Who owns business logic, who decides to navigate, and who performs the transition?",
+   "answer": "The Interactor holds one use case's business logic as a plain object with no UIKit. The Presenter formats results, reacts to input and decides when to navigate. The Wireframe owns the windows and view controllers and performs the transitions. The View is a passive protocol-backed screen. Entities are plain data that only the Interactor touches.",
+   "source": "Jeff Gilbert and Conrad Stoll, Architecting iOS Apps with VIPER, objc.io Issue 13 (2014)",
+   "url": "https://www.objc.io/issues/13-architecture/viper/"
+  },
+  {
+   "kind": "indirect",
+   "round": "systemDesign",
+   "question": "The team might replace Core Data next year. How do you keep business logic from depending on the persistence technology?",
+   "answer": "In VIPER the Interactor works with Entities through a data manager layer that hides Core Data, so the store can be swapped. The Interactor never hands Entities to the Presenter. The Swift addendum suggests passing lightweight structs between layers and using type safety to stop entities from leaking across boundaries.",
+   "source": "Jeff Gilbert and Conrad Stoll, Architecting iOS Apps with VIPER, objc.io Issue 13 (2014)",
+   "url": "https://www.objc.io/issues/13-architecture/viper/"
+  },
+  {
+   "kind": "indirect",
+   "round": "systemDesign",
+   "question": "Adopting VIPER produced many tiny files per screen and the team is frustrated. How do you adopt it pragmatically?",
+   "answer": "The authors admit VIPER creates many small objects and say deviating from it is fine when that still serves single responsibility. Start by building new features with it rather than rewriting old ones. Build the Interactor first, then the Presenter, then the View, so a tested logic layer exists before any UI does.",
+   "source": "Jeff Gilbert and Conrad Stoll, Architecting iOS Apps with VIPER, objc.io Issue 13 (2014)",
+   "url": "https://www.objc.io/issues/13-architecture/viper/"
+  }
+ ],
+ "vip": [
+  {
+   "kind": "direct",
+   "round": "systemDesign",
+   "question": "Trace one user action through Clean Swift's VIP cycle. What types cross each boundary?",
+   "answer": "The view controller calls the Interactor through a BusinessLogic protocol, passing a Request model. The Interactor asks a worker for orders, keeps them in its DataStore, and sends a Response to the presenter through a PresentationLogic protocol. The presenter then turns that Response into a ViewModel for display. Each step only goes forward through a protocol.",
+   "source": "Clean Swift, CleanStore sample: ListOrdersInteractor.swift",
+   "url": "https://github.com/Clean-Swift/CleanStore/blob/master/CleanStore/Scenes/ListOrders/ListOrdersInteractor.swift"
+  },
+  {
+   "kind": "indirect",
+   "round": "coding",
+   "question": "A selected order must reach the detail scene without the detail screen reaching back into the list. How?",
+   "answer": "In Clean Swift the Router adopts a DataPassing protocol that exposes the scene's DataStore. On navigation it reads the source store and writes into the destination's store, which is passed inout, for example destination.order = source.orders?[selectedRow]. The same code path works whether navigation comes from a segue or from instantiating the destination and calling show.",
+   "source": "Clean Swift, CleanStore sample: ListOrdersRouter.swift",
+   "url": "https://github.com/Clean-Swift/CleanStore/blob/master/CleanStore/Scenes/ListOrders/ListOrdersRouter.swift"
+  },
+  {
+   "kind": "indirect",
+   "round": "coding",
+   "question": "Your presenter calls back into the view controller. How do you avoid a retain cycle and keep formatting testable?",
+   "answer": "The CleanStore presenter holds a weak, optional reference typed as a DisplayLogic protocol, so it never retains the controller, and a call does nothing once the controller is gone. Date and currency formatting happen in the presenter as it maps a Response into a ViewModel. A test can therefore pass in any object that conforms to that protocol.",
+   "source": "Clean Swift, CleanStore sample: ListOrdersPresenter.swift",
+   "url": "https://github.com/Clean-Swift/CleanStore/blob/master/CleanStore/Scenes/ListOrders/ListOrdersPresenter.swift"
+  }
+ ],
+ "coordinator": [
+  {
+   "kind": "direct",
+   "round": "coding",
+   "question": "What problem does the Coordinator pattern solve, and how do child coordinators stay alive and get cleaned up?",
+   "answer": "View controllers end up building and presenting the next screen, which ties them to one flow. A coordinator is a plain object that owns that flow. Each parent keeps its children in an array so they aren't deallocated. When a child finishes, it tells its parent through a delegate method, and the parent removes it.",
+   "source": "Soroush Khanlou, The Coordinator (2015)",
+   "url": "https://khanlou.com/2015/01/the-coordinator/"
+  },
+  {
+   "kind": "indirect",
+   "round": "coding",
+   "question": "This detail screen must open from two different flows. How do you avoid it knowing where it came from?",
+   "answer": "DeLong says a view controller should manage either the sequence of screens or the UI, never both. The list turns the selected row into a model object and tells its delegate the user wants to view it. A parent flow controller that embeds the navigation stack decides what comes next, so either flow can host the same screen.",
+   "source": "Dave DeLong, A Better MVC, Part 2: Fixing Encapsulation (2017)",
+   "url": "https://davedelong.com/blog/2017/11/06/a-better-mvc-part-2-fixing-encapsulation/"
+  },
+  {
+   "kind": "indirect",
+   "round": "systemDesign",
+   "question": "An edit-profile screen needs to save via an API call. Does the POST belong in the view controller?",
+   "answer": "Khanlou puts model mutation in the coordinator, along with navigation and flow decisions like whether to show login. View controllers stay inert: they display data and report user input through delegate methods, and the coordinator does the save or the API call. Creating a coordinator is kept separate from starting it, so you control when work begins.",
+   "source": "Soroush Khanlou, Coordinators Redux (2015)",
+   "url": "https://khanlou.com/2015/10/coordinators-redux/"
+  }
+ ],
+ "unidirectional": [
+  {
+   "kind": "direct",
+   "round": "systemDesign",
+   "question": "Explain TCA's State, Action, Reducer, Store and Effects. What do you gain, and what does it cost?",
+   "answer": "State is a value type, and Action is an enum of everything that can happen. The Reducer updates state and returns effects, like network calls, that feed actions back in. The Store runs it all. You get one consistent way to change state and features you can compose, at the cost of more setup than plain SwiftUI.",
+   "source": "Point-Free, The Composable Architecture README",
+   "url": "https://github.com/pointfreeco/swift-composable-architecture"
+  },
+  {
+   "kind": "indirect",
+   "round": "coding",
+   "question": "Async responses mutate the same screen state from three places, and bugs depend on arrival order. How do you make updates predictable?",
+   "answer": "Use Redux's rules. State is read-only, and the only way to change it is to dispatch an action, a plain object describing what happened. Pure reducers take the previous state and the action and return the next state. Updates apply in a fixed order with no subtle races, and you can log and replay actions while debugging.",
+   "source": "Redux docs, Three Principles",
+   "url": "https://redux.js.org/understanding/thinking-in-redux/three-principles"
+  },
+  {
+   "kind": "indirect",
+   "round": "coding",
+   "question": "How do you test a feature where a tap fires a network request that later updates state?",
+   "answer": "TCA's TestStore makes you assert how state changes after every action you send. Actions that come back from effects have to be asserted with receive. The network client comes in through @Dependency, so each test can swap in a deterministic mock. The trade-off is longer tests, because every step needs an assertion.",
+   "source": "Point-Free, The Composable Architecture README",
+   "url": "https://github.com/pointfreeco/swift-composable-architecture"
+  }
+ ],
+ "dependencyInjection": [
+  {
+   "kind": "direct",
+   "round": "swift",
+   "question": "Initializer, property and parameter injection in Swift: when do you choose each?",
+   "answer": "Use initializer injection for your own types, so an object is ready the moment it exists. Use property injection for system classes you can't initialize, like storyboard view controllers, accepting that a property may be left unset or changed later. Use parameter injection for legacy code, static APIs, or a dependency that only one call needs.",
+   "source": "John Sundell, Different flavors of dependency injection in Swift (2017)",
+   "url": "https://www.swiftbysundell.com/articles/different-flavors-of-dependency-injection-in-swift/"
+  },
+  {
+   "kind": "indirect",
+   "round": "systemDesign",
+   "question": "A teammate proposes a global service locator so any class can fetch its dependencies. What's your concern?",
+   "answer": "With a locator, every class depends on the locator itself, and its real dependencies are hidden in scattered lookup calls instead of showing in its constructor. Fowler accepts a locator for application code you control. He prefers injection for components that other people reuse, and says separating configuration from use matters more than which you choose.",
+   "source": "Martin Fowler, Inversion of Control Containers and the Dependency Injection pattern (2004)",
+   "url": "https://martinfowler.com/articles/injection.html"
+  },
+  {
+   "kind": "indirect",
+   "round": "coding",
+   "question": "A view controller loaded from a storyboard needs an API client, but you don't control its initializer. How do you inject it?",
+   "answer": "Use property-based injection: give the view controller a property for the client, usually with a sensible default, and set it after creation. This is the standard approach for system classes you can't initialize yourself. The cost is that a mutable property can be left unset or changed unexpectedly, so prefer initializer injection wherever you control creation.",
+   "source": "John Sundell, Different flavors of dependency injection in Swift (2017)",
+   "url": "https://www.swiftbysundell.com/articles/different-flavors-of-dependency-injection-in-swift/"
+  }
+ ],
+ "protocolOriented": [
+  {
+   "kind": "direct",
+   "round": "swift",
+   "question": "some versus any: what's the real difference, and which should be your default?",
+   "answer": "A value of type any P is an existential box. It may need heap allocation, its calls can't be optimized away, and protocols with associated types are awkward to use this way. SE-0335 adds the any keyword so that cost is visible. Generics should be the default, and some fits when the concrete type is fixed at compile time.",
+   "source": "Swift Evolution, SE-0335 Introduce existential any (Swift 5.6)",
+   "url": "https://github.com/swiftlang/swift-evolution/blob/main/proposals/0335-existential-any.md"
+  },
+  {
+   "kind": "indirect",
+   "round": "swift",
+   "question": "A function returns a long nested generic type that leaks implementation details. How do you hide it without losing performance?",
+   "answer": "Return an opaque type, such as some Shape. Callers only know the value conforms to the protocol, but unlike an existential the compiler keeps the concrete type, so it can optimize through generics. The constraint is that every return statement in the function must produce the same concrete type.",
+   "source": "Swift Evolution, SE-0244 Opaque Result Types (Swift 5.1)",
+   "url": "https://github.com/swiftlang/swift-evolution/blob/main/proposals/0244-opaque-result-types.md"
+  },
+  {
+   "kind": "indirect",
+   "round": "swift",
+   "question": "A type implements a method that also lives in a protocol extension, yet the extension's version runs. Why?",
+   "answer": "Only methods declared as protocol requirements are customization points. A method that exists only in a protocol extension is statically dispatched, so when you call through the protocol type you get the extension's version and the type's own version is skipped. The fix is to declare the method in the protocol itself and keep the extension as its default implementation.",
+   "source": "Dave Abrahams, Protocol-Oriented Programming in Swift, WWDC (2015)",
+   "url": "https://developer.apple.com/videos/play/wwdc2015/408/"
+  }
+ ],
+ "facadeModules": [
+  {
+   "kind": "direct",
+   "round": "systemDesign",
+   "question": "Facade versus Gateway: what's the difference, and who writes each?",
+   "answer": "A Facade simplifies a complex API, and the provider usually writes it for everyone who uses the service. A Gateway is written by the client for its own needs: it wraps an external system behind an interface in the app's own terms and translates calls in both directions. Fowler says encapsulating the foreign API is reason enough to write one.",
+   "source": "Martin Fowler, Gateway (2021)",
+   "url": "https://martinfowler.com/articles/gateway-pattern.html"
+  },
+  {
+   "kind": "indirect",
+   "round": "systemDesign",
+   "question": "A third-party analytics SDK is imported in forty files and now must be replaced. How do you prevent that next time?",
+   "answer": "Wrap the dependency behind a protocol so only one file imports the framework, and keep the concrete type private behind a factory. Sundell suggests counting how many files import each dependency to find where encapsulation is weak. He also warns that over-encapsulating makes designs rigid, so aim for balance.",
+   "source": "John Sundell, Code encapsulation in Swift (2018)",
+   "url": "https://www.swiftbysundell.com/posts/code-encapsulation-in-swift"
+  },
+  {
+   "kind": "indirect",
+   "round": "systemDesign",
+   "question": "Sibling modules in your Swift package need shared helper APIs, but app clients shouldn't use them. How do you expose them?",
+   "answer": "Use the package access level from SE-0386. Before it, cross-module use meant making the API public, which let any client \"form unwanted source dependencies on the API.\" Public symbols also have to be exported from the built module, which adds code size. Package access shares the API within the package without adding it to the external surface.",
+   "source": "Swift Evolution, SE-0386 New access modifier: package (Swift 5.9)",
+   "url": "https://github.com/swiftlang/swift-evolution/blob/main/proposals/0386-package-access-modifier.md"
+  }
+ ],
+ "repository": [
+  {
+   "kind": "direct",
+   "round": "systemDesign",
+   "question": "What is the Repository pattern, and what does it centralize?",
+   "answer": "A Repository sits between the domain and the data-mapping layer and presents stored objects as if they were an in-memory collection. Clients describe what they want with declarative query criteria, and the repository's mapping code runs the actual data access. Query construction lives in one place, and dependencies point one way, from the domain to the mapping layer.",
+   "source": "Martin Fowler, Edward Hieatt, Rob Mee, Repository (2003)",
+   "url": "https://martinfowler.com/eaaCatalog/repository.html"
+  },
+  {
+   "kind": "indirect",
+   "round": "coding",
+   "question": "You must ship a feature before the storage choice is decided. How do you avoid rewriting the view model later?",
+   "answer": "Van der Lee starts with a protocol such as UserRepository that defines create, find and delete. The view model gets it through its initializer and only knows the protocol. Start with an in-memory actor, and later swap in a UserDefaults or Core Data version without touching the view model. The in-memory version also makes tests simple.",
+   "source": "Antoine van der Lee, Repository design pattern in Swift explained using code examples (2024)",
+   "url": "https://www.avanderlee.com/swift/repository-design-pattern/"
+  },
+  {
+   "kind": "indirect",
+   "round": "systemDesign",
+   "question": "Similar query logic for the same entities is duplicated across many view models. Where should it live, and why?",
+   "answer": "Move it into a Repository. Fowler says it pays off most when there are many domain classes or heavy querying, because query construction is concentrated in one place instead of copied around. Clients submit declarative criteria and never touch the data mapping, so storage details stay on one side of a one-way dependency.",
+   "source": "Martin Fowler, Edward Hieatt, Rob Mee, Repository (2003)",
+   "url": "https://martinfowler.com/eaaCatalog/repository.html"
+  }
+ ],
+ "factoryBuilder": [
+  {
+   "kind": "direct",
+   "round": "swift",
+   "question": "When is the Builder pattern still worth it in Swift, given structs and value types?",
+   "answer": "Sundell says value types removed many uses for it. It still pays off when a value type isn't practical, as with Objective-C APIs, and in public frameworks where you want customization without exposing mutable properties. Chained calls collect settings privately, and build() returns a separate, immutable result. The cost is an extra builder type to write.",
+   "source": "John Sundell, Using the builder pattern in Swift (2018)",
+   "url": "https://www.swiftbysundell.com/articles/using-the-builder-pattern-in-swift/"
+  },
+  {
+   "kind": "indirect",
+   "round": "coding",
+   "question": "Fast browsing builds a queue of stale requests on one shared movie loader. How do you fix the design?",
+   "answer": "Stop sharing the loader. A MovieLoaderFactory holds what really should be shared, such as the cache and the URLSession, and gives each view controller its own loader. The loader's deinit cancels its pending requests, so stale work dies with the screen. View controllers pass the factory along, not a loader.",
+   "source": "John Sundell, Using the factory pattern to avoid shared state in Swift (2017)",
+   "url": "https://www.swiftbysundell.com/articles/using-the-factory-pattern-to-avoid-shared-state-in-swift/"
+  },
+  {
+   "kind": "indirect",
+   "round": "swift",
+   "question": "A mutable attributed string is handed to the database while still being modified, causing crashes. What design prevents this?",
+   "answer": "Accumulate the text in a builder that keeps its mutable string private and returns a separate, finished result from build(). Callers never hold the mutable object, so nothing can change it after handoff. Sundell says builders close down a lot of public mutable APIs and stop mutable state from being shared by accident.",
+   "source": "John Sundell, Using the builder pattern in Swift (2018)",
+   "url": "https://www.swiftbysundell.com/articles/using-the-builder-pattern-in-swift/"
+  }
+ ],
+ "serviceVsSingleton": [
+  {
+   "kind": "direct",
+   "round": "systemDesign",
+   "question": "Singletons versus injected services: what goes wrong with UserManager.shared, and how do you migrate?",
+   "answer": "Singletons are \"global mutable shared state\", they hide dependencies, and they live for the whole run, which often forces optionals. Sundell's migration defines services as protocols and passes them through initializers. An existing singleton can usually conform with no implementation changes, so you can migrate one view controller at a time by passing UserManager.shared in.",
+   "source": "John Sundell, Avoiding singletons in Swift (2017)",
+   "url": "https://www.swiftbysundell.com/articles/avoiding-singletons-in-swift/"
+  },
+  {
+   "kind": "indirect",
+   "round": "coding",
+   "question": "Tests pass individually but fail together because one test logs a user in. What's the root cause, and the fix?",
+   "answer": "The state lives in a singleton that survives the whole test run and is hard to reset to a clean state. Sundell's fix is to stop reaching for shared instances. Inject protocol-typed services such as a user and a logout service through initializers, so each test builds fresh, isolated instances.",
+   "source": "John Sundell, Avoiding singletons in Swift (2017)",
+   "url": "https://www.swiftbysundell.com/articles/avoiding-singletons-in-swift/"
+  },
+  {
+   "kind": "indirect",
+   "round": "systemDesign",
+   "question": "Some resources should be shared, like an image cache. How do you share them without a singleton's downsides?",
+   "answer": "Put the shared pieces, such as the cache and the URLSession, inside a factory that you inject, and have it create a fresh object for each consumer's changing state. Sundell's movie loader example shares the cache but gives each screen its own request queue. The cost is more types and owning each instance's lifetime.",
+   "source": "John Sundell, Using the factory pattern to avoid shared state in Swift (2017)",
+   "url": "https://www.swiftbysundell.com/articles/using-the-factory-pattern-to-avoid-shared-state-in-swift/"
+  }
+ ],
+ "decoupledLayers": [
+  {
+   "kind": "direct",
+   "round": "systemDesign",
+   "question": "State the dependency rule. How does a use case call out to a presenter without breaking it?",
+   "answer": "Source code dependencies can only point inward. Inner circles never name anything in outer circles, including framework data formats. When control has to flow outward, the use case calls an interface defined in its own layer, and the outer presenter implements it. Polymorphism keeps the source dependency pointing inward while control flows out.",
+   "source": "Robert C. Martin, The Clean Architecture (2012)",
+   "url": "https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html"
+  },
+  {
+   "kind": "indirect",
+   "round": "systemDesign",
+   "question": "The domain layer passes Core Data managed objects straight up to views. What's the risk, and the fix?",
+   "answer": "Data crossing a boundary should be simple, isolated structures such as plain structs or DTOs, shaped for the inner layer. Uncle Bob says: \"We don't want to cheat and pass Entities or Database rows.\" Passing framework rows upward couples every layer to the database's format, so map them into plain values at the boundary.",
+   "source": "Robert C. Martin, The Clean Architecture (2012)",
+   "url": "https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html"
+  },
+  {
+   "kind": "indirect",
+   "round": "systemDesign",
+   "question": "The same business rules must power iPhone, iPad and Mac apps. How do you layer the code?",
+   "answer": "Keep business logic in plain objects with no UI dependency, like VIPER's Interactors, so they can be reused across form factors. Give each form factor its own presenters and views. Put a data manager in front of persistence so the store can change too. The authors list reuse across iPhone, iPad and Mac as a goal.",
+   "source": "Jeff Gilbert and Conrad Stoll, Architecting iOS Apps with VIPER, objc.io Issue 13 (2014)",
+   "url": "https://www.objc.io/issues/13-architecture/viper/"
+  }
+ ],
+ "featureModules": [
+  {
+   "kind": "direct",
+   "round": "systemDesign",
+   "question": "Why split an app into dozens of SPM feature modules? What do you actually gain?",
+   "answer": "isowords splits its client and server into 86 modules. Developers can build one feature without compiling the whole app, which speeds up builds and keeps SwiftUI previews stable. Picking only the needed modules also kept its App Clip under the 10 MB uncompressed limit. The README doesn't discuss drawbacks.",
+   "source": "Point-Free, isowords README: Hyper-modularization",
+   "url": "https://github.com/pointfreeco/isowords"
+  },
+  {
+   "kind": "indirect",
+   "round": "systemDesign",
+   "question": "Onboarding only appears on first launch, so QA keeps reinstalling the app to test it. How would you restructure the code?",
+   "answer": "Put the onboarding flow in its own module and build a small preview app from just the modules it needs, so the flow runs on its own. isowords does this for exactly that reason. Its onboarding shows only on first launch, so testing it in the full app would mean reinstalling again and again.",
+   "source": "Point-Free, isowords README: Hyper-modularization",
+   "url": "https://github.com/pointfreeco/isowords"
+  },
+  {
+   "kind": "indirect",
+   "round": "systemDesign",
+   "question": "Feature A must navigate to Feature B, but feature modules shouldn't import each other. How do you wire it?",
+   "answer": "Feature modules depend only on shared foundation modules such as a design system, never on each other. The app target is a thin coordinator layer: it imports the features and navigates between them. A feature takes closures, like an action callback, so the host decides what happens next. Each feature can also ship as its own microapp for early QA.",
+   "source": "Majid Jabrayilov, Microapps architecture in Swift: Feature modules (2022)",
+   "url": "https://swiftwithmajid.com/2022/01/19/microapps-architecture-in-swift-feature-modules/"
+  }
+ ],
+ "delegate": [
+  {
+   "kind": "direct",
+   "round": "swift",
+   "question": "Delegate protocol or closures: how do you choose for a component's callbacks in Swift?",
+   "answer": "Delegate protocols are familiar and group related events, but if the delegate is nil when a decision is needed, it's unclear what should happen. Passing a closure in the initializer removes that ambiguity and makes the API hard to misuse. Closures can cause retain cycles if they capture the owner. For several callbacks, group closures in a configuration struct.",
+   "source": "John Sundell, Delegation in Swift (2018)",
+   "url": "https://www.swiftbysundell.com/articles/delegation-in-swift/"
+  },
+  {
+   "kind": "indirect",
+   "round": "coding",
+   "question": "After adding a delegate to your custom component, neither the component nor its owning screen ever deallocates. What happened?",
+   "answer": "The owner holds the component strongly, and the component holds its delegate, the owner, strongly, so they keep each other alive. Declare the delegate property weak. Sundell's naming conventions also help: delegate methods start with the delegating type's name, take the delegating object as the first argument, and don't expose implementation details.",
+   "source": "John Sundell, Delegation in Swift (2018)",
+   "url": "https://www.swiftbysundell.com/articles/delegation-in-swift/"
+  },
+  {
+   "kind": "indirect",
+   "round": "coding",
+   "question": "A tap inside a deeply nested child view controller must trigger navigation owned several levels up. How do you route it?",
+   "answer": "DeLong's children delegate user actions upward. Each parent relays the action until it reaches a level that can act, such as the controller that owns the navigation controller. Children never reach sideways or up the hierarchy themselves, so each stays reusable, and the code that owns the flow handles it.",
+   "source": "Dave DeLong, A Better MVC, Part 3: Fixing Massive View Controller (2017)",
+   "url": "https://davedelong.com/blog/2017/11/06/a-better-mvc-part-3-fixing-massive-view-controller/"
+  }
+ ],
+ "pubSub": [
+  {
+   "kind": "direct",
+   "round": "swift",
+   "question": "Compare delegation, NotificationCenter and KVO by coupling and fan-out. When does each fit?",
+   "answer": "NSHipster ranks them by how tightly they couple. Delegates and callbacks are loosely coupled and one-to-one. Notifications are loosely coupled and broadcast to any number of observers, so the poster doesn't know who listens. KVO is tightly coupled and one-to-many, and it watches key paths, not named events. Pick by who needs to know and how many.",
+   "source": "Mattt, NSNotification & NSNotificationCenter, NSHipster (2013)",
+   "url": "https://nshipster.com/nsnotification-and-nsnotificationcenter/"
+  },
+  {
+   "kind": "indirect",
+   "round": "coding",
+   "question": "A notification handler updates a label and sometimes misbehaves or crashes. What do you check?",
+   "answer": "Notifications are delivered on the thread that posted them, so a handler that touches UI may need to hop to the main queue. Observers should be removed before they're deallocated. With the block-based API, keep the returned token so you can remove the observer, and watch for blocks that capture self.",
+   "source": "Mattt, NSNotification & NSNotificationCenter, NSHipster (2013)",
+   "url": "https://nshipster.com/nsnotification-and-nsnotificationcenter/"
+  },
+  {
+   "kind": "indirect",
+   "round": "systemDesign",
+   "question": "NotificationCenter is used everywhere and nobody knows who reacts to what. How do you make observation safer and clearer?",
+   "answer": "Sundell says app-wide broadcasting loosens relationships between parts and casts away type safety. Instead, define an observation protocol with one method per event and default empty implementations. Store observers in weak wrappers keyed by ObjectIdentifier, so there are no retain cycles and insertion is constant-time. The trade-off is more internal code and more types.",
+   "source": "John Sundell, Observers in Swift, Part 1 (2018)",
+   "url": "https://www.swiftbysundell.com/articles/observers-in-swift-part-1/"
+  }
+ ],
+ "completionHandler": [
+  {
+   "kind": "direct",
+   "round": "swift",
+   "question": "What's wrong with a completion handler taking Data? and Error?, and how does Result fix it?",
+   "answer": "With two optionals, both can be nil, so the caller can land in a state that makes no sense, and the compiler can't guarantee the data is there. Result splits the outcome into exactly two cases, success with a value or failure with an error, and the compiler makes callers handle each one.",
+   "source": "John Sundell, The power of Result types in Swift (2018)",
+   "url": "https://www.swiftbysundell.com/articles/the-power-of-result-types-in-swift/"
+  },
+  {
+   "kind": "indirect",
+   "round": "swift",
+   "question": "Code review finds a function with several early returns that sometimes never calls its completion. How do you prevent this bug class?",
+   "answer": "SE-0296 names this exact failure: forgetting to call the completion on an early return, or forgetting to return after calling it. With async/await the function just returns a value or throws, so ordinary control flow and error handling replace the hand-wired callback. Nesting and verbose error paths also go away.",
+   "source": "Swift Evolution, SE-0296 Async/await (Swift 5.5)",
+   "url": "https://github.com/swiftlang/swift-evolution/blob/main/proposals/0296-async-await.md"
+  },
+  {
+   "kind": "indirect",
+   "round": "coding",
+   "question": "A view model stores a completion closure that references the view controller, and the screen never deallocates. Fix it.",
+   "answer": "Escaping closures are stored, so they capture whatever they use. When the view model holds a closure that captures the controller, you get a retain cycle. Capturing weak self works, but the compiler won't warn you if you forget it. Sundell suggests capturing only the objects the closure needs, for example in a context tuple.",
+   "source": "John Sundell, Capturing objects in Swift closures (2017)",
+   "url": "https://www.swiftbysundell.com/articles/capturing-objects-in-swift-closures/"
+  }
+ ],
+ "promisesAsync": [
+  {
+   "kind": "direct",
+   "round": "swift",
+   "question": "How do you wrap a completion-handler API with async/await, and which rule must never be broken?",
+   "answer": "Inside withCheckedContinuation or its throwing version, call the old API and resume the continuation from its callback. Every path must resume exactly once. A checked continuation traps on a double resume in every build and logs a warning if it's dropped. With the unsafe version, a double resume is undefined behavior and a dropped one silently leaks the suspended task.",
+   "source": "Swift Evolution, SE-0300 Continuations for interfacing async tasks with synchronous code (Swift 5.5)",
+   "url": "https://github.com/swiftlang/swift-evolution/blob/main/proposals/0300-continuation.md"
+  },
+  {
+   "kind": "indirect",
+   "round": "swift",
+   "question": "Profiling shows checked continuations in a hot path. Can you switch to unsafe ones, and what do you give up?",
+   "answer": "The checked and unsafe variants have identical APIs. SE-0300 suggests starting with checked and switching to unsafe once performance matters and the interface is verified. What you lose is the safety net: resuming twice becomes undefined behavior instead of a trap, and a dropped continuation leaks the task with no warning.",
+   "source": "Swift Evolution, SE-0300 Continuations for interfacing async tasks with synchronous code (Swift 5.5)",
+   "url": "https://github.com/swiftlang/swift-evolution/blob/main/proposals/0300-continuation.md"
+  },
+  {
+   "kind": "indirect",
+   "round": "coding",
+   "question": "A UIKit button handler must call an async method and show errors. How do you bridge sync and async?",
+   "answer": "Wrap the call in a Task inside the ordinary handler method. Inside it you can use do/try/catch, avoid retain-cycle workarounds, and rely on the main actor for UI updates. Old callback APIs can be wrapped once with a checked throwing continuation. A Combine publisher that emits one value can be adapted with a continuation or its values property.",
+   "source": "John Sundell, Connecting async/await to other Swift code (2021)",
+   "url": "https://www.swiftbysundell.com/articles/connecting-async-await-with-other-swift-code/"
+  }
+ ],
+ "declarative": [
+  {
+   "kind": "direct",
+   "round": "swift",
+   "question": "Imperative UIKit vs declarative SwiftUI: what fundamentally changes in how you update the screen?",
+   "answer": "UIKit views are long-lived objects that hold state and are changed by explicit commands. SwiftUI views are lightweight structs whose body describes the UI \"as a function of their inputs.\" When inputs change, body runs again and produces a fresh description. SwiftUI then reconciles it with the screen, for example by working out list insertions and deletions itself.",
+   "source": "Apple, SwiftUI Essentials, WWDC (2019)",
+   "url": "https://developer.apple.com/videos/play/wwdc2019/216/"
+  },
+  {
+   "kind": "indirect",
+   "round": "coding",
+   "question": "A form uses isTyping, isSubmitting and isEmpty flags, and sometimes shows a spinner and an error together. How do you fix it?",
+   "answer": "Those flags allow impossible combinations. List the real visual states (empty, typing, submitting, success, error) and replace the overlapping booleans with one status value. Then remove redundant state: isEmpty can be computed from the answer text. The React example goes from seven state variables to three, and new states no longer break old ones.",
+   "source": "React docs, Reacting to Input with State",
+   "url": "https://react.dev/learn/reacting-to-input-with-state"
+  },
+  {
+   "kind": "indirect",
+   "round": "coding",
+   "question": "A search field and a results list are siblings. Where does the query live, and how does the field change it?",
+   "answer": "Keep the minimal state, the query text, in the closest common parent, and pass it down to both children. The filtered results are derived, not stored. Data only flows down, so the parent also passes a setter function, and the field calls it from its change handler. That's React's inverse data flow, and SwiftUI bindings do the same job.",
+   "source": "React docs, Thinking in React",
+   "url": "https://react.dev/learn/thinking-in-react"
+  }
+ ],
+ "stateManagement": [
+  {
+   "kind": "direct",
+   "round": "swift",
+   "question": "With an @Observable model, how do you choose between @State, @Environment, @Bindable, or a plain property?",
+   "answer": "Apple boils it down to three questions. If the view owns the model, use @State. If it needs to come from the environment, use @Environment. If the view only needs bindings to edit it, use @Bindable. Otherwise use a plain stored property. Views re-render only when properties they actually read in body change.",
+   "source": "Apple, Discover Observation in SwiftUI, WWDC (2023)",
+   "url": "https://developer.apple.com/videos/play/wwdc2023/10149/"
+  },
+  {
+   "kind": "indirect",
+   "round": "coding",
+   "question": "A child Play button must toggle the parent's isPlaying, but passing a copy loses sync. What's the correct wiring?",
+   "answer": "Keep one source of truth. The parent owns it as private @State. The child declares @Binding with no initial value, and the parent passes $isPlaying. The child can now read and write without owning the data. Reading a value in body creates the dependency, so SwiftUI recomputes the affected views without any manual syncing.",
+   "source": "Apple, Data Flow Through SwiftUI, WWDC (2019)",
+   "url": "https://developer.apple.com/videos/play/wwdc2019/226/"
+  },
+  {
+   "kind": "indirect",
+   "round": "swift",
+   "question": "After migrating to @Observable, a screen's model resets whenever its parent redraws. What's wrong?",
+   "answer": "The view creates its @Observable instance as a plain property, so the instance is recreated whenever the parent redraws, and its values reset. Wrap it in @State so it lives as long as the view does. Wals' rule is that only the view that creates the instance should apply @State. Views that receive it shouldn't.",
+   "source": "Donny Wals, Comparing @Observable to ObservableObjects (2024)",
+   "url": "https://www.donnywals.com/comparing-observable-to-observableobjects/"
+  }
+ ]
+}

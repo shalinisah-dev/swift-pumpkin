@@ -11,6 +11,15 @@ extension PatternID {
         case .mvvm:
             ("A view model exposes UI state, not domain data. Combine isn't required for bindings; it earns its keep when you chain UI input down to network calls.",
              "Rui Peres, \"MVVM with Combine\", Kodeco (2019)")
+        case .mvp:
+            ("Passive View strips the widgets of logic, even of updating themselves, so the presenter can be tested without the UI framework. The price is a presenter that does all the populating by hand.",
+             "Martin Fowler, \"Passive View\" (2006)")
+        case .vip:
+            ("Clean Swift applies Uncle Bob's Clean Architecture to iOS one use case at a time. The CleanStore sample builds a whole create-order flow through the cycle, so read it to see where routing and data passing go.",
+             "Clean-Swift, CleanStore sample app (GitHub)")
+        case .unidirectional:
+            ("TCA models a feature as state, actions, a reducer and effects, and its TestStore makes you assert every state change an action causes. Missed changes fail the test.",
+             "Point-Free, The Composable Architecture (GitHub); objc.io, App Architecture (2018)")
         case .viper:
             ("Keep persistence types out of interactors: a data manager converts NSManagedObject into plain structs at the boundary. The letters aren't a build order either, so start from the Entity.",
              "Gilbert & Stoll, objc.io #13 (2014); Michael Katz, Kodeco (2020)")
@@ -26,12 +35,21 @@ extension PatternID {
         case .facadeModules:
             ("A facade is only a boundary if the compiler enforces it. Put the subsystem in its own Swift package so its internals are `internal`. Otherwise it's a suggestion.",
              "Swift Package Manager docs; see PumpkinKit in this repo")
+        case .repository:
+            ("A repository mediates between the domain and data mapping, behaving like an in-memory collection of domain objects. Query logic lives behind it, not in callers.",
+             "Hieatt & Mee, \"Repository\", in Fowler's PoEAA catalog (2003)")
+        case .factoryBuilder:
+            ("Make a factory return a new instance per operation instead of reusing one shared object. That removes a whole class of shared-mutable-state bugs between requests.",
+             "John Sundell, \"Using the factory pattern to avoid shared state\" (2017); Kodeco, Design Patterns by Tutorials")
         case .serviceVsSingleton:
             ("You can retrofit a singleton without a rewrite: define a small protocol (e.g. LogOutService), add `extension UserManager: LogOutService {}`, and inject the protocol. An optional currentUser is often a symptom of global state.",
              "John Sundell, \"Avoiding singletons in Swift\" (2017)")
         case .decoupledLayers:
             ("Convert at the boundary: outer layers translate their types (managed objects, DTOs) into domain structs, so the domain never imports a framework.",
              "Gilbert & Stoll, objc.io #13 (2014)")
+        case .featureModules:
+            ("isowords splits client and server into 86 modules. The payoff is faster builds, stable SwiftUI previews and an App Clip small enough to ship, plus preview apps that build one feature alone.",
+             "Point-Free, isowords README (GitHub)")
         case .delegate:
             ("An optional delegate creates an ambiguous 'nobody's listening' state. If a decision is required, take a closure in init instead. Convention: prefix methods with the delegating type and pass the delegator first.",
              "John Sundell, \"Delegation in Swift\" (2018)")

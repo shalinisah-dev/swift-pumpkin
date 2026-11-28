@@ -2,9 +2,9 @@
 
 # SwiftPumpkin 🎃
 
-**A Swift design-patterns refresher you can run.** One tiny Thanksgiving feature, *write a thank-you note and pick a pumpkin*, is built 15 ways: MVC, MVVM, VIPER, Coordinator, DI, protocols, facades and modules, services vs singletons, layers, delegates, pub/sub, completion handlers, async/await, and SwiftUI state.
+**A Swift design-patterns refresher you can run.** One tiny Thanksgiving feature, *write a thank-you note and pick a pumpkin*, is built 21 ways: MVC, MVVM, MVP, VIPER, Clean Swift VIP, Coordinator, unidirectional (TCA-style), DI, protocols, facades, repository, factory and builder, services vs singletons, layers, feature modules, delegates, pub/sub, completion handlers, async/await, and SwiftUI state.
 
-Every screen opens with a **30-second interview answer** (what, when, trade-off), plus a **"go deeper" follow-up** sourced from practitioners who shipped these patterns.
+Every screen opens with a **diagram of how that pattern is wired in this app**, using real type names and files you can jump to. One tap opens a **deck of swipeable interview cards**: your 30-second answer, questions asked *directly* and *indirectly* in Swift, iOS coding and mobile system design rounds, and the follow-up. Every answer credits the practitioner it comes from.
 
 ## Run it (≈1 minute)
 
@@ -26,7 +26,7 @@ cd Packages/PumpkinKit && swift test
 ```
 
 ```bash
-# 3 UI tests: opens all 15 pattern screens, saves a note, reproduces the double-callback bug
+# UI tests: opens all 21 pattern screens and their diagrams, flips an interview card, saves a note, reproduces the double-callback bug
 xcodebuild test -project SwiftPumpkin.xcodeproj -scheme SwiftPumpkin \
   -destination 'platform=iOS Simulator,name=iPhone 17 Pro'
 ```
@@ -46,22 +46,28 @@ Every pattern here decides who is allowed to know about whom. Stable things (you
 | **UI** ||||
 | 1 | MVC | [`MVCNoteViewController.swift`](App/Patterns/UI/MVC/MVCNoteViewController.swift) | Count the responsibilities in one class |
 | 2 | MVVM | [`NoteViewModel.swift`](App/Patterns/UI/MVVM/NoteViewModel.swift) · [`MVVMNoteViewController.swift`](App/Patterns/UI/MVVM/MVVMNoteViewController.swift) | The view model never imports UIKit |
-| 3 | VIPER | [`NoteVIPER.swift`](App/Patterns/UI/VIPER/NoteVIPER.swift) | Save, and the *Router* shows the alert |
-| 4 | Coordinator | [`ThanksFlowCoordinator.swift`](App/Patterns/UI/Coordinator/ThanksFlowCoordinator.swift) | 3-step flow; screens never push each other |
+| 3 | MVP (Passive View) | [`MVPNote.swift`](App/Patterns/UI/MVP/MVPNote.swift) | The view has no `if`; the presenter pushes commands |
+| 4 | VIPER | [`NoteVIPER.swift`](App/Patterns/UI/VIPER/NoteVIPER.swift) | Save, and the *Router* shows the alert |
+| 5 | Clean Swift (VIP) | [`NoteVIP.swift`](App/Patterns/UI/VIP/NoteVIP.swift) | Request → Response → ViewModel, one way round |
+| 6 | Coordinator | [`ThanksFlowCoordinator.swift`](App/Patterns/UI/Coordinator/ThanksFlowCoordinator.swift) | 3-step flow; screens never push each other |
+| 7 | Unidirectional (TCA-style) | [`NoteFeature.swift`](App/Patterns/UI/Unidirectional/NoteFeature.swift) | Watch the action log; only the reducer changes state |
 | **System architecture** ||||
-| 5 | Dependency injection | [`DependencyInjectionDemo.swift`](App/Patterns/System/DependencyInjectionDemo.swift) · [`AppContainer.swift`](App/Shared/AppContainer.swift) | Swap disk ↔ in-memory store live |
-| 6 | Protocol-oriented | [`ProtocolOrientedDemo.swift`](App/Patterns/System/ProtocolOrientedDemo.swift) | 3 formatters, 1 protocol extension |
-| 7 | Facade & modules | [`ThanksVault.swift`](Packages/PumpkinKit/Sources/PumpkinStorage/ThanksVault.swift) · [`PumpkinPatchClient.swift`](Packages/PumpkinKit/Sources/PumpkinRPC/PumpkinPatchClient.swift) | See the JSON the RPC facade hides |
-| 8 | Services vs singletons | [`ServiceVsSingletonDemo.swift`](App/Patterns/System/ServiceVsSingletonDemo.swift) | Run the "test" twice and watch the singleton fail |
-| 9 | Decoupled layers | [`Package.swift`](Packages/PumpkinKit/Package.swift) · [`Domain.swift`](Packages/PumpkinKit/Sources/PumpkinDomain/Domain.swift) | Every arrow points at the domain |
+| 8 | Dependency injection | [`DependencyInjectionDemo.swift`](App/Patterns/System/DependencyInjectionDemo.swift) · [`AppContainer.swift`](App/Shared/AppContainer.swift) | Swap disk ↔ in-memory store live |
+| 9 | Protocol-oriented | [`ProtocolOrientedDemo.swift`](App/Patterns/System/ProtocolOrientedDemo.swift) | 3 formatters, 1 protocol extension |
+| 10 | Facade & modules | [`ThanksVault.swift`](Packages/PumpkinKit/Sources/PumpkinStorage/ThanksVault.swift) · [`PumpkinPatchClient.swift`](Packages/PumpkinKit/Sources/PumpkinRPC/PumpkinPatchClient.swift) | See the JSON the RPC facade hides |
+| 11 | Repository | [`RepositoryDemo.swift`](App/Patterns/System/RepositoryDemo.swift) | Load twice: disk, then cache. Writes go disk → cache → remote |
+| 12 | Factory & Builder | [`FactoryBuilderDemo.swift`](App/Patterns/System/FactoryBuilderDemo.swift) | Switch MVC/MVVM/MVP; the caller never names a type |
+| 13 | Services vs singletons | [`ServiceVsSingletonDemo.swift`](App/Patterns/System/ServiceVsSingletonDemo.swift) | Run the "test" twice and watch the singleton fail |
+| 14 | Decoupled layers | [`Package.swift`](Packages/PumpkinKit/Package.swift) · [`Domain.swift`](Packages/PumpkinKit/Sources/PumpkinDomain/Domain.swift) | Every arrow points at the domain |
+| 15 | Feature modules | [`ThanksHistoryInterface`](Packages/PumpkinKit/Sources/ThanksHistoryInterface/ThanksHistoryProviding.swift) · [`ThanksHistory`](Packages/PumpkinKit/Sources/ThanksHistory/ThanksHistoryModule.swift) | Screens import the interface; only `AppContainer` imports the implementation |
 | **Callbacks** ||||
-| 10 | Delegate | [`DelegateDemo.swift`](App/Patterns/Callbacks/DelegateDemo.swift) | `weak var delegate` and why |
-| 11 | Pub/sub | [`PubSubDemo.swift`](App/Patterns/Callbacks/PubSubDemo.swift) | 1 publish → 3 subscribers |
-| 12 | Completion handlers | [`CompletionHandlerDemo.swift`](App/Patterns/Callbacks/CompletionHandlerDemo.swift) | Forget a `return`, get 2 rows |
-| 13 | Promises → async/await | [`PromisesAsyncDemo.swift`](App/Patterns/Callbacks/PromisesAsyncDemo.swift) | A checked continuation traps on a double resume (crashes on purpose) |
+| 16 | Delegate | [`DelegateDemo.swift`](App/Patterns/Callbacks/DelegateDemo.swift) | `weak var delegate` and why |
+| 17 | Pub/sub | [`PubSubDemo.swift`](App/Patterns/Callbacks/PubSubDemo.swift) | 1 publish → 3 subscribers |
+| 18 | Completion handlers | [`CompletionHandlerDemo.swift`](App/Patterns/Callbacks/CompletionHandlerDemo.swift) | Forget a `return`, get 2 rows |
+| 19 | Promises → async/await | [`PromisesAsyncDemo.swift`](App/Patterns/Callbacks/PromisesAsyncDemo.swift) | A checked continuation traps on a double resume (crashes on purpose) |
 | **Bonus: SwiftUI** ||||
-| 14 | Declarative UI | [`DeclarativeDemo.swift`](App/Patterns/SwiftUI/DeclarativeDemo.swift) | UI = f(state), no `label.text =` |
-| 15 | State management | [`StateManagementDemo.swift`](App/Patterns/SwiftUI/StateManagementDemo.swift) | @State, @Binding, @Environment, @Observable |
+| 20 | Declarative UI | [`DeclarativeDemo.swift`](App/Patterns/SwiftUI/DeclarativeDemo.swift) | UI = f(state), no `label.text =` |
+| 21 | State management | [`StateManagementDemo.swift`](App/Patterns/SwiftUI/StateManagementDemo.swift) | @State, @Binding, @Environment, @Observable |
 
 ## Architecture: storage and RPC behind facades
 
@@ -70,6 +76,9 @@ SwiftPumpkin (App, UI)  ──▶  PumpkinDomain  ◀──  PumpkinStorage   pu
                                    ▲              (JSON file / in-memory actors: internal)
                                    └───────────  PumpkinRPC       public: PumpkinPatchClient
                                                   (envelopes, transports, fake server: internal)
+
+ThanksHistory (feature impl) ──▶ ThanksHistoryInterface (contract) ◀── app screens
+       ▲ imported only by AppContainer
 ```
 
 - **`PumpkinDomain`** holds `ThankYouNote`, `Pumpkin`, `NoteRules` and the ports (`NoteStoring`, `PumpkinCatalogProviding`, `ThanksSending`). It imports only Foundation.
@@ -79,7 +88,7 @@ SwiftPumpkin (App, UI)  ──▶  PumpkinDomain  ◀──  PumpkinStorage   pu
 
 ## Sources and further reading
 
-These are the practitioners whose work the "go deeper" answers build on. Read the originals:
+These are the practitioners whose work the interview cards build on. Each card links its own source. Read the originals:
 
 - Soroush Khanlou, [The Coordinator](https://khanlou.com/2015/01/the-coordinator/) (2015)
 - Dave DeLong, [A Better MVC](https://davedelong.com/blog/2017/11/06/a-better-mvc-part-1-the-problems/) (2017)
@@ -89,7 +98,12 @@ These are the practitioners whose work the "go deeper" answers build on. Read th
 - Kodeco: Michael Katz, [Getting Started with VIPER](https://www.kodeco.com/8440907-getting-started-with-the-viper-architecture-pattern); Rui Peres, [MVVM with Combine](https://www.kodeco.com/4161005-mvvm-with-combine-tutorial-for-ios)
 - Apple: [MVC](https://developer.apple.com/library/archive/documentation/General/Conceptual/DevPedia-CocoaCore/MVC.html), [WWDC15 Protocol-Oriented Programming](https://developer.apple.com/videos/play/wwdc2015/408/), [WWDC22 Embrace Swift generics](https://developer.apple.com/videos/play/wwdc2022/110352/), [WWDC20 Data Essentials in SwiftUI](https://developer.apple.com/videos/play/wwdc2020/10040/), [WWDC23 Discover Observation](https://developer.apple.com/videos/play/wwdc2023/10149/), [CheckedContinuation](https://developer.apple.com/documentation/swift/checkedcontinuation)
 - Swift Evolution: [SE-0296 async/await](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0296-async-await.md), [SE-0300 Continuations](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0300-continuation.md), [SE-0395 Observation](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0395-observability.md)
-- Point-Free, [The Composable Architecture](https://github.com/pointfreeco/swift-composable-architecture), if you want unidirectional data flow next
+- Martin Fowler, [Passive View](https://martinfowler.com/eaaDev/PassiveScreen.html) (2006); Edward Hieatt & Rob Mee, [Repository](https://martinfowler.com/eaaCatalog/repository.html) in Fowler's PoEAA catalog
+- Clean Swift, [CleanStore sample app](https://github.com/Clean-Swift/CleanStore)
+- John Sundell, [Using the factory pattern to avoid shared state](https://www.swiftbysundell.com/articles/using-the-factory-pattern-to-avoid-shared-state-in-swift/); Kodeco, [Design Patterns by Tutorials](https://www.kodeco.com/books/design-patterns-by-tutorials)
+- objc.io, [App Architecture](https://www.objc.io/books/app-architecture/) (Eidhof, Gallagher, Kugler)
+- Point-Free, [isowords](https://github.com/pointfreeco/isowords): the "hyper-modularization" section of its README
+- Point-Free, [The Composable Architecture](https://github.com/pointfreeco/swift-composable-architecture), the production version of the unidirectional screen
 
 ## License
 

@@ -3,6 +3,8 @@ import Observation
 import PumpkinDomain
 import PumpkinStorage
 import PumpkinRPC
+import ThanksHistoryInterface
+import ThanksHistory   // the ONLY file that imports a feature's implementation
 
 /// Holds the app's services. Created once in `SwiftPumpkinApp` and passed down.
 ///
@@ -14,6 +16,7 @@ final class AppContainer {
     let notes: any NoteStoring
     let catalog: any PumpkinCatalogProviding
     let sender: any ThanksSending
+    let history: any ThanksHistoryProviding
 
     /// Bumped whenever any screen saves, so lists elsewhere can refresh.
     private(set) var revision = 0
@@ -22,6 +25,7 @@ final class AppContainer {
         self.notes = notes
         self.catalog = catalog
         self.sender = sender
+        self.history = ThanksHistoryModule(notes: notes)
     }
 
     static func live() -> AppContainer {

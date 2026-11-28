@@ -2,57 +2,40 @@ import SwiftUI
 import UIKit
 import PumpkinDomain
 
-/// The 30-second interview answer shown at the top of every pattern screen.
-struct AnswerCard: View {
-    let info: PatternInfo
-    let deeper: (point: String, source: String)
-    @State private var expanded = false
+/// Top of every pattern screen: how the pattern is wired IN THIS APP (diagram + files),
+/// with the interview deck one tap away.
+struct PatternHeader: View {
+    let pattern: PatternID
+    @State private var showCards = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .top) {
-                Text("🎤 \"\(info.interviewLine)\"")
-                    .font(.subheadline.weight(.medium))
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 8)
-                Button(expanded ? "Less" : "More") {
-                    withAnimation(.snappy) { expanded.toggle() }
+            HStack {
+                Text("IN THIS APP").font(.caption2.bold()).foregroundStyle(.orange)
+                Spacer()
+                Button(showCards ? "Hide cards" : "Interview cards (\(pattern.deck.count))") {
+                    withAnimation(.snappy) { showCards.toggle() }
                 }
                 .font(.caption.bold())
                 .accessibilityIdentifier("answerCard.toggle")
             }
-            if expanded {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 8) {
-                        AnswerRow(label: "What", text: info.whatItIs)
-                        AnswerRow(label: "When", text: info.whenToUse)
-                        AnswerRow(label: "Trade-off", text: info.tradeoff)
-                        AnswerRow(label: "Go deeper (follow-up question)", text: deeper.point + "\n— " + deeper.source)
-                        AnswerRow(label: "Code", text: info.files.joined(separator: "\n"), monospaced: true)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .frame(maxHeight: 360)
+            if showCards {
+                InterviewDeck(cards: pattern.deck)
+                    .frame(height: 330)
+                    .transition(.opacity)
+            } else {
+                PatternDiagramView(steps: pattern.diagram)
+                Text(pattern.info.files.map { ($0 as NSString).lastPathComponent }.joined(separator: " · "))
+                    .font(.caption2.monospaced())
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
             }
         }
-        .padding()
+        .padding(.horizontal)
+        .padding(.vertical, 10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.orange.opacity(0.10))
-    }
-}
-
-private struct AnswerRow: View {
-    let label: String
-    let text: String
-    var monospaced = false
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(label.uppercased()).font(.caption2.bold()).foregroundStyle(.orange)
-            Text(text)
-                .font(monospaced ? .caption.monospaced() : .callout)
-                .fixedSize(horizontal: false, vertical: true)
-        }
+        .background(Color.orange.opacity(0.08))
     }
 }
 
