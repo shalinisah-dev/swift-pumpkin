@@ -4,7 +4,7 @@
 
 **A Swift design-patterns refresher you can run.** One tiny Thanksgiving feature, *write a thank-you note and pick a pumpkin*, is built 21 ways: MVC, MVVM, MVP, VIPER, Clean Swift VIP, Coordinator, unidirectional (TCA-style), DI, protocols, facades, repository, factory and builder, services vs singletons, layers, feature modules, delegates, pub/sub, completion handlers, async/await, and SwiftUI state.
 
-Every screen opens with a **diagram of how that pattern is wired in this app**, using real type names and files you can jump to. One tap opens a **deck of swipeable interview cards**: your 30-second answer, questions asked *directly* and *indirectly* in Swift, iOS coding and mobile system design rounds, and the follow-up. Every answer credits the practitioner it comes from.
+Every screen opens with a **diagram of how that pattern is wired in this app**, using real type names and files you can jump to. One tap opens a **self-playing deck of interview cards**: your 30-second answer, questions asked *directly* and *indirectly* in Swift, iOS coding and mobile system design rounds, and the staff-level follow-up. Answers are written the way you'd say them in the room.
 
 ## Run it (≈1 minute)
 
@@ -44,7 +44,7 @@ Every pattern here decides who is allowed to know about whom. Stable things (you
 | # | Pattern | Where | Try this in the app |
 |---|---|---|---|
 | **UI** ||||
-| 1 | MVC | [`MVCNoteViewController.swift`](App/Patterns/UI/MVC/MVCNoteViewController.swift) | Count the responsibilities in one class |
+| 1 | MVC | [`MVCNoteViewController.swift`](App/Patterns/UI/MVC/MVCNoteViewController.swift) | One class does it all, and at this size that's the right trade |
 | 2 | MVVM | [`NoteViewModel.swift`](App/Patterns/UI/MVVM/NoteViewModel.swift) · [`MVVMNoteViewController.swift`](App/Patterns/UI/MVVM/MVVMNoteViewController.swift) | The view model never imports UIKit |
 | 3 | MVP (Passive View) | [`MVPNote.swift`](App/Patterns/UI/MVP/MVPNote.swift) | The view has no `if`; the presenter pushes commands |
 | 4 | VIPER | [`NoteVIPER.swift`](App/Patterns/UI/VIPER/NoteVIPER.swift) | Save, and the *Router* shows the alert |
@@ -86,24 +86,11 @@ ThanksHistory (feature impl) ──▶ ThanksHistoryInterface (contract) ◀─�
 - **`PumpkinRPC`** exposes one public type, `PumpkinPatchClient` (`.local()` / `.http(baseURL:)`). `.local()` does a real JSON-RPC-style round trip against an in-process server, so the app works offline. Try writing `RPCRequest` in the app target and it won't compile, which is the point.
 - **`AppContainer`** is the composition root. It is the only place concrete types are created.
 
-## Sources and further reading
+## Inspired by
 
-These are the practitioners whose work the interview cards build on. Each card links its own source. Read the originals:
-
-- Soroush Khanlou, [The Coordinator](https://khanlou.com/2015/01/the-coordinator/) (2015)
-- Dave DeLong, [A Better MVC](https://davedelong.com/blog/2017/11/06/a-better-mvc-part-1-the-problems/) (2017)
-- John Sundell, [Different flavors of dependency injection](https://www.swiftbysundell.com/articles/different-flavors-of-dependency-injection-in-swift/), [Avoiding singletons](https://www.swiftbysundell.com/articles/avoiding-singletons-in-swift/), [Delegation in Swift](https://www.swiftbysundell.com/articles/delegation-in-swift/)
-- Mattt, NSHipster, [NSNotification & NSNotificationCenter](https://nshipster.com/nsnotification-and-nsnotificationcenter/)
-- Jeff Gilbert & Conrad Stoll, objc.io #13, [Architecting iOS Apps with VIPER](https://www.objc.io/issues/13-architecture/viper/). See also [Introduction to MVVM](https://www.objc.io/issues/13-architecture/mvvm/)
-- Kodeco: Michael Katz, [Getting Started with VIPER](https://www.kodeco.com/8440907-getting-started-with-the-viper-architecture-pattern); Rui Peres, [MVVM with Combine](https://www.kodeco.com/4161005-mvvm-with-combine-tutorial-for-ios)
-- Apple: [MVC](https://developer.apple.com/library/archive/documentation/General/Conceptual/DevPedia-CocoaCore/MVC.html), [WWDC15 Protocol-Oriented Programming](https://developer.apple.com/videos/play/wwdc2015/408/), [WWDC22 Embrace Swift generics](https://developer.apple.com/videos/play/wwdc2022/110352/), [WWDC20 Data Essentials in SwiftUI](https://developer.apple.com/videos/play/wwdc2020/10040/), [WWDC23 Discover Observation](https://developer.apple.com/videos/play/wwdc2023/10149/), [CheckedContinuation](https://developer.apple.com/documentation/swift/checkedcontinuation)
-- Swift Evolution: [SE-0296 async/await](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0296-async-await.md), [SE-0300 Continuations](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0300-continuation.md), [SE-0395 Observation](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0395-observability.md)
-- Martin Fowler, [Passive View](https://martinfowler.com/eaaDev/PassiveScreen.html) (2006); Edward Hieatt & Rob Mee, [Repository](https://martinfowler.com/eaaCatalog/repository.html) in Fowler's PoEAA catalog
-- Clean Swift, [CleanStore sample app](https://github.com/Clean-Swift/CleanStore)
-- John Sundell, [Using the factory pattern to avoid shared state](https://www.swiftbysundell.com/articles/using-the-factory-pattern-to-avoid-shared-state-in-swift/); Kodeco, [Design Patterns by Tutorials](https://www.kodeco.com/books/design-patterns-by-tutorials)
-- objc.io, [App Architecture](https://www.objc.io/books/app-architecture/) (Eidhof, Gallagher, Kugler)
-- Point-Free, [isowords](https://github.com/pointfreeco/isowords): the "hyper-modularization" section of its README
-- Point-Free, [The Composable Architecture](https://github.com/pointfreeco/swift-composable-architecture), the production version of the unidirectional screen
+- [RIBs](https://github.com/uber/RIBs): where VIPER goes when dozens of teams share one app.
+- [The Coordinator](https://khanlou.com/2015/01/the-coordinator/): the child-coordinator lifecycle in `ThanksFlowCoordinator`.
+- [The Composable Architecture](https://github.com/pointfreeco/swift-composable-architecture) and [isowords](https://github.com/pointfreeco/isowords): the reducer/effect store and the interface/implementation feature modules.
 
 ## License
 

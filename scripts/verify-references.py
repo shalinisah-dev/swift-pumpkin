@@ -8,6 +8,8 @@ so they can drift or be invented. This makes every one of them checkable:
    sources outside the diagram file.
 2. Every path in a PatternInfo `files:` list exists.
 3. Every relative link in README.md resolves to a file.
+4. Card answers and in-app text teach in the speaker's own voice: no bylines
+   ("X argues…"). Credit lives only in each card's "Read more" link.
 """
 import pathlib
 import re
@@ -45,7 +47,27 @@ for target in re.findall(r"\]\(([^)#\s]+)\)", readme):
     if not (root / target).exists():
         errors.append(f"README links to missing {target}")
 
+# 4. No name-dropping in what learners read.
+import json
+BYLINES = re.compile(
+    r"DeLong|Eidhof|Khanlou|Sundell|Fowler|van der Lee|Jabrayilov|Majid|Wals|Gallagher|"
+    r"Manferdini|Zab[lł]ocki|Poletto|Furrow|Gilbert|Stoll|Katz|Peres|Hieatt|Hudson|Mattt|"
+    r"Point-Free|isowords|CleanStore|Clean-Swift|NSHipster|objc\.io|Kodeco|Uber|WWDC|SE-0\d+|"
+    r"react\.dev|Uncle Bob|\b(argues|according to)\b",
+    re.IGNORECASE,
+)
+cards = json.loads((root / "App/Resources/InterviewCards.json").read_text())
+for pattern, deck in cards.items():
+    for card in deck:
+        for field in ("question", "answer"):
+            if m := BYLINES.search(card[field]):
+                errors.append(f"{pattern} card {field} name-drops '{m.group(0)}': {card[field][:70]}…")
+for rel in ("App/Shared/GoDeeper.swift", "App/Shared/PatternCatalog.swift"):
+    for n, line in enumerate((root / rel).read_text().splitlines(), 1):
+        if (m := BYLINES.search(line)) and "http" not in line:
+            errors.append(f"{rel}:{n} name-drops '{m.group(0)}'")
+
 if errors:
     print("\n".join(f"✘ {e}" for e in errors))
     sys.exit(1)
-print("✔ diagrams, file lists and README links all resolve")
+print("✔ diagrams, file lists and README links resolve; no bylines in learner-facing text")

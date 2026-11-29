@@ -51,17 +51,16 @@ struct ContentTests {
   func patternContent(pattern: PatternID) {
     #expect(!pattern.diagram.isEmpty)
     #expect(!pattern.info.files.isEmpty)
-    let sourced = pattern.deck.filter { $0.kind == .direct || $0.kind == .indirect }
-    #expect(sourced.count >= 3, "\(pattern.rawValue) needs ≥3 sourced interview cards")
+    let questions = pattern.deck.filter { $0.kind == .direct || $0.kind == .indirect }
+    #expect(questions.count >= 3, "\(pattern.rawValue) needs ≥3 interview questions")
   }
 
-  @Test("Every interview card credits a real https source", arguments: PatternID.allCases)
-  func cardsAreSourced(pattern: PatternID) throws {
+  @Test(
+    "Every interview answer is substantive and tagged with a round", arguments: PatternID.allCases)
+  func cardsAreSubstantive(pattern: PatternID) {
     for card in pattern.deck where card.kind == .direct || card.kind == .indirect {
       #expect(card.round != nil, "\(card.question)")
-      #expect(!(card.source ?? "").isEmpty, "\(card.question)")
-      let url = try #require(card.url.flatMap(URL.init(string:)), "\(card.question)")
-      #expect(url.scheme == "https")
+      #expect(card.answer.split(separator: " ").count >= 30, "\(card.question)")
     }
   }
 }

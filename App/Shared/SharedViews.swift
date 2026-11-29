@@ -2,40 +2,110 @@ import PumpkinDomain
 import SwiftUI
 import UIKit
 
-/// Top of every pattern screen: how the pattern is wired IN THIS APP (diagram + files),
-/// with the interview deck one tap away.
-struct PatternHeader: View {
+/// The "Learn" tab: numbered info cards from definition to "when I'd use it".
+struct PatternLearnView: View {
   let pattern: PatternID
-  @State private var showCards = false
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 8) {
-      HStack {
-        Text("IN THIS APP").font(.caption2.bold()).foregroundStyle(.orange)
-        Spacer()
-        Button(showCards ? "Hide cards" : "Interview cards (\(pattern.deck.count))") {
-          withAnimation(.snappy) { showCards.toggle() }
+    let lesson = pattern.lesson
+    ScrollView {
+      VStack(alignment: .leading, spacing: 16) {
+        InfoCard(number: 1, title: "What it is") {
+          Text(lesson.definition).font(.body)
+          Text(pattern.info.whatItIs).font(.callout).foregroundStyle(.secondary)
         }
-        .font(.caption.bold())
-        .accessibilityIdentifier("answerCard.toggle")
+        if let concept = pattern.concept {
+          InfoCard(number: 2, title: "Architecture") {
+            ConceptDiagramView(diagram: concept)
+            RolesTable(roles: concept.roles)
+          }
+        }
+        InfoCard(number: 3, title: lesson.scaleTitle) {
+          ScaleSectionView(lesson: lesson)
+        }
+        if let comparison = lesson.comparison {
+          InfoCard(number: 4, title: comparison.title) {
+            ComparisonView(comparison: comparison)
+          }
+        }
+        InfoCard(number: lesson.comparison == nil ? 4 : 5, title: lesson.whenTitle) {
+          WhenToUseView(lesson: lesson)
+        }
       }
-      if showCards {
-        InterviewDeck(cards: pattern.deck)
-          .frame(height: 330)
-          .transition(.opacity)
-      } else {
-        PatternDiagramView(steps: pattern.diagram)
-        Text(pattern.info.files.map { ($0 as NSString).lastPathComponent }.joined(separator: " · "))
-          .font(.caption2.monospaced())
-          .foregroundStyle(.secondary)
-          .lineLimit(2)
-          .minimumScaleFactor(0.8)
-      }
+      .padding()
     }
-    .padding(.horizontal)
-    .padding(.vertical, 10)
+    .background(Color(.systemGroupedBackground))
+  }
+}
+
+/// One numbered lesson section, styled as a card.
+struct InfoCard<Content: View>: View {
+  let number: Int
+  let title: String
+  @ViewBuilder let content: Content
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 12) {
+      Text("\(number). \(title)")
+        .font(.title3.bold())
+        .accessibilityAddTraits(.isHeader)
+      content
+    }
+    .padding()
     .frame(maxWidth: .infinity, alignment: .leading)
-    .background(Color.orange.opacity(0.08))
+    .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 16))
+  }
+}
+
+/// The "In this app" tab: how SwiftPumpkin wires the pattern, then the live demo.
+struct InThisAppView<Demo: View>: View {
+  let pattern: PatternID
+  let demo: Demo
+  @State private var showsWiring = true
+
+  var body: some View {
+    VStack(spacing: 0) {
+      DisclosureGroup("How it's wired here", isExpanded: $showsWiring) {
+        VStack(alignment: .leading, spacing: 8) {
+          PatternDiagramView(steps: pattern.diagram)
+          Text(
+            "Open: " + pattern.info.files.map { ($0 as NSString).lastPathComponent }.formatted()
+          )
+          .font(.caption.monospaced())
+          .foregroundStyle(.secondary)
+        }
+        .padding(.top, 8)
+      }
+      .font(.subheadline.bold())
+      .padding()
+      .accessibilityIdentifier("inThisApp.wiring")
+      Divider()
+      demo
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+    // Give the live demo the room when someone starts typing.
+    .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification))
+    {
+      _ in
+      withAnimation(.snappy) { showsWiring = false }
+    }
+  }
+}
+
+/// A standalone side-by-side comparison, reachable from the home list.
+struct ComparisonScreen: View {
+  let comparison: PatternLesson.Comparison
+
+  var body: some View {
+    ScrollView {
+      InfoCard(number: 1, title: comparison.title) {
+        ComparisonView(comparison: comparison)
+      }
+      .padding()
+    }
+    .background(Color(.systemGroupedBackground))
+    .navigationTitle("Compare")
+    .navigationBarTitleDisplayMode(.inline)
   }
 }
 

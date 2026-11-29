@@ -26,37 +26,50 @@ final class PatternSmokeTests: XCTestCase {
       }
       XCTAssertTrue(row.isHittable, "Row for \(id) not reachable")
       row.tap()
+      XCTAssertTrue(app.buttons["Learn"].waitForExistence(timeout: 3), "\(id) has no Learn tab")
+      app.buttons["In this app"].tap()
       XCTAssertTrue(
-        app.buttons["answerCard.toggle"].waitForExistence(timeout: 3), "\(id) has no header")
+        app.descendants(matching: .any)["inThisApp.wiring"].firstMatch.waitForExistence(timeout: 2),
+        "\(id) has no in-app wiring")
+      app.buttons["Interview Q&A"].tap()
       XCTAssertTrue(
-        app.otherElements["pattern.diagram"].exists
-          || app.staticTexts.matching(identifier: "pattern.diagram").count > 0,
-        "\(id) has no diagram")
+        app.descendants(matching: .any)["interviewDeck"].firstMatch.waitForExistence(timeout: 2),
+        "\(id) has no interview deck")
       app.navigationBars.buttons.element(boundBy: 0).tap()
     }
   }
 
   @MainActor
-  func testInterviewDeckOpensAndReveals() {
+  func testInterviewDeckAutoplaysThenHandsControlToTheUser() {
     let app = XCUIApplication()
     app.launch()
     app.buttons["pattern.mvvm"].tap()
-    app.buttons["answerCard.toggle"].tap()
-    let deck = app.descendants(matching: .any)["interviewDeck"].firstMatch
-    XCTAssertTrue(deck.waitForExistence(timeout: 3))
+    app.buttons["Interview Q&A"].tap()
+    XCTAssertTrue(
+      app.descendants(matching: .any)["interviewDeck"].firstMatch.waitForExistence(timeout: 3))
+
+    // Autoplay: the first card flips to its answer on its own after the think time.
+    let toggles = app.buttons.matching(identifier: "cardToggle")
+    let shown = toggles.matching(NSPredicate(format: "value == 'Answer shown'")).firstMatch
+    XCTAssertTrue(shown.waitForExistence(timeout: 35), "Autoplay should reveal the answer")
+
+    // Pause hands control back to the user.
+    let playPause = app.buttons["deckPlayPause"]
+    playPause.tap()
+    XCTAssertEqual(playPause.label, "Play cards")
+
+    // Swipe to a real interview question and reveal it by hand.
+    app.descendants(matching: .any)["interviewDeck"].firstMatch.swipeLeft()
     let kinds = app.descendants(matching: .any).matching(identifier: "cardKind")
     XCTAssertTrue(
-      kinds.matching(NSPredicate(format: "label CONTAINS '30-second'")).firstMatch.waitForExistence(
-        timeout: 2))
-    deck.swipeLeft()
-    let asked = kinds.matching(NSPredicate(format: "label BEGINSWITH 'Asked'")).firstMatch
+      kinds.matching(NSPredicate(format: "label BEGINSWITH 'Asked'")).firstMatch
+        .waitForExistence(timeout: 3))
+    let hidden = toggles.matching(NSPredicate(format: "value == 'Answer hidden'"))
+      .allElementsBoundByIndex.first { $0.isHittable }
+    hidden?.tap()
     XCTAssertTrue(
-      asked.waitForExistence(timeout: 3), "Swiping should reach a sourced interview question")
-    app.buttons.matching(identifier: "cardToggle").allElementsBoundByIndex.first { $0.isHittable }?
-      .tap()
-    XCTAssertTrue(
-      app.descendants(matching: .any).matching(identifier: "cardSource").firstMatch
-        .waitForExistence(timeout: 2), "Revealed answer should credit its source")
+      toggles.matching(NSPredicate(format: "value == 'Answer shown'")).count >= 1,
+      "Tapping should reveal the answer")
   }
 
   @MainActor
@@ -64,6 +77,7 @@ final class PatternSmokeTests: XCTestCase {
     let app = XCUIApplication()
     app.launch()
     app.buttons["pattern.mvvm"].tap()
+    app.buttons["In this app"].tap()
     app.textFields["recipientField"].tap()
     app.textFields["recipientField"].typeText("Mom")
     app.textFields["messageField"].tap()
@@ -81,6 +95,7 @@ final class PatternSmokeTests: XCTestCase {
     let row = app.buttons["pattern.completionHandler"]
     while !row.isHittable { app.swipeUp() }
     row.tap()
+    app.buttons["In this app"].tap()
     app.buttons["sendLegacy"].tap()
     XCTAssertTrue(
       app.staticTexts["CALLBACKS FIRED: 2  ·  ROWS: 2"].waitForExistence(timeout: 3)

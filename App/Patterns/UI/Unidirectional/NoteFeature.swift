@@ -2,7 +2,7 @@ import Observation
 import PumpkinDomain
 import SwiftUI
 
-// Unidirectional data flow, in the style of Elm / Redux / Point-Free's TCA,
+// Unidirectional data flow, in the style of Elm / Redux / TCA,
 // hand-rolled in ~50 lines so you can see every moving part (no dependency).
 //
 //   View --send(Action)--> Store --reduce(&State, Action)--> new State --> View

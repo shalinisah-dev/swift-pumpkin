@@ -1,7 +1,7 @@
 import PumpkinDomain
 import SwiftUI
 
-// Repository (Fowler, PoEAA): one collection-like API for domain objects.
+// Repository: one collection-like API for domain objects.
 // Callers ask for notes; they never learn whether the answer came from the
 // memory cache, the disk store, or what got sent to the server.
 //

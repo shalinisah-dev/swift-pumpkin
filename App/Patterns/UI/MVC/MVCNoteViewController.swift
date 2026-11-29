@@ -1,12 +1,13 @@
 import PumpkinDomain
 import UIKit
 
-/// MVC as UIKit actually practices it: the controller does EVERYTHING.
+/// MVC as UIKit actually practices it: the controller does everything.
 ///
-/// Look at the responsibilities piling up in one class: reading controls,
-/// validation, formatting, saving and status text. It works, and it's fine for
-/// a screen this small. Scale it to a real feature and it becomes the
-/// "Massive View Controller". Compare with MVVM next door.
+/// Reading controls, validation, formatting, saving and status text all live in
+/// one class. For a screen and an app this size, that's the right trade: one file
+/// to read, nothing to wire, and the fastest code to change. Extract when a real
+/// signal shows up (you need a unit test, another screen needs the same rules, or
+/// several people keep editing this file). Compare with MVVM next door.
 final class MVCNoteViewController: UIViewController {
   private let notes: any NoteStoring  // Model (injected; we're not barbarians)
   private let onSaved: () -> Void

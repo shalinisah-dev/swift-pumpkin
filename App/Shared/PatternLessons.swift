@@ -1,0 +1,744 @@
+import SwiftUI
+
+// The written lesson for every pattern. Voice: a staff iOS engineer explaining what
+// the pattern is, where it hurts in real codebases, and how they'd actually choose.
+
+private typealias Col = PatternLesson.Comparison.Column
+private typealias Row = PatternLesson.Comparison.Row
+
+extension PatternID {
+  var lesson: PatternLesson {
+    switch self {
+    case .mvc:
+      PatternLesson(
+        definition:
+          "MVC (Model–View–Controller) is an architectural pattern that separates an application's data, presentation, and coordination logic. It is the traditional architectural pattern in UIKit-based iOS development.",
+        scaleTitle: "Why MVC becomes problematic at scale",
+        scaleBody: [
+          "The infamous Massive View Controller problem.",
+          "As a feature grows, developers tend to put everything into the controller: too many responsibilities concentrated in a single controller.",
+          "This leads to tightly coupled dependencies, difficult unit testing, poor reusability, and expensive migrations.",
+          "However, Massive View Controller is not an inherent requirement of MVC. It's a consequence of poor responsibility boundaries.",
+          "You can build a clean MVC architecture with protocol-oriented dependencies, facades, dependency injection and feature-level modularization.",
+        ],
+        comparison: nil,
+        whenTitle: "When I would actually use MVC",
+        whenBullets: [
+          ("Simple screen", "MVC with injected dependencies."),
+          ("Complex UI state and transformations", "MVVM."),
+          ("Complex business workflows", "MVVM with use cases or interactors."),
+          (
+            "Large independently owned features",
+            "Feature modules with explicit interfaces, dependency injection and appropriate internal architecture."
+          ),
+        ],
+        closing: [
+          "For a production UIKit application, I wouldn't automatically reject MVC. At scale, dependency boundaries matter more than the choice between MVC, MVVM and VIPER.",
+          "A well-modularized MVC feature with protocol-based dependencies can be considerably more maintainable than an MVVM feature whose ViewModel directly accesses databases, networking objects and global singletons.",
+          "Architecture is ultimately about controlling coupling, ownership and the cost of change — not maximizing the number of types.",
+        ]
+      )
+    case .mvvm:
+      PatternLesson(
+        definition:
+          "MVVM (Model–View–ViewModel) separates presentation logic from the view. The ViewModel exposes display-ready state and actions; the View binds to that state and forwards user intent. It's the natural shape of SwiftUI screens and the usual next step from UIKit MVC.",
+        scaleTitle: "Where MVVM goes wrong",
+        scaleBody: [
+          "The ViewModel becomes the new Massive View Controller. Without a real model or domain layer underneath, networking, persistence, analytics and navigation all move in, and you've only renamed the problem.",
+          "In UIKit, bindings are the hidden cost. Hand-rolled closures or Combine pipelines get hard to trace: a value changes and nobody can tell which subscription fired. In SwiftUI, @Observable removes most of that plumbing.",
+          "Navigation doesn't belong in the ViewModel. If it pushes screens, it imports UIKit or knows the next screen's type, and testability is gone. Pair MVVM with a coordinator, or a navigation path the view renders.",
+          "Keep ViewModels @MainActor and expose value types. Async work lives in services; the ViewModel awaits and updates state, which keeps it free of data races under Swift 6.",
+        ],
+        comparison: nil,
+        whenTitle: "When I'd use MVVM",
+        whenBullets: [
+          (
+            "Screens with real presentation logic",
+            "Validation, formatting, loading and error states: MVVM."
+          ),
+          ("SwiftUI beyond a trivial view", "An @Observable model the view owns with @State."),
+          (
+            "Heavy business workflows",
+            "MVVM with use cases or interactors underneath, so the ViewModel stays thin."
+          ),
+          ("A static screen", "No ViewModel. A plain view is fine."),
+        ],
+        closing: [
+          "Test the ViewModel, not the view: canSave, statusText and error mapping are plain properties you assert without a simulator.",
+          "If one ViewModel test needs a network stub, a database stub and an analytics stub, that ViewModel owns too much.",
+        ])
+
+    case .mvp:
+      PatternLesson(
+        definition:
+          "MVP (Model–View–Presenter) makes the view passive: it forwards events and executes display commands, while a Presenter holds all presentation logic and talks to the view through a protocol.",
+        scaleTitle: "Where MVP breaks down",
+        scaleBody: [
+          "The view protocol grows with every label: setTitle, setSaveEnabled, showError, showSpinner. A 40-method view protocol is a sign the screen should be split.",
+          "Commands drift from state. The presenter pushes deltas, so there's no single snapshot of what the screen shows. Rotation, restoration or cell reuse means replaying commands correctly. MVVM's state-based binding avoids this class of bug.",
+          "Lifecycle bleeds in. Presenters start mirroring viewDidLoad and viewWillAppear. Keep those calls few and named by intent (screenDidAppear, retryTapped).",
+        ],
+        comparison: .init(
+          title: "MVP vs MVVM",
+          columns: [
+            Col(
+              name: "MVP", flow: ["View", "Presenter", "Model"],
+              note: "Presenter pushes commands into a passive view."),
+            Col(
+              name: "MVVM", flow: ["View", "ViewModel", "Model"],
+              note: "View binds to state the ViewModel exposes."),
+          ],
+          rows: [
+            Row(
+              label: "Talks to the view via",
+              values: ["Commands through a protocol", "State the view observes"]),
+            Row(
+              label: "Screen's source of truth",
+              values: ["Spread across commands", "ViewModel state"]),
+            Row(label: "Testing", values: ["Fake view records calls", "Assert on state"]),
+            Row(
+              label: "Fits",
+              values: ["UIKit, no binding framework", "SwiftUI, @Observable, Combine"]),
+          ]),
+        whenTitle: "When I'd use MVP",
+        whenBullets: [
+          (
+            "UIKit codebase, no reactive layer",
+            "MVP gives testable presenters with zero framework."
+          ),
+          ("SwiftUI or @Observable available", "MVVM. State binding beats command replay."),
+        ],
+        closing: [
+          "The crisp distinction interviewers want: MVP pushes commands, MVVM exposes state. Everything else follows from that."
+        ])
+
+    case .viper:
+      PatternLesson(
+        definition:
+          "VIPER (View, Interactor, Presenter, Entity, Router) splits each screen into single-responsibility components connected by protocols. It applies Clean Architecture to iOS and trades boilerplate for explicit, testable boundaries.",
+        scaleTitle: "What VIPER costs, and what large teams learned",
+        scaleBody: [
+          "Five types and four protocols per screen. For small features the ceremony outweighs the benefit, and teams start skipping pieces inconsistently.",
+          "App state follows the view tree. Flows that span screens, or have no screen at all (a background trip state, a session), have nowhere natural to live.",
+          "Logic leaks into presenters, because they sit between everything.",
+          "Very large multi-team apps moved to business-logic trees like RIBs: nodes of Router, Interactor and Builder where the view is optional, dependencies are scoped per node, children report up through listener protocols, and optional features plug in behind flags so the core flow survives when one is switched off.",
+        ],
+        comparison: nil,
+        whenTitle: "When I'd use VIPER",
+        whenBullets: [
+          (
+            "Large, long-lived features with several engineers each",
+            "VIPER or a lighter variant, for enforced boundaries."
+          ),
+          (
+            "Most screens",
+            "MVVM plus a coordinator gets most of the value with a fraction of the files."
+          ),
+          (
+            "Dozens of teams in one app",
+            "Route on business state, not views: a RIBs-style tree with scoped dependency injection."
+          ),
+        ],
+        closing: [
+          "The staff-level point isn't the five letters. Each boundary should exist because a team or a test needs it.",
+          "Keep the builder as the only place that knows concrete types, keep back-references weak, and let business state, not the visible view, drive the tree.",
+        ])
+
+    case .vip:
+      PatternLesson(
+        definition:
+          "Clean Swift (VIP) arranges a screen as a one-way cycle: View → Interactor → Presenter → View. Each hop passes a plain struct (Request, Response, ViewModel), so every stage is a pure input-to-output transformation.",
+        scaleTitle: "Trade-offs",
+        scaleBody: [
+          "Struct explosion: three models per use case, per screen. Group them by use case in one file, or the ceremony buries the logic.",
+          "Async complicates the clean cycle. Responses arrive later and possibly out of order, so the interactor must own cancellation and drop stale responses.",
+          "Routing and passing data between scenes is the hard part. Keep a router plus a small data store of what the next scene needs, separate from presentation.",
+        ],
+        comparison: .init(
+          title: "VIPER vs VIP",
+          columns: [
+            Col(
+              name: "VIPER", flow: ["View", "Presenter", "Interactor"],
+              note: "View and presenter talk both ways."),
+            Col(
+              name: "VIP", flow: ["View", "Interactor", "Presenter"],
+              note: "One-way cycle back to the view."),
+          ],
+          rows: [
+            Row(label: "Data flow", values: ["Two-way through protocols", "One-way cycle"]),
+            Row(
+              label: "Between layers",
+              values: ["Protocol calls + entities", "Request / Response / ViewModel structs"]),
+            Row(
+              label: "Testing",
+              values: ["Mock each neighbor", "Assert output struct for input struct"]),
+            Row(label: "Boilerplate", values: ["High", "High"]),
+          ]),
+        whenTitle: "When I'd use VIP",
+        whenBullets: [
+          (
+            "Teams wanting VIPER-level boundaries",
+            "VIP, when a one-way flow is easier for them to reason about."
+          ),
+          ("Everyone else", "MVVM, with unidirectional state where screens get complex."),
+        ],
+        closing: [
+          "The idea worth keeping is unidirectional flow. VIP applies it per screen with structs; reducer architectures apply it to state itself."
+        ])
+
+    case .coordinator:
+      PatternLesson(
+        definition:
+          "A coordinator is an object that owns navigation for a flow. Screens report what happened (\"user picked a pumpkin\") and the coordinator decides what comes next, so view controllers never create or push each other.",
+        scaleTitle: "What makes coordinators hard",
+        scaleBody: [
+          "Lifetime. A parent must retain its child coordinators and release them when a child finishes. Back-swipe and interactive modal dismissal bypass your finish callback, so you also need UINavigationControllerDelegate or the presentation controller's delegate, or the child leaks.",
+          "Deep links. Navigation becomes \"set state, then start\": a coordinator should be able to build any valid stack from a route, not only push one step at a time.",
+          "In SwiftUI, NavigationStack(path:) makes navigation a value. The coordinator becomes an @Observable router that owns the path, which is easy to unit test and restore.",
+        ],
+        comparison: .init(
+          title: "Segues vs coordinator vs SwiftUI path",
+          columns: [
+            Col(
+              name: "Segues", flow: [],
+              note: "Source screen decides and configures the destination."),
+            Col(
+              name: "Coordinator", flow: [], note: "A flow object decides; screens report intent."),
+            Col(name: "Path", flow: [], note: "Navigation is an array of values you mutate."),
+          ],
+          rows: [
+            Row(
+              label: "Who picks the next screen",
+              values: ["Source VC", "Coordinator", "Code mutating path"]),
+            Row(label: "Reuse a screen in another flow", values: ["Hard", "Easy", "Easy"]),
+            Row(
+              label: "Deep links",
+              values: ["Manual chains", "Build stack from route", "Assign the path"]),
+            Row(label: "Testing navigation", values: ["UI tests", "Unit tests", "Unit tests"]),
+          ]),
+        whenTitle: "When I'd use a coordinator",
+        whenBullets: [
+          ("Multi-step flows", "Onboarding, checkout, this thank-you wizard."),
+          ("Screens reused from several places", "A coordinator per flow, the screen unchanged."),
+          ("One list and one detail", "Not needed yet."),
+        ],
+        closing: [
+          "A good interview signal: a screen should be usable from two flows without edits. If it can't be, something is pushing it from the wrong place."
+        ])
+
+    case .unidirectional:
+      PatternLesson(
+        definition:
+          "Unidirectional data flow keeps a screen's state in one value that changes only in a reducer: the view sends actions, the reducer computes the next state, and side effects come back as more actions. It's the Elm and Redux model; TCA is the popular Swift implementation.",
+        scaleTitle: "Costs at scale",
+        scaleBody: [
+          "Ceremony per event: every tap is an action case, every async result another. Large features need scoping (child stores over a slice of state) or the root reducer becomes a god function.",
+          "Performance: one big state value plus coarse observation re-renders too much. Scope each view to the smallest state it reads.",
+          "The payoff is traceability: Equatable state and pure reducers make every change replayable, and exhaustive tests fail if you miss a state change.",
+          "Adopting a framework like TCA is a team-wide bet: onboarding, debugging through macros, and keeping up with its releases.",
+        ],
+        comparison: .init(
+          title: "MVVM vs unidirectional",
+          columns: [
+            Col(
+              name: "MVVM", flow: ["View", "ViewModel"], note: "State mutates in ViewModel methods."
+            ),
+            Col(
+              name: "Unidirectional", flow: ["View", "Store", "Reducer"],
+              note: "State mutates only in the reducer."),
+          ],
+          rows: [
+            Row(
+              label: "Where state changes", values: ["Any ViewModel method", "Only the reducer"]),
+            Row(label: "Side effects", values: ["Inline async calls", "Returned as effects"]),
+            Row(label: "Debugging", values: ["Breakpoints", "Action log, replay"]),
+            Row(label: "Ceremony", values: ["Low", "High"]),
+          ]),
+        whenTitle: "When I'd use it",
+        whenBullets: [
+          (
+            "Many events and async flows on one screen",
+            "Unidirectional. You need to know why state changed."
+          ),
+          ("Simple forms and lists", "MVVM. The ceremony doesn't pay back."),
+        ],
+        closing: [
+          "Pick it for traceability, not fashion. If the team can't explain why a state changed, a reducer pays for itself."
+        ])
+
+    case .dependencyInjection:
+      PatternLesson(
+        definition:
+          "Dependency injection means an object receives what it depends on, usually through its initializer, instead of creating or looking it up itself. Concrete types are chosen in one place: the composition root.",
+        scaleTitle: "What matters at scale",
+        scaleBody: [
+          "Constructor injection makes dependencies impossible to forget. A long initializer is a signal the type does too much, not a reason to fall back to globals.",
+          "A service locator (container.resolve) hides dependencies again and moves failures from compile time to runtime. Use a container only at the root, if at all.",
+          "Scope matters more than mechanism: app-wide (network client), user session (caches, user store, dropped on logout), screen. Scopes are how you stop one account's data leaking into the next.",
+          "Default arguments give zero-ceremony injection: init(store: any NoteStoring = ThanksVault.onDisk()) keeps call sites clean while tests pass fakes.",
+        ],
+        comparison: .init(
+          title: "Ways to inject",
+          columns: [
+            Col(name: "Initializer", flow: [], note: "Default choice."),
+            Col(name: "Property", flow: [], note: "When you don't own init."),
+            Col(name: "Locator", flow: [], note: "Global lookup."),
+            Col(name: "Environment", flow: [], note: "SwiftUI tree."),
+          ],
+          rows: [
+            Row(label: "Compile-time safe", values: ["Yes", "Partly", "No", "Partly"]),
+            Row(
+              label: "Dependencies visible",
+              values: ["In signature", "As properties", "Hidden", "Per view"]),
+            Row(
+              label: "Use for",
+              values: ["Almost everything", "Storyboard VCs", "Avoid", "Shared models"]),
+          ]),
+        whenTitle: "How I set it up",
+        whenBullets: [
+          ("Everything with side effects", "Inject it: storage, network, clock, analytics."),
+          ("App launch", "One composition root builds the graph."),
+          ("Login and logout", "A session scope you can drop as a whole."),
+        ],
+        closing: [
+          "The goal is a dependency graph you can see and scope. DI is just how you get there."
+        ])
+
+    case .protocolOriented:
+      PatternLesson(
+        definition:
+          "Protocol-oriented programming models shared behavior as protocols with default implementations in extensions, so value types gain behavior by conformance instead of inheriting from a base class.",
+        scaleTitle: "Where it gets subtle",
+        scaleBody: [
+          "Dispatch: a method declared only in an extension, not in the protocol, dispatches statically. Calling it through the protocol type ignores a conformer's own version. It's a classic bug.",
+          "some P is one concrete type fixed at compile time: specialized and fast. any P is an existential box with dynamic dispatch and possible heap allocation. Default to some.",
+          "Associated types make protocols powerful and awkward as values. Reach for generics or primary associated types (any Collection<Int>) before writing type erasers.",
+          "Don't create a protocol per class \"for testing\". If there's one implementation and no seam is needed, skip the protocol.",
+        ],
+        comparison: .init(
+          title: "Inheritance vs some P vs any P",
+          columns: [
+            Col(name: "Inheritance", flow: [], note: "class Base, override."),
+            Col(name: "some P", flow: [], note: "Opaque, one type."),
+            Col(name: "any P", flow: [], note: "Existential box."),
+          ],
+          rows: [
+            Row(
+              label: "Dispatch",
+              values: ["Dynamic (vtable)", "Static, specialized", "Dynamic (witness table)"]),
+            Row(label: "Mixed types in one array", values: ["Yes", "No", "Yes"]),
+            Row(label: "Value types", values: ["No", "Yes", "Yes"]),
+            Row(
+              label: "Runtime cost", values: ["Reference semantics", "Lowest", "Box + indirection"]),
+          ]),
+        whenTitle: "When I reach for protocols",
+        whenBullets: [
+          ("A real seam", "Swapping storage, network or clock in tests and features."),
+          ("Shared behavior across unrelated types", "Protocol plus extension defaults."),
+          ("One implementation, no seam", "A concrete type. No protocol."),
+        ],
+        closing: [
+          "Protocols are seams. Put them where you need to swap or test something, and nowhere else."
+        ])
+
+    case .facadeModules:
+      PatternLesson(
+        definition:
+          "A facade is a small public API in front of a complex subsystem. Putting the subsystem in its own module makes the facade the only thing outsiders can reach, so the compiler enforces the boundary.",
+        scaleTitle: "What matters in practice",
+        scaleBody: [
+          "Without a module boundary a facade is a suggestion. Under deadline, someone imports the transport directly.",
+          "Facades grow into god objects. Split by capability (notes, sync, catalog) instead of one API client with 80 methods.",
+          "The facade is what you version. Behind it you can swap HTTP for gRPC, JSON for protobuf, or add caching without touching a single caller.",
+        ],
+        comparison: .init(
+          title: "Facade vs adapter",
+          columns: [
+            Col(name: "Facade", flow: [], note: "Simplifies many types behind one."),
+            Col(name: "Adapter", flow: [], note: "Converts one interface to another."),
+          ],
+          rows: [
+            Row(label: "Purpose", values: ["Hide a subsystem", "Make incompatible types fit"]),
+            Row(
+              label: "In this app",
+              values: ["PumpkinPatchClient, ThanksVault", "UIKitScreen (representable)"]),
+          ]),
+        whenTitle: "When I'd put a facade in a module",
+        whenBullets: [
+          (
+            "Networking, persistence, analytics, payments",
+            "Anything with more than one moving part."
+          ),
+          ("A subsystem another team owns", "The facade is the contract between teams."),
+        ],
+        closing: ["Make the boundary a compiler error, not a code-review comment."])
+
+    case .repository:
+      PatternLesson(
+        definition:
+          "A repository gives the rest of the app a collection-like API for domain objects, such as notes() and save(_:), and hides where the data comes from: memory, disk or network.",
+        scaleTitle: "The questions it has to answer",
+        scaleBody: [
+          "Source of truth. Offline-first: local is truth and the network is sync. Online-first: the server is truth and local is a cache. Mixing both without a stated policy produces conflicting writes.",
+          "Staleness. Pick an invalidation policy: TTL, server ETags, or push invalidation.",
+          "Conflicts. Two devices edit the same note. Last-write-wins is simple and loses data; per-field merges or server versioning cost more.",
+          "Concurrency. Make it an actor or serialize access: concurrent reads and writes against one cache are a data race.",
+          "Don't leak storage types (managed objects, DTOs) through it. Return domain structs.",
+        ],
+        comparison: .init(
+          title: "Online-first vs offline-first",
+          columns: [
+            Col(name: "Online-first", flow: [], note: "Server is the source of truth."),
+            Col(name: "Offline-first", flow: [], note: "Device is the source of truth."),
+          ],
+          rows: [
+            Row(
+              label: "Write path",
+              values: ["Request, then update cache", "Local write, then sync queue"]),
+            Row(label: "Failure mode", values: ["Errors on bad network", "Conflicts to resolve"]),
+            Row(label: "Fits", values: ["Feeds, search", "Notes, drafts, messages"]),
+          ]),
+        whenTitle: "When I'd add a repository",
+        whenBullets: [
+          ("Data from more than one source", "Cache plus disk plus network."),
+          ("Offline support", "The repository owns the sync queue and the policy."),
+          ("One API call, no caching", "A plain service is enough."),
+        ],
+        closing: [
+          "In a system design round, the repository is where you answer the offline, caching and conflict questions. Say the policy out loud."
+        ])
+
+    case .factoryBuilder:
+      PatternLesson(
+        definition:
+          "Factories create objects so callers don't name concrete types or know their dependencies. Builders assemble an object step by step and validate once at the end.",
+        scaleTitle: "What they buy you",
+        scaleBody: [
+          "One place knows how to build a screen and what it needs, so adding a dependency doesn't ripple through every call site.",
+          "Return a fresh instance per call to avoid shared mutable state between screens or requests.",
+          "Static factory methods (.onDisk(), .inMemory()) name intent better than overloaded initializers.",
+          "In Swift, default arguments and memberwise initializers replace most builders. A builder earns its place for multi-step or user-driven construction.",
+          "A factory with one giant switch over every screen becomes a dumping ground. Split factories per feature.",
+        ],
+        comparison: .init(
+          title: "Static factory vs factory type vs builder",
+          columns: [
+            Col(name: "Static factory", flow: [], note: "ThanksVault.onDisk()"),
+            Col(name: "Factory type", flow: [], note: "factory.make(.mvvm)"),
+            Col(name: "Builder", flow: [], note: ".to().saying().build()"),
+          ],
+          rows: [
+            Row(label: "Chooses the concrete type", values: ["Sometimes", "Yes", "No"]),
+            Row(label: "Holds dependencies", values: ["No", "Yes", "Rarely"]),
+            Row(label: "Validates", values: ["At the call", "At the call", "Once, at build()"]),
+          ]),
+        whenTitle: "When I'd use each",
+        whenBullets: [
+          ("Several ways to configure one type", "Static factory methods."),
+          ("Screens needing dependencies callers shouldn't see", "A factory per feature."),
+          ("Multi-step input such as forms or complex requests", "A builder."),
+        ],
+        closing: [
+          "Construction is where coupling hides. Centralize it and the rest of the code stays dumb."
+        ])
+
+    case .serviceVsSingleton:
+      PatternLesson(
+        definition:
+          "A singleton is a type with one globally reachable instance (static let shared). A service is a capability behind a protocol that's passed to whoever needs it. You can have exactly one instance of a service without making it global.",
+        scaleTitle: "Why .shared hurts at scale",
+        scaleBody: [
+          "Hidden dependencies: a function that calls .shared doesn't say so in its signature. You find out when a test leaks state.",
+          "Test pollution: shared state survives between tests and makes them order-dependent. Parallel test execution makes it worse.",
+          "Lifetime: a singleton lives forever. Clearing a global cache at logout can race a background save, and user A's data lands in user B's session. Scope user data to a session object that is dropped on logout.",
+          "Migration doesn't need a rewrite: add a protocol, conform the singleton, inject it with a default argument, then move call sites one at a time.",
+        ],
+        comparison: .init(
+          title: "Singleton vs injected service vs session scope",
+          columns: [
+            Col(name: "Singleton", flow: [], note: "static let shared"),
+            Col(name: "Injected", flow: [], note: "init(counter:)"),
+            Col(name: "Session scope", flow: [], note: "Per-user graph"),
+          ],
+          rows: [
+            Row(label: "Testable in isolation", values: ["No", "Yes", "Yes"]),
+            Row(label: "Lifetime", values: ["Process", "Owner's choice", "Login to logout"]),
+            Row(label: "Multiple accounts", values: ["Breaks", "Possible", "Natural"]),
+          ]),
+        whenTitle: "When a singleton is fine",
+        whenBullets: [
+          ("Stateless, system-owned, at the edges", "URLSession.shared, FileManager.default."),
+          ("Anything holding user data", "Session-scoped, injected."),
+        ],
+        closing: ["One instance is fine. Global access is the problem."])
+
+    case .decoupledLayers:
+      PatternLesson(
+        definition:
+          "Decoupled layers organize code so dependencies point inward: the UI and data layers depend on the domain, and the domain (models, rules and protocols, or ports) depends on nothing.",
+        scaleTitle: "How to tell the layers are real",
+        scaleBody: [
+          "The swap test: could you replace disk storage with CloudKit without touching a view? If not, a layer leaked.",
+          "Map at the boundary. The data layer converts DTOs and managed objects into domain structs. A Core Data type inside a ViewModel is a leak.",
+          "Enforce with modules, not folders. A Swift package per layer makes an illegal import fail to compile.",
+          "Don't over-layer. Every boundary costs mapping code. A two-screen app needs folders, not five packages.",
+        ],
+        comparison: nil,
+        whenTitle: "When I'd layer formally",
+        whenBullets: [
+          (
+            "Apps expected to outlive their backend or UI framework",
+            "Domain package plus adapters."
+          ),
+          ("Several teams sharing models and rules", "A domain module everyone depends on."),
+          ("Prototypes", "Folders. Formal layers come later."),
+        ],
+        closing: ["Layers aren't about neatness. They decide what you can change without fear."])
+
+    case .featureModules:
+      PatternLesson(
+        definition:
+          "Feature modularization splits an app into modules per feature, each with a small interface module and an implementation module. Features depend on each other's interfaces; implementations only meet at the composition root.",
+        scaleTitle: "What you gain and what it costs",
+        scaleBody: [
+          "Build times: changing one feature's implementation rebuilds that module and the app, not every feature that uses it.",
+          "Ownership: modules map to teams, and module APIs make cross-team changes explicit and reviewable.",
+          "Preview apps: build and run one feature with fakes in seconds, without launching the whole app.",
+          "Costs: Package.swift plumbing, cross-module refactors, and \"public\" everywhere. Watch for a Core module everything imports; touching it rebuilds the world.",
+          "Linking matters: many dynamic frameworks slow app launch; prefer static linking for feature modules.",
+        ],
+        comparison: .init(
+          title: "Monolith vs layer modules vs feature modules",
+          columns: [
+            Col(name: "Monolith", flow: [], note: "One app target."),
+            Col(name: "Layer modules", flow: [], note: "UI / Domain / Data."),
+            Col(name: "Feature modules", flow: [], note: "Interface + impl per feature."),
+          ],
+          rows: [
+            Row(label: "Incremental builds", values: ["Slow", "Better", "Best"]),
+            Row(label: "Team ownership", values: ["Blurry", "By layer", "By feature"]),
+            Row(label: "Setup cost", values: ["None", "Moderate", "Highest"]),
+          ]),
+        whenTitle: "When I'd modularize by feature",
+        whenBullets: [
+          ("Several teams, build times hurting", "Interface plus implementation modules."),
+          ("One small team", "Layer modules or folders are enough."),
+        ],
+        closing: [
+          "Modularize along ownership lines. A module boundary no team owns is just friction."
+        ])
+
+    case .delegate:
+      PatternLesson(
+        definition:
+          "Delegation lets an object hand off decisions or report events to one other object through a protocol. The delegating object holds its delegate weakly so the two don't retain each other.",
+        scaleTitle: "What bites in practice",
+        scaleBody: [
+          "Always weak var delegate, with an AnyObject-constrained protocol. A strong delegate is a retain cycle.",
+          "An optional delegate with optional methods creates a silent \"nobody answered\" path. If an answer is required, take a closure or a non-optional dependency in init.",
+          "Name methods with the source first, picker(_:didPick:), so one object can delegate for several sources.",
+          "Only one listener. If several parts of the app care, you want pub/sub or an observable model.",
+        ],
+        comparison: .init(
+          title: "Delegate vs closure vs pub/sub",
+          columns: [
+            Col(name: "Delegate", flow: [], note: "Protocol, weak."),
+            Col(name: "Closure", flow: [], note: "onPick: (Pumpkin) -> Void"),
+            Col(name: "Pub/sub", flow: [], note: "Subject or notification."),
+          ],
+          rows: [
+            Row(label: "Listeners", values: ["One", "One", "Many"]),
+            Row(
+              label: "Several related events",
+              values: ["Natural", "One closure each", "Event enum"]),
+            Row(
+              label: "Retain-cycle risk",
+              values: ["If not weak", "Capture lists", "Token lifetime"]),
+          ]),
+        whenTitle: "When I'd use a delegate",
+        whenBullets: [
+          ("A component with several related callbacks", "Delegate, UIKit style."),
+          ("One callback", "A closure."),
+          ("Broadcasts", "Pub/sub or an observable model."),
+        ],
+        closing: ["Delegates are for conversations, pub/sub is for broadcasts."])
+
+    case .pubSub:
+      PatternLesson(
+        definition:
+          "Publish/subscribe decouples senders from receivers: a publisher emits events to a channel, and any number of subscribers react without the publisher knowing who they are.",
+        scaleTitle: "What gets hard",
+        scaleBody: [
+          "You can't see who's listening by reading the code. Debugging becomes searching for notification names and subjects.",
+          "Threading: NotificationCenter delivers on the posting thread; Combine on the upstream's scheduler. UI subscribers must hop to the main actor.",
+          "Lifetime: block-based observers return a token you must keep; Combine subscriptions die with their AnyCancellable. Forget either and you leak or silently stop receiving.",
+          "Ordering: subscribers run in an unspecified order and can trigger further events. Never depend on that order.",
+          "Type safety: string names and userInfo dictionaries are untyped. Prefer typed subjects or AsyncStream.",
+        ],
+        comparison: .init(
+          title: "NotificationCenter vs Combine vs AsyncStream",
+          columns: [
+            Col(name: "NotificationCenter", flow: [], note: "System-wide, untyped."),
+            Col(name: "Combine", flow: [], note: "Typed, operators."),
+            Col(name: "AsyncStream", flow: [], note: "for await, structured."),
+          ],
+          rows: [
+            Row(label: "Type safety", values: ["userInfo dictionary", "Typed", "Typed"]),
+            Row(
+              label: "Cancellation",
+              values: ["Remove observer", "AnyCancellable", "Task cancellation"]),
+            Row(label: "Multiple subscribers", values: ["Yes", "Yes", "One per stream"]),
+          ]),
+        whenTitle: "When I'd use pub/sub",
+        whenBullets: [
+          ("App-wide events", "Sign-out, settings changed, note saved."),
+          ("System events", "Keyboard, app lifecycle (NotificationCenter)."),
+          ("A single consumer", "A delegate, closure or async sequence instead."),
+        ],
+        closing: ["Use it for broadcasts, and keep the event types typed and few."])
+
+    case .completionHandler:
+      PatternLesson(
+        definition:
+          "A completion handler is an escaping closure an asynchronous API calls when its work finishes, usually with a Result. The contract is: call it exactly once, on every path.",
+        scaleTitle: "Why it's error-prone",
+        scaleBody: [
+          "Nothing enforces exactly-once. A missing return after calling completion fires it twice; an early return without calling it leaves a spinner forever.",
+          "Which thread? Undocumented callback threads mean someone updates UI off the main thread.",
+          "Escaping closures capture strongly by default. Use [weak self] when the callee can outlive the caller.",
+          "Sequential calls nest into a pyramid, and error handling repeats at every level.",
+        ],
+        comparison: .init(
+          title: "Completion handler vs async/await",
+          columns: [
+            Col(name: "Completion", flow: [], note: "Callback convention."),
+            Col(name: "async/await", flow: [], note: "Language feature."),
+          ],
+          rows: [
+            Row(label: "Exactly once", values: ["By convention", "Guaranteed by the compiler"]),
+            Row(label: "Errors", values: ["Result in each callback", "throws / try"]),
+            Row(label: "Cancellation", values: ["Manual", "Task cancellation"]),
+            Row(label: "Threading", values: ["Documented, hopefully", "Actor isolation"]),
+          ]),
+        whenTitle: "When I'd still write one",
+        whenBullets: [
+          ("Objective-C interop or old deployment targets", "Completion handlers."),
+          ("New Swift code", "async/await, with continuations to wrap what's left."),
+        ],
+        closing: [
+          "Every path calls completion once. Use defer or a single exit if you have to keep the style."
+        ])
+
+    case .promisesAsync:
+      PatternLesson(
+        definition:
+          "Futures and promises turn \"call me back\" into a value that represents a result arriving later. Swift's async/await makes that part of the language: an async function suspends, then returns or throws exactly once.",
+        scaleTitle: "What staff engineers watch for",
+        scaleBody: [
+          "Bridging: wrap callback APIs with withCheckedThrowingContinuation. It traps on a double resume and logs if never resumed. Unsafe continuations remove those checks.",
+          "Cancellation is cooperative. Cancelling a Task doesn't stop the callback API underneath; use withTaskCancellationHandler to cancel the real work.",
+          "Task {} is unstructured: no automatic cancellation, and it inherits the current actor. Prefer async let and task groups, and .task in SwiftUI so work dies with the view.",
+          "Actor reentrancy: across an await inside an actor, state can change. Re-check invariants after every suspension point.",
+        ],
+        comparison: .init(
+          title: "Future vs async/await vs AsyncSequence",
+          columns: [
+            Col(name: "Future", flow: [], note: "Combine, one value."),
+            Col(name: "async/await", flow: [], note: "One value, language-level."),
+            Col(name: "AsyncSequence", flow: [], note: "Many values over time."),
+          ],
+          rows: [
+            Row(label: "Values", values: ["One", "One", "Many"]),
+            Row(
+              label: "Cancellation",
+              values: ["Cancel subscription", "Task cancellation", "Cancel the consuming task"]),
+            Row(label: "Errors", values: ["Failure type", "throws", "throws per element"]),
+          ]),
+        whenTitle: "What I'd use",
+        whenBullets: [
+          ("New one-shot async work", "async/await."),
+          ("Streams of values", "AsyncSequence, or Combine where you need operators."),
+          ("Legacy callback APIs", "Wrap once in a checked continuation."),
+        ],
+        closing: [
+          "Structured concurrency is the point: work that can't outlive its scope can't leak."
+        ])
+
+    case .declarative:
+      PatternLesson(
+        definition:
+          "Declarative UI describes what the interface should look like for a given state, and the framework works out the changes. In SwiftUI, a view is a cheap value whose body is a function of state, the same idea React popularized.",
+        scaleTitle: "What matters in real apps",
+        scaleBody: [
+          "body runs often. Keep it pure and cheap: no network calls, sorting or formatter allocation inside it.",
+          "Identity drives everything. Structural identity (if/else branches) and explicit identity (.id, ForEach ids) decide whether state is kept or reset. Unstable ids reset state and break animations.",
+          "A view re-evaluates when anything it reads changes. With @Observable that's tracked per property, so read narrowly and pass children the smallest values they need.",
+          "Use UIKit through representables for what SwiftUI lacks, and keep that bridge thin.",
+        ],
+        comparison: .init(
+          title: "Imperative UIKit vs declarative SwiftUI",
+          columns: [
+            Col(name: "UIKit", flow: [], note: "label.text = …"),
+            Col(name: "SwiftUI", flow: [], note: "Text(state)"),
+          ],
+          rows: [
+            Row(label: "You update", values: ["Views", "State"]),
+            Row(
+              label: "Source of truth", values: ["Often the view itself", "State outside the view"]),
+            Row(
+              label: "Bug class",
+              values: ["View out of sync with data", "Identity and state ownership"]),
+          ]),
+        whenTitle: "When I'd go declarative",
+        whenBullets: [
+          ("New screens on iOS 17+", "SwiftUI with @Observable."),
+          (
+            "Heavy custom collection layouts or editors",
+            "UIKit where it's still stronger, bridged in."
+          ),
+        ],
+        closing: [
+          "In SwiftUI you don't update views. You update state, and identity decides what survives."
+        ])
+
+    case .stateManagement:
+      PatternLesson(
+        definition:
+          "SwiftUI state management is about ownership: every piece of state has exactly one owner, and every other view borrows it. The property wrapper you choose declares who owns what.",
+        scaleTitle: "Mistakes that ship",
+        scaleBody: [
+          "Initializing @State from a parameter uses only the first value. Later changes from the parent are ignored.",
+          "Duplicated sources of truth drift. Derive values instead of copying them into new state.",
+          "@Observable tracks reads per property; ObservableObject invalidates the whole object on any change. Mark observable models @MainActor.",
+          "A missing @Environment object crashes at runtime, not compile time. Inject at the root and in previews.",
+        ],
+        comparison: .init(
+          title: "Who owns the state",
+          columns: [
+            Col(name: "@State", flow: [], note: "This view."),
+            Col(name: "@Binding", flow: [], note: "A parent."),
+            Col(name: "@Environment", flow: [], note: "An ancestor."),
+            Col(name: "@Observable", flow: [], note: "A model object."),
+          ],
+          rows: [
+            Row(label: "Owner", values: ["The view", "Parent", "Ancestor", "Whoever holds it"]),
+            Row(
+              label: "Writes",
+              values: ["The view", "Child, through parent", "Via the object", "Model methods"]),
+            Row(
+              label: "Lifetime",
+              values: ["View identity", "Parent's", "Ancestor's", "Owner's @State"]),
+          ]),
+        whenTitle: "How I choose",
+        whenBullets: [
+          ("Local UI state", "@State, private."),
+          ("A child edits a parent's value", "@Binding."),
+          ("Shared app data", "@Observable model, owned once, passed down."),
+          ("Dependencies for a subtree", "@Environment."),
+        ],
+        closing: [
+          "Ask \"who owns this?\" before picking a wrapper. One owner, everyone else borrows."
+        ])
+    }
+  }
+}

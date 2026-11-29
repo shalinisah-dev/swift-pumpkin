@@ -5,8 +5,7 @@ import UIKit
 // MARK: - Factory: callers ask for a *kind* of screen, never a concrete type.
 // One place knows how to build each screen and what it needs, so call sites
 // don't grow `if mvvm { ... } else { ... }` and dependencies stay in one spot.
-// Every make() returns a NEW instance, so no state is shared between screens
-// (Sundell, "Using the factory pattern to avoid shared state", 2017).
+// Every make() returns a NEW instance, so no state is shared between screens.
 
 @MainActor
 struct NoteScreenFactory {

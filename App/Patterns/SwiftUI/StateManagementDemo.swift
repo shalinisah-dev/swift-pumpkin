@@ -2,7 +2,7 @@ import PumpkinDomain
 import SwiftUI
 
 /// Shared app data → an @Observable model. SwiftUI tracks exactly which
-/// properties each view reads and re-renders only those views (SE-0395).
+/// properties each view reads and re-renders only those views.
 @MainActor
 @Observable
 final class NotesModel {

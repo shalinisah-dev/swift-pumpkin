@@ -1,7 +1,7 @@
 import PumpkinDomain
 import UIKit
 
-// MVP with a Passive View (Martin Fowler, 2006).
+// MVP with a Passive View.
 // The view is as dumb as possible: it forwards events and obeys commands.
 // The presenter holds ALL the logic and talks to the view only through a protocol,
 // so you test it with a fake view. No UIKit, no simulator.

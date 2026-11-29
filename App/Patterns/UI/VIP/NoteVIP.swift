@@ -1,7 +1,7 @@
 import PumpkinDomain
 import UIKit
 
-// Clean Swift "VIP" (see the Clean-Swift/CleanStore sample).
+// Clean Swift "VIP".
 // Unlike VIPER's two-way View <-> Presenter, data travels ONE way round a loop:
 //
 //   View --Request--> Interactor --Response--> Presenter --ViewModel--> View

@@ -1,115 +1,52 @@
 import Foundation
 
-/// One non-obvious, practitioner-sourced point per pattern, credited.
-/// These are the follow-up answers that separate "knows the acronym" from "has shipped it".
+/// The follow-up an interviewer asks after your 30-second answer:
+/// "Okay, and what bites you in practice?"
 extension PatternID {
-  var goDeeper: (point: String, source: String) {
+  var goDeeper: String {
     switch self {
     case .mvc:
-      (
-        "The deeper MVC problem isn't size. A list controller that builds and presents its own detail screen has to know its context, and prepareForSegue has the same flaw. Patterns that leave UIKit's conventions pay extra on every OS release.",
-        "Dave DeLong, \"A Better MVC\" (2017)"
-      )
+      "How should view controllers talk to each other? The parent configures the child going down, and the child reports intent going up through a delegate or closure. Nobody reaches into another controller's views or state. `prepare(for:sender:)` breaks this because the source has to know its destination's type. That's exactly the coupling that later forces a coordinator."
     case .mvvm:
-      (
-        "A view model exposes UI state, not domain data. Combine isn't required for bindings; it earns its keep when you chain UI input down to network calls.",
-        "Rui Peres, \"MVVM with Combine\", Kodeco (2019)"
-      )
+      "Expose UI state from the view model, not raw models: `var saveButtonTitle: String`, not `var note: ThankYouNote`. You don't need Combine for bindings. A closure or `@Observable` does it. Reach for Combine when UI input chains into debounced network calls."
     case .mvp:
-      (
-        "Passive View strips the widgets of logic, even of updating themselves, so the presenter can be tested without the UI framework. The price is a presenter that does all the populating by hand.",
-        "Martin Fowler, \"Passive View\" (2006)"
-      )
+      "Make the view so passive it never updates itself: the presenter calls `view.setSaveEnabled(false)`. Then you test the presenter with a fake view and no UIKit. The cost is a chatty view protocol that grows with every label."
     case .vip:
-      (
-        "Clean Swift applies Uncle Bob's Clean Architecture to iOS one use case at a time. The CleanStore sample builds a whole create-order flow through the cycle, so read it to see where routing and data passing go.",
-        "Clean-Swift, CleanStore sample app (GitHub)"
-      )
+      "Each hop gets its own plain struct: `Request`, `Response`, `ViewModel`. That makes every stage a pure input-output test. Do it per use case, not per screen, or the struct count explodes."
     case .unidirectional:
-      (
-        "TCA models a feature as state, actions, a reducer and effects, and its TestStore makes you assert every state change an action causes. Missed changes fail the test.",
-        "Point-Free, The Composable Architecture (GitHub); objc.io, App Architecture (2018)"
-      )
+      "Test the reducer, not the view: send an action, assert the exact new state. TCA's `TestStore` fails the test if you miss any state change. Effects return actions instead of mutating state, so async work is testable too."
     case .viper:
-      (
-        "Keep persistence types out of interactors: a data manager converts NSManagedObject into plain structs at the boundary. The letters aren't a build order either, so start from the Entity.",
-        "Gilbert & Stoll, objc.io #13 (2014); Michael Katz, Kodeco (2020)"
-      )
+      "With dozens of teams, VIPER's weak spot is that app state follows the view tree. Route on business state instead: a tree of interactors where the view is optional, dependencies are scoped per node, and children report up through listener protocols. That's the RIBs architecture."
     case .coordinator:
-      (
-        "Parents keep child coordinators in an array and remove them when the child reports it finished. That callback is the whole lifecycle. Each coordinator maps neatly onto a state machine.",
-        "Soroush Khanlou, \"The Coordinator\" (2015)"
-      )
+      "Parents keep child coordinators in an array and remove them when the child calls back \"I'm done\". Forget that and the child leaks or dies early. Model each coordinator as a small state machine and deep links become \"set state, then start\"."
     case .dependencyInjection:
-      (
-        "Default arguments give you init injection with zero ceremony: FileLoader() in production, FileLoader(fileManager: mock) in tests. Use property injection only where you don't own init, as with storyboard view controllers.",
-        "John Sundell, \"Different flavors of DI in Swift\" (2017)"
-      )
+      "Use default arguments for zero-ceremony init injection: `init(fileManager: FileManager = .default)`. Production calls `Loader()` and tests pass a fake. Use property injection only where you don't own `init`, as with storyboard view controllers."
     case .protocolOriented:
-      (
-        "`some P` is resolved at compile time (static dispatch). A heterogeneous [any P] needs an existential box. Reach for `some` by default and `any` when you truly need mixed types.",
-        "WWDC 2015 #408; WWDC 2022 \"Embrace Swift generics\""
-      )
+      "Default to `some P`: it's resolved at compile time and statically dispatched. Use `any P` only when you need mixed types in one collection. That costs an existential box and dynamic dispatch."
     case .facadeModules:
-      (
-        "A facade is only a boundary if the compiler enforces it. Put the subsystem in its own Swift package so its internals are `internal`. Otherwise it's a suggestion.",
-        "Swift Package Manager docs; see PumpkinKit in this repo"
-      )
+      "A facade is only a boundary if the compiler enforces it. Put the subsystem in its own Swift package and keep everything except the facade `internal`. Otherwise someone will import the transport directly on a deadline."
     case .repository:
-      (
-        "A repository mediates between the domain and data mapping, behaving like an in-memory collection of domain objects. Query logic lives behind it, not in callers.",
-        "Hieatt & Mee, \"Repository\", in Fowler's PoEAA catalog (2003)"
-      )
+      "Decide the source of truth first. For offline-first, write locally, update the cache, then sync, and treat a failed sync as \"retry later\", not a failed save. Callers should only see `notes()` and `save(_:)`."
     case .factoryBuilder:
-      (
-        "Make a factory return a new instance per operation instead of reusing one shared object. That removes a whole class of shared-mutable-state bugs between requests.",
-        "John Sundell, \"Using the factory pattern to avoid shared state\" (2017); Kodeco, Design Patterns by Tutorials"
-      )
+      "Have `make()` return a new instance every time instead of handing out one shared object. That removes a whole class of state leaking between screens or requests. In Swift, reach for default arguments before a builder; a builder earns its place for multi-step input."
     case .serviceVsSingleton:
-      (
-        "You can retrofit a singleton without a rewrite: define a small protocol (e.g. LogOutService), add `extension UserManager: LogOutService {}`, and inject the protocol. An optional currentUser is often a symptom of global state.",
-        "John Sundell, \"Avoiding singletons in Swift\" (2017)"
-      )
+      "Retrofit a singleton without a rewrite: define a small protocol (`protocol LogOutService`), conform with `extension UserManager: LogOutService {}`, and inject the protocol. Scope user data to a per-user object graph so logout drops it, rather than clearing a global cache that races with background saves."
     case .decoupledLayers:
-      (
-        "Convert at the boundary: outer layers translate their types (managed objects, DTOs) into domain structs, so the domain never imports a framework.",
-        "Gilbert & Stoll, objc.io #13 (2014)"
-      )
+      "Convert at the boundary. The storage layer maps managed objects or DTOs into plain domain structs, so the domain never imports a framework. If a Core Data type shows up in a view model, the layer already leaked."
     case .featureModules:
-      (
-        "isowords splits client and server into 86 modules. The payoff is faster builds, stable SwiftUI previews and an App Clip small enough to ship, plus preview apps that build one feature alone.",
-        "Point-Free, isowords README (GitHub)"
-      )
+      "Split each feature into an interface module and an implementation module, and import implementations only at the composition root. You get faster incremental builds, stable previews and preview apps per feature. You pay in `Package.swift` plumbing and cross-module changes."
     case .delegate:
-      (
-        "An optional delegate creates an ambiguous 'nobody's listening' state. If a decision is required, take a closure in init instead. Convention: prefix methods with the delegating type and pass the delegator first.",
-        "John Sundell, \"Delegation in Swift\" (2018)"
-      )
+      "If an answer is required, take a closure in `init` instead of an optional delegate, which allows a silent \"nobody's listening\". Name methods like UIKit does: `picker(_ picker: PumpkinPicker, didPick pumpkin: Pumpkin)`. Always declare `weak var delegate`."
     case .pubSub:
-      (
-        "NotificationCenter delivers synchronously on the posting thread, so a UI observer may need to hop to main. Block observers return a token you must keep and remove.",
-        "Mattt, NSHipster \"NSNotification & NSNotificationCenter\""
-      )
+      "`NotificationCenter` delivers synchronously on the posting thread, so a UI observer may need to hop to the main actor. Block-based observers return a token you must keep and remove. Use pub/sub for broadcasts and delegates for one-to-one conversations."
     case .completionHandler:
-      (
-        "Unsafe continuations make a double resume undefined behavior. A never-resumed continuation leaks the suspended task. Checked continuations catch both.",
-        "SE-0300, Continuations"
-      )
+      "Every path must call `completion` exactly once. Add `return` after each call, or use `defer` with a single result variable. A missed call is a stuck spinner and a double call is duplicate work. Neither one crashes, so nobody notices."
     case .promisesAsync:
-      (
-        "CheckedContinuation traps on a second resume and logs if one leaks. Prefer it over Unsafe* unless profiling proves the check matters.",
-        "SE-0300; Apple docs, CheckedContinuation"
-      )
+      "Wrap callback APIs with `withCheckedThrowingContinuation`: a double resume traps and a leaked continuation logs. Switch to the unsafe variant only if profiling proves the check matters, because then a double resume is undefined behavior."
     case .declarative:
-      (
-        "Views are cheap value descriptions, so body runs often. Keep it pure and move side effects to .task / .onChange.",
-        "WWDC 2019 \"Introducing SwiftUI\"; react.dev \"Thinking in React\""
-      )
+      "`body` runs often, so keep it pure: no network calls, no sorting big arrays, no side effects. Put async work in `.task` (cancelled automatically when the view goes away) and reactions in `.onChange`."
     case .stateManagement:
-      (
-        "@Observable tracks the properties each view actually reads during body, so unrelated changes don't re-render it. That's a real difference from ObservableObject's whole-object objectWillChange.",
-        "SE-0395 Observation; WWDC 2023 \"Discover Observation in SwiftUI\""
-      )
+      "`@Observable` tracks the properties each view actually reads in `body`, so unrelated changes don't re-render it. `ObservableObject` fires `objectWillChange` for the whole object. Ask \"who owns this state?\" before choosing `@State`, `@Binding` or `@Environment`."
     }
   }
 }

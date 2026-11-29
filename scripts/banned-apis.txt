@@ -5,7 +5,7 @@
 \.tabItem\( ||| Use the Tab API ||| swiftui-pro api.md
 onChange\(of: [^)]*\) \{ *[a-z_]+ in ||| Use the 0- or 2-parameter onChange ||| swiftui-pro api.md
 \.navigationBar(Leading|Trailing) ||| Use semantic toolbar placements ||| swiftui-pro api.md
-\.(overlay|background|mask)\([A-Z][A-Za-z]*\( ||| Use the builder-closure overload ||| swiftui-pro api.md
+\.(overlay|background|mask)\((RoundedRectangle|Rectangle|Circle|Capsule|Ellipse|Image|Text|VStack|HStack|ZStack)\( ||| Pass views via the builder closure (style overloads are fine) ||| swiftui-pro api.md
 showsIndicators: ||| Use .scrollIndicators(.hidden) ||| swiftui-pro api.md
 DispatchQueue\. ||| Use Swift concurrency, not GCD ||| swiftui-pro swift.md; swift-concurrency
 Task\.sleep\(nanoseconds: ||| Use Task.sleep(for:) ||| swiftui-pro swift.md

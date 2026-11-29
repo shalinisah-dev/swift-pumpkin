@@ -35,14 +35,15 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
       PatternInfo(
         title: "MVC", symbol: "rectangle.stack",
         oneLiner:
-          "The controller sits between model and view, but in UIKit it also owns the view's lifecycle.",
+          "MVC (Model–View–Controller) is an architectural pattern that separates an application's data, presentation, and coordination logic. It is the traditional architectural pattern in UIKit-based iOS development.",
         whatItIs:
-          "Model holds data, View draws, Controller coordinates. UIKit's UIViewController fuses controller and view lifecycle.",
-        whenToUse: "Small screens with almost no logic: settings, about, a simple picker.",
+          "Views send actions to the controller (target-action, delegate). The model notifies the controller when it changes, and the controller updates the views. Views and models never talk directly.",
+        whenToUse:
+          "Most screens in most apps. It's UIKit's native shape, so you get the platform's features for free, with no framework to teach new hires.",
         tradeoff:
-          "Logic piles into the view controller (\"Massive View Controller\") and is hard to unit test without UIKit.",
+          "UIViewController also owns the view lifecycle, so logic drifts into it. Without a real model layer and a single source of truth, screens drift out of sync.",
         interviewLine:
-          "MVC is fine until the controller becomes the place every arrow points. Then I pull logic out into a view model.",
+          "MVC (Model–View–Controller) is an architectural pattern that separates an application's data, presentation, and coordination logic. It is the traditional architectural pattern in UIKit-based iOS development. When a view controller gets massive, the model layer is missing. I move logic and state into model objects that screens observe, so view controllers stay glue and the logic stays testable.",
         files: ["App/Patterns/UI/MVC/MVCNoteViewController.swift"])
     case .mvvm:
       PatternInfo(
@@ -379,6 +380,12 @@ struct PatternInfo {
   let files: [String]
 }
 
+/// Screens reachable from the home list that aren't a single pattern.
+enum ExtraScreen: Hashable {
+  case uiComparison
+  case savedNotes
+}
+
 // MARK: - Home
 
 struct PatternCatalogView: View {
@@ -387,7 +394,7 @@ struct PatternCatalogView: View {
       List {
         Section {
           Text(
-            "Write a thank-you note, pick a pumpkin. The same tiny feature is built in every pattern, so you can compare them side by side. Each screen shows how the pattern is wired in this app, plus swipeable interview cards."
+            "Write a thank-you note, pick a pumpkin. The same tiny feature is built in every pattern. Each one has a lesson, the same pattern wired in this app, and interview Q&A."
           )
           .font(.callout)
           .foregroundStyle(.secondary)
@@ -410,29 +417,63 @@ struct PatternCatalogView: View {
               }
               .accessibilityIdentifier("pattern.\(pattern.rawValue)")
             }
+            if section == .ui {
+              NavigationLink(value: ExtraScreen.uiComparison) {
+                Label("MVC vs MVVM vs VIPER", systemImage: "square.split.3x1")
+                  .font(.headline)
+              }
+              .accessibilityIdentifier("compare.ui")
+            }
           }
         }
         Section("Saved thanks") {
-          NavigationLink("All saved notes 🎃") { SavedNotesView() }
+          NavigationLink("All saved notes 🎃", value: ExtraScreen.savedNotes)
         }
       }
       .navigationTitle("SwiftPumpkin 🎃")
       .navigationDestination(for: PatternID.self) { PatternScreen(pattern: $0) }
+      .navigationDestination(for: ExtraScreen.self) { screen in
+        switch screen {
+        case .uiComparison: ComparisonScreen(comparison: .uiPatterns)
+        case .savedNotes: SavedNotesView()
+        }
+      }
     }
     .tint(.orange)
   }
 }
 
 struct PatternScreen: View {
+  enum Tab: String, CaseIterable, Identifiable {
+    case learn = "Learn"
+    case inThisApp = "In this app"
+    case interview = "Interview Q&A"
+    var id: Self { self }
+  }
+
   let pattern: PatternID
   @Environment(AppContainer.self) private var container
+  @State private var tab: Tab = .learn
 
   var body: some View {
     VStack(spacing: 0) {
-      PatternHeader(pattern: pattern)
+      Picker("Section", selection: $tab) {
+        ForEach(Tab.allCases) { Text($0.rawValue).tag($0) }
+      }
+      .pickerStyle(.segmented)
+      .padding(.horizontal)
+      .padding(.bottom, 8)
+      .accessibilityIdentifier("pattern.tabs")
       Divider()
-      pattern.demo(container: container)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+      switch tab {
+      case .learn:
+        PatternLearnView(pattern: pattern)
+      case .inThisApp:
+        InThisAppView(pattern: pattern, demo: pattern.demo(container: container))
+      case .interview:
+        InterviewDeck(cards: pattern.deck)
+          .padding()
+      }
     }
     .navigationTitle(pattern.info.title)
     .navigationBarTitleDisplayMode(.inline)
