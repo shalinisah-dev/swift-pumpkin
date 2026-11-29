@@ -93,6 +93,22 @@ final class PatternSmokeTests: XCTestCase {
   }
 
   @MainActor
+  func testSwipeRightRatesTheCardAndAdvances() {
+    let app = XCUIApplication()
+    app.launch()
+    app.buttons["pattern.mvvm"].tap()
+    app.buttons["Interview Q&A"].tap()
+    let top = app.buttons.matching(identifier: "cardToggle").allElementsBoundByIndex
+      .first { $0.isHittable }
+    XCTAssertNotNil(top)
+    top?.tap()  // flip first: unrevealed cards don't accept a verdict
+    XCTAssertTrue(app.buttons["rateNailed"].waitForExistence(timeout: 2))
+    top?.swipeRight()
+    XCTAssertTrue(
+      app.staticTexts["2/7"].waitForExistence(timeout: 3), "Swiping right should move to card 2")
+  }
+
+  @MainActor
   func testMVVMSavesANote() {
     let app = XCUIApplication()
     app.launch()

@@ -66,41 +66,65 @@ struct DeckItem: Hashable {
 struct InterviewDeck: View {
   let items: [DeckItem]
   /// Called after the last card is rated (used by the daily drill's finish moment).
+  /// Without it, the deck loops.
   var onFinished: (() -> Void)? = nil
 
   @Environment(AppContainer.self) private var container
-
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
   @State private var current = 0
   @State private var revealed: Set<Int> = []
   @State private var isPlaying = true
   @State private var phaseProgress = 0.0
+  /// The top card's drag. Horizontal travel drives tilt, the stamp and the decision.
+  @State private var drag = CGSize.zero
+  @State private var isFlying = false
   /// Seconds a question shows before it flips. A per-viewer preference.
   @AppStorage("deckThinkTime") private var thinkTime = 30.0
 
+  /// How far to drag before letting go counts as a decision.
+  private static let threshold = 110.0
+
   var body: some View {
-    VStack(spacing: 8) {
-      TabView(selection: $current) {
-        // `cards` is immutable for the life of the deck, so its indices are stable identity.
-        ForEach(items.indices, id: \.self) { index in
-          FlashCard(
-            item: items[index],
-            position: "\(index + 1)/\(items.count)",
-            isRevealed: revealed.contains(index),
-            reduceMotion: reduceMotion,
-            onToggle: { toggleByUser(index) },
-            onRate: { rate($0, index: index) }
+    VStack(spacing: 12) {
+      ZStack {
+        // Indices are stable identity: `items` never changes for the life of the deck.
+        ForEach(stack, id: \.self) { index in
+          let depth = depth(of: index)
+          Group {
+            if depth == 0 {
+              FlashCard(
+                item: items[index],
+                position: "\(index + 1)/\(items.count)",
+                isRevealed: revealed.contains(index),
+                reduceMotion: reduceMotion,
+                onToggle: { toggleByUser(index) },
+                onRate: { commit($0) }
+              )
+            } else {
+              PeekCard(item: items[index], position: "\(index + 1)/\(items.count)")
+            }
+          }
+          .overlay(alignment: .top) {
+            if depth == 0 { SwipeStamp(travel: drag.width, threshold: Self.threshold) }
+          }
+          .scaleEffect(reduceMotion ? 1 : 1 - Double(depth) * 0.05)
+          .offset(y: Double(depth) * 30)
+          .offset(x: depth == 0 ? drag.width : 0, y: depth == 0 ? drag.height * 0.15 : 0)
+          .rotationEffect(
+            .degrees(depth == 0 && !reduceMotion ? drag.width / 18 : 0), anchor: .bottom
           )
-          .scaleEffect(reduceMotion || index == current ? 1 : 0.9)
-          .opacity(index == current ? 1 : 0.5)
-          .animation(.snappy, value: current)
-          .padding(.bottom, 28)  // room for the page dots
-          .tag(index)
+          .opacity(depth == 0 ? 1 : 0.85)
+          .zIndex(Double(-depth))
+          .allowsHitTesting(depth == 0)
+          .simultaneousGesture(swipe(for: index), including: depth == 0 ? .all : .subviews)
+          .accessibilityHidden(depth != 0)
         }
       }
-      .tabViewStyle(.page(indexDisplayMode: .always))
-      .indexViewStyle(.page(backgroundDisplayMode: .always))
+      .padding(.bottom, 56)  // room for the cards peeking behind
+      .sensoryFeedback(.selection, trigger: abs(drag.width) > Self.threshold)
+      // `.contain` keeps the cards' own identifiers instead of overriding them.
+      .accessibilityElement(children: .contain)
       .accessibilityIdentifier("interviewDeck")
 
       DeckControls(
@@ -118,6 +142,78 @@ struct InterviewDeck: View {
       await runAutoplayStep()
     }
   }
+
+  // MARK: Stack
+
+  /// The top card and up to two behind it. Loops unless the deck has an end.
+  private var stack: [Int] {
+    (0..<min(3, items.count)).compactMap { offset in
+      let index = current + offset
+      if onFinished == nil { return index % items.count }
+      return index < items.count ? index : nil
+    }
+  }
+
+  private func depth(of index: Int) -> Int {
+    stack.firstIndex(of: index) ?? 0
+  }
+
+  // MARK: Swiping
+
+  private func swipe(for index: Int) -> some Gesture {
+    DragGesture(minimumDistance: 20)
+      .onChanged { value in
+        guard !isFlying else { return }
+        drag = value.translation
+      }
+      .onEnded { value in
+        guard !isFlying else { return }
+        let travel = value.translation.width
+        let flung = abs(value.predictedEndTranslation.width) > Self.threshold * 2.4
+        guard abs(travel) > Self.threshold || flung else {
+          withAnimation(.bouncy) { drag = .zero }
+          return
+        }
+        if revealed.contains(index) {
+          commit(travel > 0 ? .nailed : .shaky)
+        } else {
+          // Rating before seeing the answer makes no sense: flip it instead.
+          withAnimation(.bouncy) { drag = .zero }
+          toggleByUser(index)
+        }
+      }
+  }
+
+  /// The hero interaction: the card leaves in the direction of the verdict, the
+  /// rating carves the pattern's pumpkin, and the next card is already waiting.
+  private func commit(_ rating: CardRating) {
+    guard !isFlying, items.indices.contains(current) else { return }
+    isFlying = true
+    let item = items[current]
+    container.progress.rate(rating, pattern: item.pattern, question: item.card.question)
+    let direction: Double = rating == .nailed ? 1 : -1
+    withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .easeIn(duration: 0.28)) {
+      drag = CGSize(width: direction * 700, height: drag.height + 60)
+    }
+    Task {
+      try? await Task.sleep(for: .milliseconds(300))
+      advance()
+      drag = .zero
+      isFlying = false
+    }
+  }
+
+  private func advance() {
+    if current == items.count - 1, let onFinished {
+      onFinished()
+      return
+    }
+    let next = (current + 1) % items.count
+    revealed.remove(next)  // every card starts from its question
+    withAnimation(.snappy) { current = next }
+  }
+
+  // MARK: Autoplay
 
   /// One phase of autoplay. Changing the card, the reveal state, or play/pause
   /// restarts this task, and cancellation ends the sleep early.
@@ -138,9 +234,7 @@ struct InterviewDeck: View {
       return  // cancelled: the user swiped, tapped, or paused
     }
     if isRevealed {
-      let next = (current + 1) % items.count
-      revealed.remove(next)  // replay the next card from its question
-      withAnimation(.snappy) { current = next }
+      advance()  // unrated: it simply moves on, no verdict recorded
     } else {
       withAnimation(reduceMotion ? .easeInOut : .bouncy) { _ = revealed.insert(current) }
     }
@@ -153,20 +247,6 @@ struct InterviewDeck: View {
     withAnimation(.snappy) { current = next }
   }
 
-  /// The hero interaction: rating carves the pattern's pumpkin, then moves on.
-  private func rate(_ rating: CardRating, index: Int) {
-    let item = items[index]
-    container.progress.rate(rating, pattern: item.pattern, question: item.card.question)
-    Task {
-      try? await Task.sleep(for: .milliseconds(650))  // let the carve land first
-      if index == items.count - 1, let onFinished {
-        onFinished()
-      } else if index == current {
-        step(by: 1)
-      }
-    }
-  }
-
   private func toggleByUser(_ index: Int) {
     isPlaying = false  // the user is driving now
     withAnimation(reduceMotion ? .easeInOut : .bouncy) {
@@ -177,6 +257,40 @@ struct InterviewDeck: View {
   /// About 200 words per minute, never less than 8 seconds.
   static func readingTime(for text: String) -> Double {
     max(8, Double(text.split(separator: " ").count) / 3.3)
+  }
+}
+
+/// "NAILED IT" or "SHAKY", fading in as the card is dragged toward a verdict.
+private struct SwipeStamp: View {
+  let travel: Double
+  let threshold: Double
+
+  var body: some View {
+    let strength = min(1, abs(travel) / threshold)
+    HStack {
+      if travel > 0 {
+        stamp("NAILED IT", color: .orange, angle: -14)
+        Spacer()
+      } else if travel < 0 {
+        Spacer()
+        stamp("SHAKY", color: .purple, angle: 14)
+      }
+    }
+    .padding(.horizontal, 24)
+    .padding(.top, 56)
+    .opacity(strength)
+    .allowsHitTesting(false)
+    .accessibilityHidden(true)
+  }
+
+  private func stamp(_ text: String, color: Color, angle: Double) -> some View {
+    Text(text)
+      .font(.title.bold())
+      .foregroundStyle(color)
+      .padding(.horizontal, 12)
+      .padding(.vertical, 4)
+      .overlay { RoundedRectangle(cornerRadius: 8).stroke(color, lineWidth: 4) }
+      .rotationEffect(.degrees(angle))
   }
 }
 
@@ -294,7 +408,7 @@ private struct FlashCard: View {
             Spacer(minLength: 0)
             VStack(spacing: 8) {
               PumpkinBadge(stage: container.progress.stage(for: item.pattern), size: 64)
-              Text("Tap the card or Reveal to see the answer")
+              Text("Tap to flip. Then swipe right if you nailed it, left if shaky.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
             }
@@ -309,6 +423,13 @@ private struct FlashCard: View {
       .buttonStyle(.plain)
       .accessibilityIdentifier("cardToggle")
       .accessibilityValue(isRevealed ? "Answer shown" : "Answer hidden")
+      // VoiceOver equivalent of swiping right or left.
+      .accessibilityActions {
+        if isRevealed {
+          Button("Nailed it") { onRate(.nailed) }
+          Button("Shaky") { onRate(.shaky) }
+        }
+      }
       .accessibilityHint(isRevealed ? "Hides the answer" : "Reveals the answer")
 
       if isRevealed {
@@ -330,6 +451,29 @@ private struct FlashCard: View {
       CubicKeyframe(-14, duration: 0.14)
       SpringKeyframe(0, duration: 0.5, spring: .bouncy)
     }
+  }
+}
+
+/// A card waiting behind the top one: same face, no controls, invisible to VoiceOver.
+private struct PeekCard: View {
+  let item: DeckItem
+  let position: String
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 10) {
+      HStack(spacing: 6) {
+        Chip(item.card.kindLabel, tint: item.card.kind == .indirect ? .purple : .orange)
+        Spacer()
+        Text(position).font(.caption2).foregroundStyle(.secondary)
+      }
+      Text(FlashCard.markdown(item.card.question)).font(.headline)
+      Spacer(minLength: 0)
+    }
+    .padding(14)
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    .background(.background, in: .rect(cornerRadius: 12))
+    .overlay { RoundedRectangle(cornerRadius: 12).stroke(.orange.opacity(0.4)) }
+    .accessibilityHidden(true)
   }
 }
 
