@@ -19,6 +19,26 @@ struct PatternLesson {
     let rows: [Row]
   }
 
+  /// Annotated Swift showing each component's job.
+  struct CodeExample {
+    struct Part {
+      let heading: String
+      let note: String
+      let code: String
+    }
+
+    let title: String
+    let intro: String
+    let parts: [Part]
+    let footnote: String
+  }
+
+  /// A step-by-step trace of one user action through the components.
+  struct ExecutionFlow {
+    let title: String
+    let steps: [(component: String, action: String)]
+  }
+
   let definition: String
   let scaleTitle: String
   let scaleBody: [String]
@@ -26,9 +46,28 @@ struct PatternLesson {
   let whenTitle: String
   let whenBullets: [(situation: String, choice: String)]
   let closing: [String]
+  var example: CodeExample? = nil
+  var executionFlows: [ExecutionFlow] = []
+  var moreComparisons: [Comparison] = []
 }
 
 extension PatternLesson.Comparison {
+  /// Which architectural problem each technique addresses.
+  static let progression = PatternLesson.Comparison(
+    title: "What each technique addresses",
+    columns: [.init(name: "Architectural problem it addresses", flow: [], note: "")],
+    rows: [
+      .init(label: "MVC", values: ["Coupling between data and UI"]),
+      .init(label: "MVVM", values: ["Massive ViewControllers"]),
+      .init(label: "MVVM + Router", values: ["Coupling between feature logic and navigation"]),
+      .init(label: "VIPER", values: ["Massive ViewModels and mixed presentation/business logic"]),
+      .init(
+        label: "Protocol-oriented programming", values: ["Coupling to concrete implementations"]),
+      .init(label: "Dependency injection", values: ["Coupling to dependency construction"]),
+      .init(label: "Feature modularization", values: ["Coupling across feature boundaries"]),
+      .init(label: "Facades", values: ["Leakage of subsystem complexity"]),
+    ])
+
   /// MVC vs MVVM vs VIPER, shown as its own row under UI patterns.
   static let uiPatterns = PatternLesson.Comparison(
     title: "MVC vs MVVM vs VIPER",
@@ -76,7 +115,8 @@ struct ComparisonView: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 16) {
-      ForEach(comparison.columns, id: \.name) { column in
+      ForEach(comparison.columns.filter { !$0.note.isEmpty || !$0.flow.isEmpty }, id: \.name) {
+        column in
         VStack(alignment: .leading, spacing: 6) {
           Text(column.name).font(.headline)
           if !column.flow.isEmpty { FlowStrip(steps: column.flow) }
@@ -142,6 +182,55 @@ struct WhenToUseView: View {
       }
       ForEach(lesson.closing, id: \.self) { paragraph in
         Text(paragraph).font(.callout)
+      }
+    }
+  }
+}
+
+struct CodeExampleView: View {
+  let example: PatternLesson.CodeExample
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 14) {
+      Text(example.intro).font(.callout)
+      ForEach(example.parts, id: \.heading) { part in
+        VStack(alignment: .leading, spacing: 6) {
+          Text(part.heading).font(.headline)
+          Text(part.note).font(.callout).foregroundStyle(.secondary)
+          ScrollView(.horizontal) {
+            Text(part.code)
+              .font(.caption.monospaced())
+              .textSelection(.enabled)
+              .padding(10)
+          }
+          .scrollIndicators(.hidden)
+          .background(Color(.tertiarySystemFill), in: .rect(cornerRadius: 8))
+        }
+      }
+      Text(example.footnote).font(.caption).foregroundStyle(.secondary)
+    }
+  }
+}
+
+struct ExecutionFlowView: View {
+  let flows: [PatternLesson.ExecutionFlow]
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 16) {
+      ForEach(flows, id: \.title) { flow in
+        VStack(alignment: .leading, spacing: 6) {
+          Text(flow.title).font(.headline)
+          ForEach(flow.steps.indices, id: \.self) { index in
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+              Text("\(index + 1)")
+                .font(.caption.bold())
+                .frame(width: 20, height: 20)
+                .background(.orange.opacity(0.15), in: .circle)
+              Text("**\(flow.steps[index].component)** · \(flow.steps[index].action)")
+                .font(.callout)
+            }
+          }
+        }
       }
     }
   }

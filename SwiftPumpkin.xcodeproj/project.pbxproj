@@ -27,6 +27,7 @@
 		4E040A539F7B1AF417F5D683 /* PumpkinRPC in Frameworks */ = {isa = PBXBuildFile; productRef = 0CB1008869BC9D8E59FFCEA5 /* PumpkinRPC */; };
 		50BADCB91C00589D038E6FE8 /* PatternDiagram.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0AC4B790BD870A59837EE6F /* PatternDiagram.swift */; };
 		588986533175ADEBFADE9264 /* SharedViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C164F44E9FA7322EE166E01 /* SharedViews.swift */; };
+		5F3DF0186973C33EC3D5E080 /* InterviewPrep.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAD05670A24F6B5943E6074E /* InterviewPrep.swift */; };
 		64616E8CA90717BDF939505A /* MVPNote.swift in Sources */ = {isa = PBXBuildFile; fileRef = AEE9C1FCC73D6D761C07A564 /* MVPNote.swift */; };
 		65B3305D203BEAF6AE16A648 /* NoteViewModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B39147C9BC0D081A5C615A2F /* NoteViewModel.swift */; };
 		6B1EF41CDF0B8DAE127C88AD /* ServiceVsSingletonDemo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8DE040471B0F5AC43057400F /* ServiceVsSingletonDemo.swift */; };
@@ -120,6 +121,7 @@
 		E4CC40CDBC93C1C531680022 /* DelegateDemo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DelegateDemo.swift; sourceTree = "<group>"; };
 		E6B0BAB23CF0501E1AC58122 /* PromisesAsyncDemo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PromisesAsyncDemo.swift; sourceTree = "<group>"; };
 		FA34E053D4ECFC0DB8C737B3 /* PatternLessons.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PatternLessons.swift; sourceTree = "<group>"; };
+		FAD05670A24F6B5943E6074E /* InterviewPrep.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InterviewPrep.swift; sourceTree = "<group>"; };
 		FC5E2E28A7D4BB02B1220A3D /* DeclarativeDemo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeclarativeDemo.swift; sourceTree = "<group>"; };
 		FC89AD1B4EF5BE78F488ED2B /* SwiftPumpkinTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = SwiftPumpkinTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -299,6 +301,7 @@
 				21AD10CA7BBFC01954D6DA2A /* ConceptDiagram.swift */,
 				32B91D4FD6A585A6B9DBED0A /* GoDeeper.swift */,
 				DA4555FEE5FA12E87CD888B1 /* InterviewDeck.swift */,
+				FAD05670A24F6B5943E6074E /* InterviewPrep.swift */,
 				43501B37ADB7B0AB18BA979E /* Numbered.swift */,
 				A811F8E86EFB21CC92635C4A /* PatternCatalog.swift */,
 				25F840909F4207661DB914CF /* PatternConcepts.swift */,
@@ -491,6 +494,7 @@
 				41C9A293DBD9870FBCC7E7AA /* FeatureModulesDemo.swift in Sources */,
 				4C7D96F2D1D8745274D196D0 /* GoDeeper.swift in Sources */,
 				ED31E6A6878FDAA337FFA869 /* InterviewDeck.swift in Sources */,
+				5F3DF0186973C33EC3D5E080 /* InterviewPrep.swift in Sources */,
 				22BCCD1B91F4902510E42AE0 /* MVCNoteViewController.swift in Sources */,
 				64616E8CA90717BDF939505A /* MVPNote.swift in Sources */,
 				E028E1773966ED5AB9CE7A75 /* MVVMNoteViewController.swift in Sources */,

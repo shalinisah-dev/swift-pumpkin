@@ -47,7 +47,7 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
         files: ["App/Patterns/UI/MVC/MVCNoteViewController.swift"])
     case .mvvm:
       PatternInfo(
-        title: "MVVM", symbol: "square.split.2x1",
+        title: "MVVM (+ Router)", symbol: "square.split.2x1",
         oneLiner:
           "Move logic into a view model that never imports UIKit, then bind the view to it.",
         whatItIs:
@@ -382,6 +382,7 @@ struct PatternInfo {
 
 /// Screens reachable from the home list that aren't a single pattern.
 enum ExtraScreen: Hashable {
+  case interviewPrep
   case uiComparison
   case savedNotes
 }
@@ -398,6 +399,21 @@ struct PatternCatalogView: View {
           )
           .font(.callout)
           .foregroundStyle(.secondary)
+        }
+        Section("Interview prep") {
+          NavigationLink(value: ExtraScreen.interviewPrep) {
+            Label {
+              VStack(alignment: .leading, spacing: 2) {
+                Text("Top architecture questions").font(.headline)
+                Text("Architecture P0/P1 and design patterns, with answers")
+                  .font(.caption)
+                  .foregroundStyle(.secondary)
+              }
+            } icon: {
+              Image(systemName: "checklist").foregroundStyle(.orange)
+            }
+          }
+          .accessibilityIdentifier("prep.open")
         }
         ForEach(PatternSection.allCases) { section in
           Section(section.rawValue) {
@@ -434,7 +450,8 @@ struct PatternCatalogView: View {
       .navigationDestination(for: PatternID.self) { PatternScreen(pattern: $0) }
       .navigationDestination(for: ExtraScreen.self) { screen in
         switch screen {
-        case .uiComparison: ComparisonScreen(comparison: .uiPatterns)
+        case .interviewPrep: InterviewPrepScreen()
+        case .uiComparison: ComparisonScreen(comparisons: [.uiPatterns, .progression])
         case .savedNotes: SavedNotesView()
         }
       }

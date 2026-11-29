@@ -21,7 +21,7 @@ extension PatternID {
           "However, Massive View Controller is not an inherent requirement of MVC. It's a consequence of poor responsibility boundaries.",
           "You can build a clean MVC architecture with protocol-oriented dependencies, facades, dependency injection and feature-level modularization.",
         ],
-        comparison: nil,
+        comparison: .progression,
         whenTitle: "When I would actually use MVC",
         whenBullets: [
           ("Simple screen", "MVC with injected dependencies."),
@@ -33,39 +33,61 @@ extension PatternID {
           ),
         ],
         closing: [
-          "For a production UIKit application, I wouldn't automatically reject MVC. At scale, dependency boundaries matter more than the choice between MVC, MVVM and VIPER.",
-          "A well-modularized MVC feature with protocol-based dependencies can be considerably more maintainable than an MVVM feature whose ViewModel directly accesses databases, networking objects and global singletons.",
-          "Architecture is ultimately about controlling coupling, ownership and the cost of change — not maximizing the number of types.",
+          "UI architecture is not just about organizing UI code. It's about controlling state, responsibility, coupling and the cost of change.",
+          "In UIKit this matters because UIViewController already owns lifecycle, view hierarchy, layout and interaction handling. Adding presentation logic, business orchestration and navigation makes it an architectural bottleneck.",
+          "These techniques solve different dimensions of complexity. You can't compensate for poor UI architecture with protocols and dependency injection: a 3,000-line view controller with perfectly injected dependencies is still a poorly structured view controller.",
+          "A pragmatic strategy: MVVM by default, explicit routers, and VIPER selectively for complex components such as contact pickers. Choosing a pattern per feature is flexible; having a strong architectural pattern in the first place isn't optional.",
         ]
       )
     case .mvvm:
       PatternLesson(
         definition:
-          "MVVM (Model–View–ViewModel) separates presentation logic from the view. The ViewModel exposes display-ready state and actions; the View binds to that state and forwards user intent. It's the natural shape of SwiftUI screens and the usual next step from UIKit MVC.",
-        scaleTitle: "Where MVVM goes wrong",
+          "MVVM (Model–View–ViewModel) separates presentation logic from the view. The ViewModel exposes display-ready state and actions; the view binds to that state and forwards user intent. In production UIKit apps it almost always comes with a Router (MVVM-R), so the view controller stays a thin lifecycle and binding layer rather than the center of the feature.",
+        scaleTitle: "Why MVVM-R matters at scale",
         scaleBody: [
-          "The ViewModel becomes the new Massive View Controller. Without a real model or domain layer underneath, networking, persistence, analytics and navigation all move in, and you've only renamed the problem.",
-          "In UIKit, bindings are the hidden cost. Hand-rolled closures or Combine pipelines get hard to trace: a value changes and nobody can tell which subscription fired. In SwiftUI, @Observable removes most of that plumbing.",
-          "Navigation doesn't belong in the ViewModel. If it pushes screens, it imports UIKit or knows the next screen's type, and testability is gone. Pair MVVM with a coordinator, or a navigation path the view renders.",
-          "Keep ViewModels @MainActor and expose value types. Async work lives in services; the ViewModel awaits and updates state, which keeps it free of data races under Swift 6.",
+          "UIKit MVC naturally lets responsibilities pile into UIViewController. In a large, long-lived codebase that's a serious engineering problem, not a style issue. MVVM-R pulls out the two biggest ones: presentation logic goes to the ViewModel, navigation goes to the Router.",
+          "Presentation logic independent of UIKit: you test state transitions and transformations without instantiating a view controller.",
+          "Explicit UI state ownership: especially valuable when async updates arrive from the database, the network and user input at the same time.",
+          "Independent evolution: UI and business logic change without dragging each other along, and navigation evolves without touching individual screens.",
+          "Lifecycle separation: business and presentation logic aren't tied to viewDidLoad and viewWillAppear.",
+          "Where it goes wrong: a ViewModel that talks to databases, networking and singletons directly is just a Massive View Controller with a new name. Keep it on domain services behind protocols, @MainActor, exposing value types.",
         ],
-        comparison: nil,
-        whenTitle: "When I'd use MVVM",
+        comparison: .init(
+          title: "MVVM-R vs VIPER",
+          columns: [
+            Col(
+              name: "MVVM-R", flow: ["ViewController", "ViewModel", "Router"],
+              note: "Presentation and navigation pulled out of the view controller."),
+            Col(
+              name: "VIPER", flow: ["View", "Presenter", "Interactor", "Router"],
+              note: "Also separates business orchestration into the Interactor."),
+          ],
+          rows: [
+            Row(label: "View layer", values: ["View + ViewController", "View"]),
+            Row(label: "Presentation logic", values: ["ViewModel", "Presenter"]),
+            Row(label: "Business orchestration", values: ["Domain services", "Interactor"]),
+            Row(label: "Data", values: ["Entity / Model", "Entity"]),
+            Row(label: "Navigation", values: ["Router", "Router"]),
+          ]),
+        whenTitle: "When I'd use it",
         whenBullets: [
           (
-            "Screens with real presentation logic",
-            "Validation, formatting, loading and error states: MVVM."
+            "Most production UIKit features",
+            "MVVM-R: thin view controller, testable ViewModel, Router owns navigation."
           ),
-          ("SwiftUI beyond a trivial view", "An @Observable model the view owns with @State."),
           (
-            "Heavy business workflows",
-            "MVVM with use cases or interactors underneath, so the ViewModel stays thin."
+            "Complex, long-lived core components",
+            "VIPER, when separating presentation from business orchestration earns its keep."
+          ),
+          (
+            "SwiftUI screens",
+            "An @Observable model owned with @State, plus a router that owns the navigation path."
           ),
           ("A static screen", "No ViewModel. A plain view is fine."),
         ],
         closing: [
-          "Test the ViewModel, not the view: canSave, statusText and error mapping are plain properties you assert without a simulator.",
-          "If one ViewModel test needs a network stub, a database stub and an analytics stub, that ViewModel owns too much.",
+          "The mapping to VIPER is conceptual, not exact: ViewModels and Presenters have different contracts. The extra separation VIPER formalizes is presentation logic versus business orchestration, through the Interactor.",
+          "A sensible progression: MVC → MVVM-R → VIPER where complexity warrants it. Each step addresses a concrete problem with responsibility accumulation, testability or coupling, not architectural purity.",
         ])
 
     case .mvp:
@@ -115,33 +137,247 @@ extension PatternID {
     case .viper:
       PatternLesson(
         definition:
-          "VIPER (View, Interactor, Presenter, Entity, Router) splits each screen into single-responsibility components connected by protocols. It applies Clean Architecture to iOS and trades boilerplate for explicit, testable boundaries.",
-        scaleTitle: "What VIPER costs, and what large teams learned",
+          "VIPER (View–Interactor–Presenter–Entity–Router) is an architectural pattern inspired by Clean Architecture. It explicitly separates presentation, business logic, domain data and navigation into five components. Compared to MVVM with a Router, the most significant difference is the explicit separation of presentation logic from business logic through an Interactor.",
+        scaleTitle: "Why VIPER is valuable at scale",
         scaleBody: [
-          "Five types and four protocols per screen. For small features the ceremony outweighs the benefit, and teams start skipping pieces inconsistently.",
-          "App state follows the view tree. Flows that span screens, or have no screen at all (a background trip state, a session), have nowhere natural to live.",
-          "Logic leaks into presenters, because they sit between everything.",
-          "Very large multi-team apps moved to business-logic trees like RIBs: nodes of Router, Interactor and Builder where the view is optional, dependencies are scoped per node, children report up through listener protocols, and optional features plug in behind flags so the core flow survives when one is switched off.",
+          "Just as MVC suffers from Massive View Controllers, poorly structured MVVM can suffer from Massive ViewModels.",
+          "A ViewModel can gradually accumulate database queries, network orchestration, caching, eligibility rules, analytics, presentation transformations and navigation.",
+          "VIPER provides explicit architectural homes for these responsibilities, though repositories and other domain services are still needed.",
+          "It pays off when business rules and data implementations need to evolve independently of the UI. An identity or privacy migration, for example, should change behind the Interactor's dependencies without leaking into the presentation layer.",
         ],
-        comparison: nil,
-        whenTitle: "When I'd use VIPER",
+        comparison: .init(
+          title: "MVVM vs VIPER",
+          columns: [
+            Col(
+              name: "MVVM + Router", flow: ["View + VC", "ViewModel", "Router"],
+              note: "ViewModel holds presentation and, often, business orchestration."),
+            Col(
+              name: "VIPER", flow: ["View", "Presenter", "Interactor", "Router"],
+              note: "Formalizes a separate business layer; the Presenter drives routing."),
+          ],
+          rows: [
+            Row(label: "Presentation logic", values: ["ViewModel", "Presenter"]),
+            Row(
+              label: "Business orchestration", values: ["ViewModel or domain layer", "Interactor"]),
+            Row(
+              label: "UI updates",
+              values: ["Observable state / bindings", "Typically explicit view contracts"]),
+            Row(label: "Navigation", values: ["Optional Router", "Explicit Router"]),
+            Row(label: "Unit testability", values: ["High", "High, more granular"]),
+            Row(label: "Boilerplate", values: ["Moderate", "High"]),
+            Row(label: "Responsibility isolation", values: ["Flexible", "More prescriptive"]),
+            Row(label: "Initial development speed", values: ["Faster", "Slower"]),
+          ]),
+        whenTitle: "When to choose VIPER",
         whenBullets: [
-          (
-            "Large, long-lived features with several engineers each",
-            "VIPER or a lighter variant, for enforced boundaries."
-          ),
-          (
-            "Most screens",
-            "MVVM plus a coordinator gets most of the value with a fraction of the files."
-          ),
-          (
-            "Dozens of teams in one app",
-            "Route on business state, not views: a RIBs-style tree with scoped dependency injection."
-          ),
+          ("Business logic", "Substantial and independently evolving."),
+          ("Data", "Multiple data sources and services need orchestration."),
+          ("Ownership", "Long-lived components maintained by multiple engineers."),
+          ("Testing", "Presentation and business rules require independent testing."),
+          ("Symptom", "The ViewModel is accumulating too many responsibilities."),
         ],
         closing: [
-          "The staff-level point isn't the five letters. Each boundary should exist because a team or a test needs it.",
-          "Keep the builder as the only place that knows concrete types, keep back-references weak, and let business state, not the visible view, drive the tree.",
+          "Use MVVM + Router as the default and reach for VIPER when those hold. You can also introduce Interactors into MVVM without adopting VIPER wholesale; architectural patterns aren't mutually exclusive.",
+          "Decision framework: MVC for trivial UI with minimal state and behavior. MVVM + Router as the default for most production features. VIPER for complex features with substantial, independently evolving business and presentation logic.",
+          "The trigger for switching to VIPER shouldn't be class length. It should be multiple independent reasons for a ViewModel to change. A contact picker changes because of privacy policies, identity migrations, database schemas, search algorithms, UI redesigns and different entry points. Those are fundamentally different concerns, and that's where the extra boundaries earn their cost.",
+          "MVC → MVVM prevents Massive View Controllers. MVVM → VIPER prevents Massive ViewModels through more explicit responsibility separation. Each introduces boundaries where complexity would otherwise accumulate.",
+        ],
+        example: .init(
+          title: "Swift example: contact picker",
+          intro:
+            "Consider a simplified messaging app's contact picker. A user searches for contacts and selects someone to open a conversation.",
+          parts: [
+            .init(
+              heading: "Entity",
+              note: "Pure domain data. No UIKit, presentation or database-specific dependencies.",
+              code: #"""
+                struct Contact {
+                  let id: String
+                  let name: String
+                  let phoneNumber: String
+                  let isBlocked: Bool
+                }
+                """#),
+            .init(
+              heading: "Interactor",
+              note:
+                "Owns business logic and accesses data through abstract dependencies. It decides which contacts are eligible; it doesn't know how they'll be displayed.",
+              code: #"""
+                protocol ContactRepository {
+                  func fetchContacts() async throws -> [Contact]
+                }
+
+                protocol ContactInteractorProtocol {
+                  func searchContacts(_ query: String) async throws -> [Contact]
+                }
+
+                final class ContactInteractor: ContactInteractorProtocol {
+                  private let repository: ContactRepository
+
+                  init(repository: ContactRepository) {
+                    self.repository = repository
+                  }
+
+                  func searchContacts(_ query: String) async throws -> [Contact] {
+                    let contacts = try await repository.fetchContacts()
+                    return contacts.filter {
+                      !$0.isBlocked
+                        && (query.isEmpty || $0.name.localizedCaseInsensitiveContains(query))
+                    }
+                  }
+                }
+                """#),
+            .init(
+              heading: "Presenter",
+              note:
+                "Transforms domain data into presentation-ready information and handles user intent. It decides how contacts are represented, not which are eligible or how they're retrieved.",
+              code: #"""
+                struct ContactRow {
+                  let id: String
+                  let title: String
+                  let subtitle: String
+                }
+
+                @MainActor
+                protocol ContactViewProtocol: AnyObject {
+                  func showContacts(_ rows: [ContactRow])
+                  func showError(_ message: String)
+                }
+
+                @MainActor
+                final class ContactPresenter {
+                  weak var view: ContactViewProtocol?
+                  private let interactor: ContactInteractorProtocol
+                  private let router: ContactRouterProtocol
+
+                  init(interactor: ContactInteractorProtocol, router: ContactRouterProtocol) {
+                    self.interactor = interactor
+                    self.router = router
+                  }
+
+                  func didSearch(_ query: String) async {
+                    do {
+                      let contacts = try await interactor.searchContacts(query)
+                      let rows = contacts.map {
+                        ContactRow(id: $0.id, title: $0.name, subtitle: $0.phoneNumber)
+                      }
+                      view?.showContacts(rows)
+                    } catch {
+                      view?.showError("Unable to load contacts")
+                    }
+                  }
+
+                  func didSelectContact(_ id: String) {
+                    router.openChat(contactID: id)
+                  }
+                }
+                """#),
+            .init(
+              heading: "View",
+              note: "The view controller becomes a thin UIKit adapter.",
+              code: #"""
+                final class ContactViewController: UIViewController, ContactViewProtocol {
+                  var presenter: ContactPresenter!
+                  private var rows: [ContactRow] = []
+
+                  func searchTextDidChange(_ text: String) {
+                    Task { await presenter.didSearch(text) }
+                  }
+
+                  func showContacts(_ rows: [ContactRow]) {
+                    self.rows = rows
+                    // Reload table view
+                  }
+
+                  func showError(_ message: String) {
+                    // Present error UI
+                  }
+
+                  func didSelectRow(at index: Int) {
+                    presenter.didSelectContact(rows[index].id)
+                  }
+                }
+                """#),
+            .init(
+              heading: "Router",
+              note: "Encapsulates navigation and destination construction.",
+              code: #"""
+                @MainActor
+                protocol ContactRouterProtocol {
+                  func openChat(contactID: String)
+                }
+
+                @MainActor
+                final class ContactRouter: ContactRouterProtocol {
+                  weak var navigationController: UINavigationController?
+
+                  func openChat(contactID: String) {
+                    let controller = ChatViewController(contactID: contactID)
+                    navigationController?.pushViewController(controller, animated: true)
+                  }
+                }
+                """#),
+          ],
+          footnote:
+            "Illustrative only: module assembly, table rendering, search cancellation, strict-concurrency details and the destination screen are omitted to keep the focus on the boundaries."
+        ),
+        executionFlows: [
+          .init(
+            title: "Contact search",
+            steps: [
+              ("View", "Forwards search text to the Presenter."),
+              ("Presenter", "Requests matching contacts from the Interactor."),
+              ("Interactor", "Queries the repository and applies business rules."),
+              ("Presenter", "Transforms Contact entities into ContactRow values."),
+              ("View", "Renders the contact list."),
+            ]),
+          .init(
+            title: "Contact selection",
+            steps: [
+              ("View", "Forwards the selected row."),
+              ("Presenter", "Asks the Router to open the conversation."),
+              ("Router", "Builds and pushes the chat screen."),
+            ]),
+        ],
+        moreComparisons: [
+          .init(
+            title: "VIPER splits the ViewModel",
+            columns: [
+              Col(name: "MVVM", flow: [], note: "One ViewModel holds both concerns."),
+              Col(
+                name: "VIPER", flow: [],
+                note: "Interactor: what should happen. Presenter: how to show it."),
+            ],
+            rows: [
+              Row(label: "Fetch contacts", values: ["ViewModel / Service", "Interactor"]),
+              Row(label: "Determine eligibility", values: ["ViewModel / Service", "Interactor"]),
+              Row(label: "Apply privacy rules", values: ["ViewModel / Service", "Interactor"]),
+              Row(label: "Format display names", values: ["ViewModel", "Presenter"]),
+              Row(label: "Loading / error presentation", values: ["ViewModel", "Presenter"]),
+              Row(label: "Navigate to chat", values: ["Router", "Router"]),
+            ]),
+          .init(
+            title: "A contact picker in VIPER",
+            columns: [Col(name: "Responsibility", flow: [], note: "")],
+            rows: [
+              Row(
+                label: "Entity", values: ["Contact identity, phone numbers, eligibility attributes"]
+              ),
+              Row(
+                label: "Interactor",
+                values: ["Retrieval, search, privacy rules, filtering, identity resolution"]),
+              Row(
+                label: "Presenter",
+                values: [
+                  "Section grouping, display names, search highlights, empty states, selection state"
+                ]),
+              Row(
+                label: "View / ViewController",
+                values: ["List rendering, scrolling, search input, UIKit lifecycle"]),
+              Row(
+                label: "Router",
+                values: ["Opening conversations, group creation flows, contact details"]),
+            ]),
         ])
 
     case .vip:
@@ -276,6 +512,7 @@ extension PatternID {
           "A service locator (container.resolve) hides dependencies again and moves failures from compile time to runtime. Use a container only at the root, if at all.",
           "Scope matters more than mechanism: app-wide (network client), user session (caches, user store, dropped on logout), screen. Scopes are how you stop one account's data leaking into the next.",
           "Default arguments give zero-ceremony injection: init(store: any NoteStoring = ThanksVault.onDisk()) keeps call sites clean while tests pass fakes.",
+          "Static (compile-time) DI resolves the graph when you build: plain initializer injection at a composition root, or a code-generated graph like Needle. A missing dependency is a build error. Runtime DI resolves when the app runs: a container like Swinject, or swift-dependencies. Less plumbing and easy overrides, but a missing registration is a crash or a silent default.",
         ],
         comparison: .init(
           title: "Ways to inject",
@@ -302,8 +539,123 @@ extension PatternID {
         ],
         closing: [
           "The goal is a dependency graph you can see and scope. DI is just how you get there."
-        ])
+        ],
+        example: .init(
+          title: "Swift example: static vs runtime DI",
+          intro:
+            "The same ComposerModel, wired four ways. The first two are checked at compile time; the last two resolve at runtime.",
+          parts: [
+            .init(
+              heading: "Static: initializer injection at a composition root",
+              note:
+                "No library. The compiler proves every dependency exists. This is what SwiftPumpkin's AppContainer does.",
+              code: #"""
+                @MainActor
+                final class ComposerModel {
+                  private let notes: any NoteStoring
+                  init(notes: any NoteStoring) { self.notes = notes }
+                }
 
+                // Composition root: the only place concrete types appear.
+                let notes = ThanksVault.onDisk()
+                let composer = ComposerModel(notes: notes)
+
+                // Test: pass a fake. No container, no global state.
+                let testComposer = ComposerModel(notes: ThanksVault.inMemory())
+                """#),
+            .init(
+              heading: "Static, generated: Needle",
+              note:
+                "Components declare what they need; a code generator checks at build time that an ancestor provides it. Scales to very large dependency trees without hand-threading initializers.",
+              code: #"""
+                import NeedleFoundation
+
+                protocol ComposerDependency: Dependency {
+                  var notes: any NoteStoring { get }
+                }
+
+                final class ComposerComponent: Component<ComposerDependency> {
+                  var model: ComposerModel { ComposerModel(notes: dependency.notes) }
+                }
+
+                final class RootComponent: BootstrapComponent {
+                  var notes: any NoteStoring { shared { ThanksVault.onDisk() } }
+                  var composer: ComposerComponent { ComposerComponent(parent: self) }
+                }
+                // If no ancestor provides `notes`, the generator fails the build.
+                """#),
+            .init(
+              heading: "Runtime: container with Swinject",
+              note:
+                "Register factories, resolve on demand. Flexible and familiar from other platforms, but dependencies are hidden and a missing registration only shows up at runtime.",
+              code: #"""
+                import Swinject
+
+                let container = Container()
+                container.register((any NoteStoring).self) { _ in ThanksVault.onDisk() }
+                  .inObjectScope(.container)  // one shared instance
+                container.register(ComposerModel.self) { resolver in
+                  ComposerModel(notes: resolver.resolve((any NoteStoring).self)!)
+                }
+
+                let composer = container.resolve(ComposerModel.self)!  // crashes if not registered
+                """#),
+            .init(
+              heading: "Runtime, keyed: swift-dependencies",
+              note:
+                "Dependencies are looked up by key with a live default, and overridden per test or per scope with task-local values. Great ergonomics; the trade is that what a type depends on isn't in its initializer.",
+              code: #"""
+                import Dependencies
+
+                private enum NotesKey: DependencyKey {
+                  static let liveValue: any NoteStoring = ThanksVault.onDisk()
+                  static let testValue: any NoteStoring = ThanksVault.inMemory()
+                }
+
+                extension DependencyValues {
+                  var notes: any NoteStoring {
+                    get { self[NotesKey.self] }
+                    set { self[NotesKey.self] = newValue }
+                  }
+                }
+
+                @MainActor
+                final class ComposerModel {
+                  @Dependency(\.notes) var notes
+                }
+
+                // Test override, scoped to this operation only:
+                let model = withDependencies { $0.notes = ThanksVault.inMemory() } operation: {
+                  ComposerModel()
+                }
+                """#),
+          ],
+          footnote:
+            "Library snippets show the shape of each API; check the current docs for exact signatures before copying."
+        ),
+        moreComparisons: [
+          .init(
+            title: "Static vs runtime DI",
+            columns: [
+              Col(name: "Static", flow: [], note: "Init injection, Needle"),
+              Col(name: "Runtime", flow: [], note: "Swinject, swift-dependencies"),
+            ],
+            rows: [
+              Row(label: "Missing dependency", values: ["Build error", "Crash or silent default"]),
+              Row(
+                label: "Dependencies visible",
+                values: ["In initializers / components", "Inside the container or key"]),
+              Row(label: "Plumbing", values: ["More (or generated)", "Less"]),
+              Row(
+                label: "Test overrides",
+                values: ["Pass fakes to init", "Re-register or override keys"]),
+              Row(
+                label: "Fits",
+                values: [
+                  "Large apps wanting safety at scale", "Fast iteration, SwiftUI-heavy code",
+                ]),
+            ])
+        ])
     case .protocolOriented:
       PatternLesson(
         definition:

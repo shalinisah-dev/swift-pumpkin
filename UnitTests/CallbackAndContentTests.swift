@@ -36,6 +36,15 @@ struct CallbackTests {
 
 @Suite("Content integrity", .tags(.content))
 struct ContentTests {
+  @Test("Interview prep: unique ids, P0s first, every question links to a lesson")
+  func interviewPrep() {
+    let ids = PrepQuestion.all.map(\.id)
+    #expect(Set(ids).count == ids.count)
+    #expect(PrepQuestion.all.filter { $0.priority == .p0 }.count == 8)
+    #expect(PrepQuestion.all.filter { $0.priority == .patterns }.allSatisfy { $0.topic != nil })
+    #expect(PrepQuestion.all.allSatisfy { !$0.study.isEmpty && $0.answer.count > 200 })
+  }
+
   @Test("Numbered rows keep identity when new lines are prepended")
   func numberedIdentity() {
     var log: [LogLine] = []

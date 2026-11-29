@@ -6,30 +6,49 @@ import UIKit
 struct PatternLearnView: View {
   let pattern: PatternID
 
-  var body: some View {
+  /// Numbered sections in teaching order; optional ones appear only when a lesson has them.
+  private var sections: [(title: String, content: AnyView)] {
     let lesson = pattern.lesson
+    var result: [(String, AnyView)] = [
+      (
+        "What it is",
+        AnyView(
+          VStack(alignment: .leading, spacing: 8) {
+            Text(lesson.definition).font(.body)
+            Text(pattern.info.whatItIs).font(.callout).foregroundStyle(.secondary)
+          })
+      )
+    ]
+    if let concept = pattern.concept {
+      result.append(
+        (
+          "Architecture",
+          AnyView(
+            VStack(alignment: .leading, spacing: 16) {
+              ConceptDiagramView(diagram: concept)
+              RolesTable(roles: concept.roles)
+            })
+        ))
+    }
+    if let example = lesson.example {
+      result.append((example.title, AnyView(CodeExampleView(example: example))))
+    }
+    if !lesson.executionFlows.isEmpty {
+      result.append(("Execution flow", AnyView(ExecutionFlowView(flows: lesson.executionFlows))))
+    }
+    for comparison in [lesson.comparison].compactMap({ $0 }) + lesson.moreComparisons {
+      result.append((comparison.title, AnyView(ComparisonView(comparison: comparison))))
+    }
+    result.append((lesson.scaleTitle, AnyView(ScaleSectionView(lesson: lesson))))
+    result.append((lesson.whenTitle, AnyView(WhenToUseView(lesson: lesson))))
+    return result
+  }
+
+  var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 16) {
-        InfoCard(number: 1, title: "What it is") {
-          Text(lesson.definition).font(.body)
-          Text(pattern.info.whatItIs).font(.callout).foregroundStyle(.secondary)
-        }
-        if let concept = pattern.concept {
-          InfoCard(number: 2, title: "Architecture") {
-            ConceptDiagramView(diagram: concept)
-            RolesTable(roles: concept.roles)
-          }
-        }
-        InfoCard(number: 3, title: lesson.scaleTitle) {
-          ScaleSectionView(lesson: lesson)
-        }
-        if let comparison = lesson.comparison {
-          InfoCard(number: 4, title: comparison.title) {
-            ComparisonView(comparison: comparison)
-          }
-        }
-        InfoCard(number: lesson.comparison == nil ? 4 : 5, title: lesson.whenTitle) {
-          WhenToUseView(lesson: lesson)
+        ForEach(Array(sections.enumerated()), id: \.element.title) { index, section in
+          InfoCard(number: index + 1, title: section.title) { section.content }
         }
       }
       .padding()
@@ -94,12 +113,16 @@ struct InThisAppView<Demo: View>: View {
 
 /// A standalone side-by-side comparison, reachable from the home list.
 struct ComparisonScreen: View {
-  let comparison: PatternLesson.Comparison
+  let comparisons: [PatternLesson.Comparison]
 
   var body: some View {
     ScrollView {
-      InfoCard(number: 1, title: comparison.title) {
-        ComparisonView(comparison: comparison)
+      VStack(spacing: 16) {
+        ForEach(Array(comparisons.enumerated()), id: \.element.title) { index, comparison in
+          InfoCard(number: index + 1, title: comparison.title) {
+            ComparisonView(comparison: comparison)
+          }
+        }
       }
       .padding()
     }

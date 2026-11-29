@@ -62,7 +62,7 @@ for pattern, deck in cards.items():
         for field in ("question", "answer"):
             if m := BYLINES.search(card[field]):
                 errors.append(f"{pattern} card {field} name-drops '{m.group(0)}': {card[field][:70]}…")
-for rel in ("App/Shared/GoDeeper.swift", "App/Shared/PatternCatalog.swift"):
+for rel in ("App/Shared/GoDeeper.swift", "App/Shared/PatternCatalog.swift", "App/Shared/PatternLessons.swift", "App/Shared/PatternConcepts.swift", "App/Shared/InterviewPrep.swift"):
     for n, line in enumerate((root / rel).read_text().splitlines(), 1):
         if (m := BYLINES.search(line)) and "http" not in line:
             errors.append(f"{rel}:{n} name-drops '{m.group(0)}'")

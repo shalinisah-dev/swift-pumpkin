@@ -59,26 +59,35 @@ extension PatternID {
     case .mvvm:
       ConceptDiagram(
         nodes: [
-          node("v", "View", "Renders state", 0.5, 0.14, .green),
-          node("vm", "ViewModel", "Presentation state", 0.5, 0.5, .orange),
-          node("m", "Model", "Data + domain logic", 0.5, 0.86, .blue),
+          node("vc", "View + VC", "Lifecycle, binding", 0.21, 0.14, .green),
+          node("vm", "ViewModel", "Presentation logic", 0.79, 0.14, .orange),
+          node("r", "Router", "Navigation", 0.21, 0.86, .purple),
+          node("m", "Model", "Domain + services", 0.79, 0.86, .blue),
         ],
         edges: [
-          call("v", "vm", "User intents", at: (0.2, 0.32), offset: 10),
-          reply("vm", "v", "State (binding)", at: (0.8, 0.32), offset: 10),
-          call("vm", "m", "Calls", at: (0.27, 0.68), offset: 10),
-          reply("m", "vm", "Data", at: (0.73, 0.68), offset: 10),
+          call("vc", "vm", "User actions", at: (0.5, 0.05), offset: -9),
+          reply("vm", "vc", "State", at: (0.5, 0.25), offset: -9),
+          call("vm", "m", "Calls", at: (0.9, 0.5), offset: -9),
+          reply("m", "vm", "Data", at: (0.66, 0.5), offset: -9),
+          call("vm", "r", "Route", at: (0.38, 0.55)),
         ],
         caption:
-          "The view binds to the ViewModel's state. The ViewModel never imports UIKit or references the view.",
+          "MVVM with a Router (MVVM-R): the view controller binds and forwards, the ViewModel decides, the Router navigates. Exact router ownership varies by codebase.",
         roles: [
           role(
-            "View", "Render state, forward user intents",
-            "UIViewController, SwiftUI View"),
+            "Entity / Model", "Domain objects, data and domain behavior", "Structs, domain services"
+          ),
           role(
-            "ViewModel", "Presentation-ready state and actions, no UIKit",
-            "@MainActor @Observable class"),
-          role("Model", "Domain data, rules, services", "Structs, repositories, services"),
+            "ViewModel",
+            "Presentation logic, state transformations, user actions, coordination with domain services",
+            "@MainActor class, no UIKit"),
+          role("View", "Layout, rendering and UI interactions", "UIView subclasses, SwiftUI View"),
+          role(
+            "ViewController", "UIKit lifecycle, bindings, event forwarding and view composition",
+            "UIViewController"),
+          role(
+            "Router", "Navigation, screen construction and transitions",
+            "Holds weak view controller"),
         ])
 
     case .mvp:
@@ -123,11 +132,17 @@ extension PatternID {
         caption:
           "Every arrow is a protocol. Each module is assembled by a builder; back-references are weak.",
         roles: [
-          role("View", "Display, forward events", "UIViewController"),
-          role("Presenter", "Presentation logic, owns no UIKit", "Class behind protocols"),
-          role("Interactor", "Business rules for one use case", "Class or struct"),
-          role("Entity", "Plain domain data", "Structs"),
-          role("Router", "Create and present next module", "Holds weak view controller"),
+          role(
+            "View", "Rendering, UIKit lifecycle, forwarding user interactions", "UIViewController"),
+          role(
+            "Interactor", "Business logic, use cases, coordinating domain services",
+            "Class behind a protocol"),
+          role(
+            "Presenter", "Presentation logic, formatting, interpreting user actions",
+            "Class, weak view"),
+          role("Entity", "Domain models independent of presentation", "Structs"),
+          role(
+            "Router", "Navigation, transitions, screen construction", "Weak navigation controller"),
         ])
 
     case .vip:
