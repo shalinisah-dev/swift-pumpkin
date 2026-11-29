@@ -17,20 +17,27 @@ final class AppContainer {
   let catalog: any PumpkinCatalogProviding
   let sender: any ThanksSending
   let history: any ThanksHistoryProviding
+  /// Learning progress (card ratings, practice days). Stored only on this device.
+  let progress: ProgressStore
 
   /// Bumped whenever any screen saves, so lists elsewhere can refresh.
   private(set) var revision = 0
 
-  init(notes: any NoteStoring, catalog: any PumpkinCatalogProviding, sender: any ThanksSending) {
+  init(
+    notes: any NoteStoring, catalog: any PumpkinCatalogProviding, sender: any ThanksSending,
+    progress: ProgressStore = ProgressStore(fileURL: nil)
+  ) {
     self.notes = notes
     self.catalog = catalog
     self.sender = sender
     self.history = ThanksHistoryModule(notes: notes)
+    self.progress = progress
   }
 
   static func live() -> AppContainer {
     let patch = PumpkinPatchClient.local()
-    return AppContainer(notes: ThanksVault.onDisk(), catalog: patch, sender: patch)
+    return AppContainer(
+      notes: ThanksVault.onDisk(), catalog: patch, sender: patch, progress: .onDisk())
   }
 
   static func preview() -> AppContainer {

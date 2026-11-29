@@ -4,7 +4,7 @@ enum PatternSection: String, CaseIterable, Identifiable {
   case ui = "1 · UI patterns"
   case system = "2 · System architecture"
   case callbacks = "3 · Callbacks"
-  case swiftUI = "Bonus · SwiftUI architecture"
+  case swiftUI = "4 · SwiftUI architecture"
   var id: String { rawValue }
 }
 
@@ -382,6 +382,7 @@ struct PatternInfo {
 
 /// Screens reachable from the home list that aren't a single pattern.
 enum ExtraScreen: Hashable {
+  case dailyDrill
   case interviewPrep
   case uiComparison
   case savedNotes
@@ -392,69 +393,17 @@ enum ExtraScreen: Hashable {
 struct PatternCatalogView: View {
   var body: some View {
     NavigationStack {
-      List {
-        Section {
-          Text(
-            "Write a thank-you note, pick a pumpkin. The same tiny feature is built in every pattern. Each one has a lesson, the same pattern wired in this app, and interview Q&A."
-          )
-          .font(.callout)
-          .foregroundStyle(.secondary)
-        }
-        Section("Interview prep") {
-          NavigationLink(value: ExtraScreen.interviewPrep) {
-            Label {
-              VStack(alignment: .leading, spacing: 2) {
-                Text("Top architecture questions").font(.headline)
-                Text("Architecture P0/P1 and design patterns, with answers")
-                  .font(.caption)
-                  .foregroundStyle(.secondary)
-              }
-            } icon: {
-              Image(systemName: "checklist").foregroundStyle(.orange)
-            }
-          }
-          .accessibilityIdentifier("prep.open")
-        }
-        ForEach(PatternSection.allCases) { section in
-          Section(section.rawValue) {
-            ForEach(PatternID.allCases.filter { $0.section == section }) { pattern in
-              NavigationLink(value: pattern) {
-                Label {
-                  VStack(alignment: .leading, spacing: 2) {
-                    Text(pattern.info.title).font(.headline)
-                    Text(pattern.info.oneLiner)
-                      .font(.caption)
-                      .foregroundStyle(.secondary)
-                      .lineLimit(2)
-                  }
-                } icon: {
-                  Image(systemName: pattern.info.symbol).foregroundStyle(.orange)
-                }
-              }
-              .accessibilityIdentifier("pattern.\(pattern.rawValue)")
-            }
-            if section == .ui {
-              NavigationLink(value: ExtraScreen.uiComparison) {
-                Label("MVC vs MVVM vs VIPER", systemImage: "square.split.3x1")
-                  .font(.headline)
-              }
-              .accessibilityIdentifier("compare.ui")
-            }
+      PumpkinPatchView()
+        .navigationTitle("SwiftPumpkin 🎃")
+        .navigationDestination(for: PatternID.self) { PatternScreen(pattern: $0) }
+        .navigationDestination(for: ExtraScreen.self) { screen in
+          switch screen {
+          case .dailyDrill: DailyDrillScreen()
+          case .interviewPrep: InterviewPrepScreen()
+          case .uiComparison: ComparisonScreen(comparisons: [.uiPatterns, .progression])
+          case .savedNotes: SavedNotesView()
           }
         }
-        Section("Saved thanks") {
-          NavigationLink("All saved notes 🎃", value: ExtraScreen.savedNotes)
-        }
-      }
-      .navigationTitle("SwiftPumpkin 🎃")
-      .navigationDestination(for: PatternID.self) { PatternScreen(pattern: $0) }
-      .navigationDestination(for: ExtraScreen.self) { screen in
-        switch screen {
-        case .interviewPrep: InterviewPrepScreen()
-        case .uiComparison: ComparisonScreen(comparisons: [.uiPatterns, .progression])
-        case .savedNotes: SavedNotesView()
-        }
-      }
     }
     .tint(.orange)
   }
@@ -488,7 +437,7 @@ struct PatternScreen: View {
       case .inThisApp:
         InThisAppView(pattern: pattern, demo: pattern.demo(container: container))
       case .interview:
-        InterviewDeck(cards: pattern.deck)
+        InterviewDeck(items: pattern.deck.map { DeckItem(pattern: pattern, card: $0) })
           .padding()
       }
     }

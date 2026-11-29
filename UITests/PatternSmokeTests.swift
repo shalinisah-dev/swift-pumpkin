@@ -73,6 +73,26 @@ final class PatternSmokeTests: XCTestCase {
   }
 
   @MainActor
+  func testDailyDrillRatesFiveCardsThenFinishes() {
+    let app = XCUIApplication()
+    app.launch()
+    app.buttons["drill.start"].tap()
+    for _ in 0..<5 {
+      let toggle = app.buttons.matching(identifier: "cardToggle")
+        .matching(NSPredicate(format: "value == 'Answer hidden'"))
+        .allElementsBoundByIndex.first { $0.isHittable }
+      toggle?.tap()
+      let nailed = app.buttons.matching(identifier: "rateNailed").allElementsBoundByIndex
+        .first { $0.isHittable }
+      XCTAssertNotNil(nailed, "Revealed card should offer Nailed it")
+      nailed?.tap()
+      _ = app.buttons["drill.done"].waitForExistence(timeout: 1.5)
+    }
+    XCTAssertTrue(app.buttons["drill.done"].waitForExistence(timeout: 3))
+    XCTAssertTrue(app.staticTexts["Done for today"].exists)
+  }
+
+  @MainActor
   func testMVVMSavesANote() {
     let app = XCUIApplication()
     app.launch()

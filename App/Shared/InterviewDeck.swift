@@ -57,8 +57,18 @@ extension PatternID {
 
 /// Swipeable deck that also plays itself: question, think time, flip to the
 /// answer, reading time, next card. Tapping a card or Pause stops autoplay.
+/// One card in a deck, with the pattern it belongs to (a daily drill mixes patterns).
+struct DeckItem: Hashable {
+  let pattern: PatternID
+  let card: InterviewCard
+}
+
 struct InterviewDeck: View {
-  let cards: [InterviewCard]
+  let items: [DeckItem]
+  /// Called after the last card is rated (used by the daily drill's finish moment).
+  var onFinished: (() -> Void)? = nil
+
+  @Environment(AppContainer.self) private var container
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
@@ -73,13 +83,14 @@ struct InterviewDeck: View {
     VStack(spacing: 8) {
       TabView(selection: $current) {
         // `cards` is immutable for the life of the deck, so its indices are stable identity.
-        ForEach(cards.indices, id: \.self) { index in
+        ForEach(items.indices, id: \.self) { index in
           FlashCard(
-            card: cards[index],
-            position: "\(index + 1)/\(cards.count)",
+            item: items[index],
+            position: "\(index + 1)/\(items.count)",
             isRevealed: revealed.contains(index),
             reduceMotion: reduceMotion,
-            onToggle: { toggleByUser(index) }
+            onToggle: { toggleByUser(index) },
+            onRate: { rate($0, index: index) }
           )
           .scaleEffect(reduceMotion || index == current ? 1 : 0.9)
           .opacity(index == current ? 1 : 0.5)
@@ -112,8 +123,8 @@ struct InterviewDeck: View {
   /// restarts this task, and cancellation ends the sleep early.
   private func runAutoplayStep() async {
     phaseProgress = 0
-    guard isPlaying, cards.indices.contains(current) else { return }
-    let card = cards[current]
+    guard isPlaying, items.indices.contains(current) else { return }
+    let card = items[current].card
     let isRevealed = revealed.contains(current)
     let duration = isRevealed ? Self.readingTime(for: card.answer) : thinkTime
     // Let the reset to 0 render first; otherwise SwiftUI coalesces 0 → 1 and the
@@ -127,7 +138,7 @@ struct InterviewDeck: View {
       return  // cancelled: the user swiped, tapped, or paused
     }
     if isRevealed {
-      let next = (current + 1) % cards.count
+      let next = (current + 1) % items.count
       revealed.remove(next)  // replay the next card from its question
       withAnimation(.snappy) { current = next }
     } else {
@@ -137,9 +148,23 @@ struct InterviewDeck: View {
 
   /// Manual navigation. Keeps autoplay's play/pause state; the timer restarts on the new card.
   private func step(by delta: Int) {
-    let next = (current + delta + cards.count) % cards.count
+    let next = (current + delta + items.count) % items.count
     revealed.remove(next)
     withAnimation(.snappy) { current = next }
+  }
+
+  /// The hero interaction: rating carves the pattern's pumpkin, then moves on.
+  private func rate(_ rating: CardRating, index: Int) {
+    let item = items[index]
+    container.progress.rate(rating, pattern: item.pattern, question: item.card.question)
+    Task {
+      try? await Task.sleep(for: .milliseconds(650))  // let the carve land first
+      if index == items.count - 1, let onFinished {
+        onFinished()
+      } else if index == current {
+        step(by: 1)
+      }
+    }
   }
 
   private func toggleByUser(_ index: Int) {
@@ -221,11 +246,19 @@ private struct DeckControls: View {
 }
 
 private struct FlashCard: View {
-  let card: InterviewCard
+  let item: DeckItem
   let position: String
   let isRevealed: Bool
   let reduceMotion: Bool
   let onToggle: () -> Void
+  let onRate: (CardRating) -> Void
+
+  @Environment(AppContainer.self) private var container
+
+  private var card: InterviewCard { item.card }
+  private var rating: CardRating? {
+    container.progress.rating(for: item.pattern, question: card.question)
+  }
 
   /// Renders `inline code` and **bold** in card text; falls back to plain text.
   static func markdown(_ text: String) -> AttributedString {
@@ -236,44 +269,56 @@ private struct FlashCard: View {
   }
 
   var body: some View {
-    // The whole card is one button: tap anywhere to flip.
-    Button(action: onToggle) {
-      VStack(alignment: .leading, spacing: 10) {
-        HStack(spacing: 6) {
-          Chip(card.kindLabel, tint: card.kind == .indirect ? .purple : .orange)
-            .accessibilityIdentifier("cardKind")
-          if let round = card.round { Chip(round.label, tint: .blue) }
-          Spacer()
-          Text(position).font(.caption2).foregroundStyle(.secondary)
-        }
-        Text(Self.markdown(card.question))
-          .font(.headline)
-          .fixedSize(horizontal: false, vertical: true)
-        if isRevealed {
-          // Scrolls so a long answer never clips at large Dynamic Type sizes.
-          ScrollView {
-            Text(Self.markdown(card.answer))
-              .font(.callout)
-              .frame(maxWidth: .infinity, alignment: .leading)
+    VStack(spacing: 0) {
+      // The card body is one button: tap anywhere to flip.
+      Button(action: onToggle) {
+        VStack(alignment: .leading, spacing: 10) {
+          HStack(spacing: 6) {
+            Chip(card.kindLabel, tint: card.kind == .indirect ? .purple : .orange)
+              .accessibilityIdentifier("cardKind")
+            if let round = card.round { Chip(round.label, tint: .blue) }
+            Spacer()
+            Text(position).font(.caption2).foregroundStyle(.secondary)
           }
-          .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
-        } else {
-          Spacer(minLength: 0)
-          Text("Tap the card or Reveal to see the answer")
-            .font(.caption)
-            .foregroundStyle(.secondary)
+          Text(Self.markdown(card.question))
+            .font(.headline)
+            .fixedSize(horizontal: false, vertical: true)
+          if isRevealed {
+            ScrollView {
+              Text(Self.markdown(card.answer))
+                .font(.callout)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+          } else {
+            Spacer(minLength: 0)
+            VStack(spacing: 8) {
+              PumpkinBadge(stage: container.progress.stage(for: item.pattern), size: 64)
+              Text("Tap the card or Reveal to see the answer")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            }
             .frame(maxWidth: .infinity)
-          Spacer(minLength: 0)
+            Spacer(minLength: 0)
+          }
         }
+        .padding(14)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .contentShape(.rect)
       }
-      .padding(14)
-      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-      .contentShape(.rect)
+      .buttonStyle(.plain)
+      .accessibilityIdentifier("cardToggle")
+      .accessibilityValue(isRevealed ? "Answer shown" : "Answer hidden")
+      .accessibilityHint(isRevealed ? "Hides the answer" : "Reveals the answer")
+
+      if isRevealed {
+        RatingRow(
+          rating: rating, stage: container.progress.stage(for: item.pattern), onRate: onRate
+        )
+        .padding([.horizontal, .bottom], 12)
+        .transition(.opacity)
+      }
     }
-    .buttonStyle(.plain)
-    .accessibilityIdentifier("cardToggle")
-    .accessibilityValue(isRevealed ? "Answer shown" : "Answer hidden")
-    .accessibilityHint(isRevealed ? "Hides the answer" : "Reveals the answer")
     .background(.background, in: .rect(cornerRadius: 12))
     .overlay {
       RoundedRectangle(cornerRadius: 12).stroke(.orange.opacity(isRevealed ? 0.8 : 0.4))
@@ -285,6 +330,32 @@ private struct FlashCard: View {
       CubicKeyframe(-14, duration: 0.14)
       SpringKeyframe(0, duration: 0.5, spring: .bouncy)
     }
+  }
+}
+
+/// "How did that go?" The answer is the useful act (it schedules review) and the
+/// delightful one (a nailed card carves the pumpkin) at the same time.
+private struct RatingRow: View {
+  let rating: CardRating?
+  let stage: PumpkinStage
+  let onRate: (CardRating) -> Void
+
+  var body: some View {
+    HStack(spacing: 10) {
+      Button("Shaky", systemImage: "arrow.uturn.backward") { onRate(.shaky) }
+        .buttonStyle(.bordered)
+        .tint(rating == .shaky ? .purple : .secondary)
+        .accessibilityIdentifier("rateShaky")
+      Button("Nailed it", systemImage: "checkmark") { onRate(.nailed) }
+        .buttonStyle(.borderedProminent)
+        .tint(.orange)
+        .accessibilityIdentifier("rateNailed")
+      Spacer()
+      PumpkinBadge(stage: stage, size: 36)
+    }
+    .font(.subheadline.bold())
+    .sensoryFeedback(.success, trigger: rating) { _, new in new == .nailed }
+    .sensoryFeedback(.impact(weight: .light), trigger: rating) { _, new in new == .shaky }
   }
 }
 
