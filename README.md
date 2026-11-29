@@ -11,8 +11,8 @@ Every screen opens with a **diagram of how that pattern is wired in this app**, 
 Requirements: Xcode 16+ (tested on Xcode 26.2), iOS 17+ simulator.
 
 ```bash
-git clone https://github.com/shalinisah-dev/SwiftPumpkin.git
-cd SwiftPumpkin
+git clone https://github.com/shalinisah-dev/swift-pumpkin.git
+cd swift-pumpkin
 open SwiftPumpkin.xcodeproj
 ```
 
