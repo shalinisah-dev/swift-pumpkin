@@ -123,6 +123,24 @@ final class PatternSmokeTests: XCTestCase {
   }
 
   @MainActor
+  func testListenShowsMiniPlayerAndCompleteToggles() {
+    let app = XCUIApplication()
+    app.launch()
+    app.buttons["pattern.mvc"].tap()
+    app.buttons["listen.pattern"].tap()
+    let player = app.descendants(matching: .any)["miniPlayer"].firstMatch
+    XCTAssertTrue(player.waitForExistence(timeout: 3), "Listening should show the mini player")
+    app.buttons["player.stop"].tap()
+    XCTAssertFalse(player.waitForExistence(timeout: 1))
+
+    let toggle = app.buttons["complete.toggle"]
+    XCTAssertEqual(toggle.label, "Mark complete")
+    toggle.tap()
+    XCTAssertEqual(toggle.label, "Mark not complete")
+    toggle.tap()  // leave state as found
+  }
+
+  @MainActor
   func testMVVMSavesANote() {
     let app = XCUIApplication()
     app.launch()

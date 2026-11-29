@@ -50,10 +50,45 @@ struct PatternLearnView: View {
         ForEach(Array(sections.enumerated()), id: \.element.title) { index, section in
           InfoCard(number: index + 1, title: section.title) { section.content }
         }
+        CompleteTopicCard(pattern: pattern)
       }
       .padding()
     }
     .background(Color(.systemGroupedBackground))
+  }
+}
+
+/// "Done with this topic?" Your own call, shown on the patch as a checkmark.
+private struct CompleteTopicCard: View {
+  let pattern: PatternID
+  @Environment(AppContainer.self) private var container
+
+  var body: some View {
+    let isComplete = container.progress.isComplete(pattern)
+    VStack(spacing: 10) {
+      Text(isComplete ? "Topic complete" : "Done with this topic?").font(.headline)
+      Button(action: toggle) {
+        Label(
+          isComplete ? "Completed" : "Mark complete",
+          systemImage: isComplete ? "checkmark.circle.fill" : "checkmark.circle"
+        )
+        .frame(maxWidth: .infinity)
+      }
+      .buttonStyle(.borderedProminent)
+      .tint(isComplete ? .green : .orange)
+      .controlSize(.large)
+      .accessibilityIdentifier("complete.learn")
+      if isComplete {
+        Button("Undo", action: toggle).font(.caption)
+      }
+    }
+    .padding()
+    .frame(maxWidth: .infinity)
+    .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 16))
+  }
+
+  private func toggle() {
+    withAnimation(.bouncy) { container.progress.toggleComplete(pattern) }
   }
 }
 

@@ -19,6 +19,8 @@ final class AppContainer {
   let history: any ThanksHistoryProviding
   /// Learning progress (card ratings, practice days). Stored only on this device.
   let progress: ProgressStore
+  /// Reads lessons and cards aloud; shared so the mini player follows you across screens.
+  let audio = AudioPlayer()
 
   /// Bumped whenever any screen saves, so lists elsewhere can refresh.
   private(set) var revision = 0

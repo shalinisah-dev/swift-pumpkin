@@ -32,7 +32,8 @@ struct PumpkinPatchView: View {
                 PatchNode(
                   pattern: pattern,
                   stage: container.progress.stage(for: pattern),
-                  nailed: container.progress.nailedCount(for: pattern))
+                  nailed: container.progress.nailedCount(for: pattern),
+                  isComplete: container.progress.isComplete(pattern))
               }
               .buttonStyle(.plain)
               .offset(x: PatchNode.offset(index))
@@ -84,15 +85,24 @@ struct PumpkinPatchView: View {
 
 private struct TodayCard: View {
   let progress: ProgressStore
+  @Environment(AppContainer.self) private var container
+
+  /// Hands-free version of the drill: question, a pause to answer, then the answer.
+  private func listen() {
+    container.audio.play(
+      AudioScript.questionAndAnswer(progress.dailyDrill()), title: "Today's pumpkins")
+  }
 
   var body: some View {
     VStack(alignment: .leading, spacing: 14) {
       HStack(alignment: .firstTextBaseline) {
         Text("Today's pumpkins").font(.title2.bold())
         Spacer()
-        Text("\(progress.carvedCount) of \(PatternID.allCases.count) carved")
-          .font(.subheadline.monospacedDigit())
-          .foregroundStyle(.secondary)
+        Text(
+          "\(progress.completedCount) of \(PatternID.allCases.count) done · \(progress.carvedCount) carved"
+        )
+        .font(.subheadline.monospacedDigit())
+        .foregroundStyle(.secondary)
       }
       Text("Five quick interview cards, starting with the ones you found shaky.")
         .font(.callout)
@@ -107,16 +117,27 @@ private struct TodayCard: View {
       .accessibilityElement(children: .ignore)
       .accessibilityLabel(
         "Practiced on \(progress.lastSevenDays().count(where: \.practiced)) of the last 7 days")
-      NavigationLink(value: ExtraScreen.dailyDrill) {
-        Label("Start", systemImage: "play.fill")
-          .font(.headline)
-          .frame(maxWidth: .infinity)
-          .padding(.vertical, 12)
-          .background(.orange, in: .capsule)
-          .foregroundStyle(.white)
+      HStack(spacing: 10) {
+        NavigationLink(value: ExtraScreen.dailyDrill) {
+          Label("Start", systemImage: "play.fill")
+            .font(.headline)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 12)
+            .background(.orange, in: .capsule)
+            .foregroundStyle(.white)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("drill.start")
+        Button(action: listen) {
+          Label("Listen", systemImage: "headphones")
+            .font(.headline)
+            .padding(.vertical, 12)
+            .padding(.horizontal, 18)
+            .background(.orange.opacity(0.15), in: .capsule)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("listen.drill")
       }
-      .buttonStyle(.plain)
-      .accessibilityIdentifier("drill.start")
     }
     .padding()
     .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 20))
@@ -144,6 +165,7 @@ private struct PatchNode: View {
   let pattern: PatternID
   let stage: PumpkinStage
   let nailed: Int
+  let isComplete: Bool
 
   /// Winding horizontal offset, so the path snakes down the patch.
   static func offset(_ index: Int) -> Double { sin(Double(index) * 1.1) * 80 }
@@ -153,7 +175,18 @@ private struct PatchNode: View {
       PumpkinBadge(stage: stage, size: 64)
         .padding(10)
         .background(Color(.secondarySystemGroupedBackground), in: .circle)
-        .overlay { Circle().stroke(.orange.opacity(stage == .lantern ? 0.9 : 0.3), lineWidth: 3) }
+        .overlay {
+          Circle().stroke(
+            isComplete ? .green : .orange.opacity(stage == .lantern ? 0.9 : 0.3), lineWidth: 3)
+        }
+        .overlay(alignment: .topTrailing) {
+          if isComplete {
+            Image(systemName: "checkmark.circle.fill")
+              .font(.title2)
+              .foregroundStyle(.white, .green)
+              .transition(.scale.combined(with: .opacity))
+          }
+        }
       Text(pattern.info.title)
         .font(.subheadline.bold())
         .multilineTextAlignment(.center)
@@ -164,7 +197,7 @@ private struct PatchNode: View {
     }
     .contentShape(.rect)
     .accessibilityElement(children: .combine)
-    .accessibilityHint("\(stage.label). Opens the lesson.")
+    .accessibilityHint("\(isComplete ? "Completed. " : "")\(stage.label). Opens the lesson.")
   }
 }
 

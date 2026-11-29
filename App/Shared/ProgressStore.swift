@@ -51,10 +51,27 @@ final class ProgressStore {
   private struct Snapshot: Codable {
     var entries: [String: Entry] = [:]
     var practiceDays: Set<String> = []
+    var completed: Set<String> = []
+
+    init(entries: [String: Entry], practiceDays: Set<String>, completed: Set<String>) {
+      self.entries = entries
+      self.practiceDays = practiceDays
+      self.completed = completed
+    }
+
+    /// Tolerates files saved before a field existed, so upgrades keep your progress.
+    init(from decoder: any Decoder) throws {
+      let container = try decoder.container(keyedBy: CodingKeys.self)
+      entries = try container.decodeIfPresent([String: Entry].self, forKey: .entries) ?? [:]
+      practiceDays = try container.decodeIfPresent(Set<String>.self, forKey: .practiceDays) ?? []
+      completed = try container.decodeIfPresent(Set<String>.self, forKey: .completed) ?? []
+    }
   }
 
   private(set) var entries: [String: Entry] = [:]
   private(set) var practiceDays: Set<String> = []
+  /// Topics you've marked complete yourself, separate from card mastery.
+  private(set) var completed: Set<String> = []
   private let fileURL: URL?
 
   /// `fileURL == nil` keeps progress in memory only (tests and previews).
@@ -65,6 +82,7 @@ final class ProgressStore {
     {
       entries = snapshot.entries
       practiceDays = snapshot.practiceDays
+      completed = snapshot.completed
     }
   }
 
@@ -94,6 +112,10 @@ final class ProgressStore {
 
   var carvedCount: Int { PatternID.allCases.count(where: { stage(for: $0) == .lantern }) }
 
+  func isComplete(_ pattern: PatternID) -> Bool { completed.contains(pattern.rawValue) }
+
+  var completedCount: Int { PatternID.allCases.count(where: isComplete) }
+
   /// One day in the "this week" row.
   struct Day: Identifiable, Equatable {
     let id: String
@@ -117,9 +139,20 @@ final class ProgressStore {
     save()
   }
 
+  /// Marks a topic complete, or undoes it. Your call, independent of card ratings.
+  func toggleComplete(_ pattern: PatternID) {
+    if completed.contains(pattern.rawValue) {
+      completed.remove(pattern.rawValue)
+    } else {
+      completed.insert(pattern.rawValue)
+    }
+    save()
+  }
+
   func resetAll() {
     entries = [:]
     practiceDays = []
+    completed = []
     save()
   }
 
@@ -170,7 +203,7 @@ final class ProgressStore {
 
   private func save() {
     guard let fileURL else { return }
-    let snapshot = Snapshot(entries: entries, practiceDays: practiceDays)
+    let snapshot = Snapshot(entries: entries, practiceDays: practiceDays, completed: completed)
     if let data = try? JSONEncoder().encode(snapshot) {
       try? data.write(to: fileURL, options: .atomic)
     }

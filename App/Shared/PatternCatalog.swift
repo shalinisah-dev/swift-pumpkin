@@ -407,6 +407,8 @@ enum ExtraScreen: Hashable {
 // MARK: - Home
 
 struct PatternCatalogView: View {
+  @Environment(AppContainer.self) private var container
+
   var body: some View {
     NavigationStack {
       PumpkinPatchView()
@@ -423,6 +425,16 @@ struct PatternCatalogView: View {
           }
         }
     }
+    // The mini player follows you across every screen while something is playing.
+    .safeAreaInset(edge: .bottom) {
+      if container.audio.isActive {
+        MiniPlayer(player: container.audio)
+          .padding(.horizontal)
+          .padding(.bottom, 4)
+          .transition(.move(edge: .bottom).combined(with: .opacity))
+      }
+    }
+    .animation(.snappy, value: container.audio.isActive)
     .tint(.orange)
   }
 }
@@ -461,5 +473,27 @@ struct PatternScreen: View {
     }
     .navigationTitle(pattern.info.title)
     .navigationBarTitleDisplayMode(.inline)
+    .toolbar {
+      ToolbarItemGroup(placement: .topBarTrailing) {
+        Button("Listen", systemImage: "headphones", action: listen)
+          .accessibilityIdentifier("listen.pattern")
+        let isComplete = container.progress.isComplete(pattern)
+        Button(
+          isComplete ? "Mark not complete" : "Mark complete",
+          systemImage: isComplete ? "checkmark.circle.fill" : "checkmark.circle",
+          action: toggleComplete
+        )
+        .accessibilityIdentifier("complete.toggle")
+      }
+    }
+    .sensoryFeedback(.success, trigger: container.progress.isComplete(pattern)) { _, new in new }
+  }
+
+  private func listen() {
+    container.audio.play(AudioScript.lesson(for: pattern), title: "\(pattern.info.title) lesson")
+  }
+
+  private func toggleComplete() {
+    withAnimation(.bouncy) { container.progress.toggleComplete(pattern) }
   }
 }
