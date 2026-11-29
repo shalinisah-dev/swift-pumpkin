@@ -116,6 +116,7 @@ extension DesignWalkthrough {
           "State the delivery contract plainly: at-least-once transport, exactly-once effect through idempotency.",
           "Window the message list from the database (load around the visible range) instead of holding the whole history in memory.",
           "Ship with send latency p50/p95, failure rate and outbox depth as metrics, and note how end-to-end encryption would change the design.",
+          "Even with three engineers, keep sockets, the database and vendor models out of view models, and make ordering and retries one component's job. If contractors rotate through, back that with narrow APIs, written invariants and contract tests. What not to build yet: a package per feature or a use-case type per call.",
         ]),
     ],
     study: [.repository, .unidirectional, .promisesAsync])

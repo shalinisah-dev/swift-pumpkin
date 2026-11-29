@@ -30,6 +30,8 @@ struct PrepQuestion: Identifiable {
 extension PrepQuestion {
   /// What to cover in any mobile system design answer.
   static let answerChecklist = [
+    "What's the essential complexity here, and what would be accidental?",
+    "What does each choice cost, and what won't you build yet?",
     "Who owns the state?",
     "What is the source of truth?",
     "Which dependencies are abstracted?",
@@ -39,48 +41,58 @@ extension PrepQuestion {
     "How do you test and evolve this system?",
   ]
 
+  /// The same question answered at three levels.
+  static let answerLadder: [(level: String, sounds: String)] = [
+    ("Weak", "Names a pattern and a slogan: \"MVVM, because separation of concerns.\""),
+    ("Senior", "Asks about the team and lifespan, picks a structure, names its cost."),
+    (
+      "Staff",
+      "Separates domain, runtime, team and evolution scale; contains the essential complexity even with a small team; adds seams only where change is likely; says what it won't build yet."
+    ),
+  ]
+
   static let all: [PrepQuestion] = [
     .init(
       id: 1, priority: .p0,
       question: "Why does UIKit MVC struggle at scale?",
       expected: "Massive ViewControllers, lifecycle coupling, testability",
       answer:
-        "UIViewController already owns lifecycle, the view hierarchy, layout and interaction handling. MVC adds presentation logic, business orchestration and navigation to the same class, so it becomes the bottleneck everything flows through. The symptoms are 2,000-line controllers, logic that depends on viewDidLoad and viewWillAppear timing, code you can't test without UIKit, merge conflicts between engineers, and navigation hard-wired through prepare(for:). The fix is to pull presentation into a ViewModel, navigation into a router, and business rules into services or interactors behind protocols.",
+        "UIViewController already owns lifecycle, the view hierarchy, layout and interaction handling. MVC adds presentation logic, business orchestration and navigation to the same class, so it becomes the bottleneck everything flows through. The symptoms are 2,000-line controllers, logic that depends on viewDidLoad and viewWillAppear timing, code you can't test without UIKit, merge conflicts between engineers, and navigation hard-wired through prepare(for:). The fix is to pull presentation into a ViewModel, navigation into a router, and business rules into services or interactors behind protocols. The cost of extracting is more types and wiring, so I start with the screens that change most.",
       study: [.mvc]),
     .init(
       id: 2, priority: .p0,
       question: "Compare MVC, MVVM and VIPER. When would you choose each?",
       expected: "Responsibility boundaries, data flow, complexity",
       answer:
-        "In MVC the controller mediates between model and view and tends to own everything. In MVVM the view binds to state a ViewModel exposes, so presentation logic is testable without UIKit. VIPER adds explicit view contracts and splits business orchestration (Interactor) from presentation (Presenter), with a Router for navigation. I use MVC for trivial screens, MVVM with a router as the default, and VIPER for components with several independent reasons to change, such as a contact picker. The trade is boilerplate against isolation. Strong candidates frame the choice by team size and app shape before anyone asks, with the cost of each default.",
+        "In MVC the controller mediates between model and view and tends to own everything. In MVVM the view binds to state a ViewModel exposes, so presentation logic is testable without UIKit. VIPER adds explicit view contracts and splits business orchestration (Interactor) from presentation (Presenter), with a Router for navigation. I use MVC for trivial screens, MVVM with a router as the default, and VIPER for components with several independent reasons to change, such as a contact picker. The trade is boilerplate against isolation. Strong candidates frame the choice by team size and app shape before anyone asks, with the cost of each default. I ask about domain, lifespan and team before picking, and I don't put VIPER on a settings screen.",
       study: [.mvc, .mvvm, .viper]),
     .init(
       id: 3, priority: .p0,
       question: "How do you prevent Massive ViewModels?",
       expected: "Interactors, use cases, service abstractions",
       answer:
-        "Keep the ViewModel to presentation: state, intents, formatting. Business rules move into interactors or use cases, data access into repositories behind protocols, navigation into a router, and reusable formatting into small pure types. Large screens get child ViewModels per region. The warning sign isn't line count, it's multiple independent reasons to change, or a ViewModel test that needs stubs for the database, network and analytics. At that point introduce an interactor, or go to VIPER for that component.",
+        "Keep the ViewModel to presentation: state, intents, formatting. Business rules move into interactors or use cases, data access into repositories behind protocols, navigation into a router, and reusable formatting into small pure types. Large screens get child ViewModels per region. The warning sign isn't line count, it's multiple independent reasons to change, or a ViewModel test that needs stubs for the database, network and analytics. At that point introduce an interactor, or go to VIPER for that component. Each split costs a type and an indirection, so I only extract where the ViewModel has a second reason to change.",
       study: [.mvvm, .viper]),
     .init(
       id: 4, priority: .p0,
       question: "How do you implement navigation independently of screens?",
       expected: "Router, Coordinator, deep linking",
       answer:
-        "Screens report intent through a closure or delegate (\"user picked a contact\") and never construct or push the next screen. A router or coordinator owns construction and transitions. Model destinations as a Route enum: a deep link parses into routes, and the coordinator builds the right stack from them. In SwiftUI the router owns a NavigationStack path. The two things people miss: back-swipe and interactive dismissal bypass your finish callbacks, so child coordinators leak unless you observe the navigation controller; and the router must be injectable so you can test it.",
+        "Screens report intent through a closure or delegate (\"user picked a contact\") and never construct or push the next screen. A router or coordinator owns construction and transitions. Model destinations as a Route enum: a deep link parses into routes, and the coordinator builds the right stack from them. In SwiftUI the router owns a NavigationStack path. The two things people miss: back-swipe and interactive dismissal bypass your finish callbacks, so child coordinators leak unless you observe the navigation controller; and the router must be injectable so you can test it. The cost is another object per flow and lifecycle bookkeeping; for a single list-to-detail screen I skip it.",
       study: [.coordinator]),
     .init(
       id: 5, priority: .p0,
       question: "How would you architect a large iOS application from scratch?",
       expected: "Feature modules, layering, dependency graph",
       answer:
-        "Separate the kinds of scale first: domain complexity, runtime scale, team structure and how the product will evolve. MVVM versus VIPER only answers how presentation is organized. Then size the structure to the team: one or two engineers can ship SwiftUI with @Observable models and little ceremony; a single team with many screens wants MVVM with injected dependencies and navigation outside the views; several teams need feature packages behind interfaces. At that scale, a domain layer holds models and ports (protocols). A data layer holds repositories, networking and persistence behind those ports. Feature modules each have an interface and an implementation, using MVVM with a router inside and VIPER where complexity warrants. One composition root builds the graph with scopes for app, user session and screen. Add a design-system module, and treat logging, metrics and crash reporting as first-class. Enforce the rules with the module graph, not wiki pages, and keep it as simple as current scale needs, with seams where change is likely.",
+        "Separate the kinds of scale first: domain complexity, runtime scale, team structure and how the product will evolve. MVVM versus VIPER only answers how presentation is organized. Then size the structure to the team: one or two engineers can ship SwiftUI with @Observable models and little ceremony; a single team with many screens wants MVVM with injected dependencies and navigation outside the views; several teams need feature packages behind interfaces. At that scale, a domain layer holds models and ports (protocols). A data layer holds repositories, networking and persistence behind those ports. Feature modules each have an interface and an implementation, using MVVM with a router inside and VIPER where complexity warrants. One composition root builds the graph with scopes for app, user session and screen. Add a design-system module, and treat logging, metrics and crash reporting as first-class. Enforce the rules with the module graph, not wiki pages, and keep it as simple as current scale needs, with seams where change is likely. What I'd skip on day one: physical modules before there's ownership or build pain to justify them.",
       study: [.featureModules, .decoupledLayers, .dependencyInjection]),
     .init(
       id: 15, priority: .p0,
       question: "Three engineers are building a chat app. What architecture do you choose?",
       expected: "Essential vs accidental complexity, team size vs domain",
       answer:
-        "Team size isn't the whole story: chat has real domain complexity (offline sends, ordering, persistence, delivery guarantees, live updates) no matter how small the team. I'd use MVVM for presentation, keep messaging and sync logic out of the UI, and put protocols around storage, networking and any vendor SDK. What I wouldn't add without a concrete reason: VIPER everywhere, dozens of packages, a use-case type per operation. Start with logical boundaries and promote them to physical modules when ownership, build times or enforcement demand it. A small team is a reason to cut accidental complexity, not to ignore essential complexity.",
+        "Team size isn't the whole story: chat has real domain complexity (offline sends, ordering, persistence, delivery guarantees, live updates) no matter how small the team. I'd use MVVM for presentation, keep messaging and sync logic out of the UI, and put protocols around storage, networking and any vendor SDK. What I wouldn't add without a concrete reason: VIPER everywhere, dozens of packages, a use-case type per operation. Start with logical boundaries and promote them to physical modules when ownership, build times or enforcement demand it. A small team is a reason to cut accidental complexity, not to ignore essential complexity. The cost is a few protocols and some up-front wiring, which is cheap next to a message-ordering bug in production.",
       study: [.mvvm, .repository, .decoupledLayers]),
     .init(
       id: 6, priority: .p0,
@@ -94,7 +106,7 @@ extension PrepQuestion {
       question: "How do you manage shared state across multiple screens?",
       expected: "Source of truth, observation, consistency",
       answer:
-        "One source of truth per piece of data, owned at the right scope: a store or repository for the user session, not a copy per screen. Screens observe it (@Observable, Combine or notifications) and render value snapshots. Writes go through one API so invariants live in one place. With a database, the database is the truth and the UI observes change notifications. Never pass mutable models between view controllers; that's how two tabs end up disagreeing.",
+        "One source of truth per piece of data, owned at the right scope: a store or repository for the user session, not a copy per screen. Screens observe it (@Observable, Combine or notifications) and render value snapshots. Writes go through one API so invariants live in one place. With a database, the database is the truth and the UI observes change notifications. Never pass mutable models between view controllers; that's how two tabs end up disagreeing. The cost is an observation layer and discipline about writes; the alternative is screens that quietly disagree.",
       study: [.stateManagement, .repository]),
     .init(
       id: 8, priority: .p0,
@@ -115,21 +127,21 @@ extension PrepQuestion {
       question: "How do you structure SwiftUI versus UIKit applications?",
       expected: "State ownership, lifecycle, observation",
       answer:
-        "In SwiftUI, views are values and the question is state ownership: @State for local state, @Observable models owned once and passed down, @Environment for dependencies, and navigation as data in a path owned by a router. In UIKit, the view controller lifecycle is the center, so MVVM with a router and explicit bindings keeps it thin. Share the domain and data layers between both, and bridge with representables where needed.",
+        "In SwiftUI, views are values and the question is state ownership: @State for local state, @Observable models owned once and passed down, @Environment for dependencies, and navigation as data in a path owned by a router. In UIKit, the view controller lifecycle is the center, so MVVM with a router and explicit bindings keeps it thin. Share the domain and data layers between both, and bridge with representables where needed. I don't force a ViewModel onto every SwiftUI view; small views with local @State stay simple.",
       study: [.declarative, .stateManagement]),
     .init(
       id: 11, priority: .p1,
       question: "How would you prevent circular dependencies between feature modules?",
       expected: "Dependency graph, interface modules, DI",
       answer:
-        "Features depend on each other's interface modules, never implementations. Only the composition root imports implementations and wires them together. If A needs B and B needs A, extract the shared contract into an interface module, or invert one direction with an injected protocol or event. SwiftPM rejects package cycles, so a module graph check in CI turns architecture rules into build errors.",
+        "Features depend on each other's interface modules, never implementations. Only the composition root imports implementations and wires them together. If A needs B and B needs A, extract the shared contract into an interface module, or invert one direction with an injected protocol or event. SwiftPM rejects package cycles, so a module graph check in CI turns architecture rules into build errors. The cost is an extra interface module per feature; I only split once two features genuinely depend on each other.",
       study: [.featureModules]),
     .init(
       id: 12, priority: .p1,
       question: "How would you design a reusable component across multiple product surfaces?",
       expected: "Composition, customization, API contracts",
       answer:
-        "Small, stable API: a configuration value type plus callbacks for intent. Prefer composition and slots over boolean flags, because ten flags means a thousand untested combinations. Style through design tokens, not per-caller overrides. No dependencies on feature modules. Build accessibility and Dynamic Type in, give it an owner, and cover each supported configuration with snapshot tests.",
+        "Small, stable API: a configuration value type plus callbacks for intent. Prefer composition and slots over boolean flags, because ten flags means a thousand untested combinations. Style through design tokens, not per-caller overrides. No dependencies on feature modules. Build accessibility and Dynamic Type in, give it an owner, and cover each supported configuration with snapshot tests. Every configuration option is a maintenance cost, so I say no to flags until a second surface needs them.",
       study: [.facadeModules, .protocolOriented]),
     .init(
       id: 13, priority: .p1,
@@ -157,7 +169,7 @@ extension PrepQuestion {
       question: "How would you propagate state changes across screens?",
       expected: "Combine, Observation, NotificationCenter",
       answer:
-        "Put the shared state in one observable source of truth at the right scope, such as a session store or repository. Screens subscribe: @Observable in SwiftUI (tracked per property), Combine publishers or async sequences in UIKit, NotificationCenter for system and app-wide events. Deliver on the main actor, publish value snapshots, and never let each screen cache its own copy. In database-backed apps, observe the database's change notifications so every screen converges on the same data.",
+        "Put the shared state in one observable source of truth at the right scope, such as a session store or repository. Screens subscribe: @Observable in SwiftUI (tracked per property), Combine publishers or async sequences in UIKit, NotificationCenter for system and app-wide events. Deliver on the main actor, publish value snapshots, and never let each screen cache its own copy. In database-backed apps, observe the database's change notifications so every screen converges on the same data. The cost is invisible coupling: I keep event types few and typed, and don't use broadcasts for one-to-one flows.",
       study: [.pubSub, .stateManagement]),
     .init(
       id: 23, priority: .patterns, topic: "Facade",
@@ -185,7 +197,7 @@ extension PrepQuestion {
       question: "How would you abstract local and remote data sources?",
       expected: "Offline-first data access",
       answer:
-        "Expose a domain-level protocol (notes(), save(_:)) and implement it over a local store and a remote API. State the source-of-truth policy: offline-first writes locally and syncs through a queue, online-first fetches and caches. Map DTOs into domain types, serialize access with an actor, and define staleness and conflict rules explicitly.",
+        "Expose a domain-level protocol (notes(), save(_:)) and implement it over a local store and a remote API. State the source-of-truth policy: offline-first writes locally and syncs through a queue, online-first fetches and caches. Map DTOs into domain types, serialize access with an actor, and define staleness and conflict rules explicitly. I'd skip a repository for a single endpoint with no caching; it earns its place with a second source of truth.",
       study: [.repository]),
     .init(
       id: 27, priority: .patterns, topic: "Factory",
@@ -199,7 +211,7 @@ extension PrepQuestion {
       question: "How would you decouple navigation from ViewControllers?",
       expected: "Multi-screen workflows",
       answer:
-        "Screens emit intent and a coordinator decides what's next, creating and pushing screens itself. Parents retain child coordinators and release them on finish, including back-swipe and interactive dismissal, which you detect through the navigation controller's delegate. Routes as values make deep links \"build this stack\" instead of a chain of pushes.",
+        "Screens emit intent and a coordinator decides what's next, creating and pushing screens itself. Parents retain child coordinators and release them on finish, including back-swipe and interactive dismissal, which you detect through the navigation controller's delegate. Routes as values make deep links \"build this stack\" instead of a chain of pushes. The cost is lifecycle bookkeeping; I wouldn't add one for a single list and detail.",
       study: [.coordinator]),
     .init(
       id: 29, priority: .patterns, topic: "Decorator",
@@ -220,7 +232,7 @@ extension PrepQuestion {
       question: "How would you represent a complex asynchronous workflow?",
       expected: "Message delivery, uploads, authentication",
       answer:
-        "An enum of states with associated data and one transition function: idle → uploading(progress) → retrying(attempt) → sent, or failed(error). Invalid transitions become impossible or explicit errors. The UI renders from the current state, and side effects fire on transitions. For delivery and uploads, persist the state so it survives termination, and make transitions idempotent so retries and duplicate events are safe.",
+        "An enum of states with associated data and one transition function: idle → uploading(progress) → retrying(attempt) → sent, or failed(error). Invalid transitions become impossible or explicit errors. The UI renders from the current state, and side effects fire on transitions. For delivery and uploads, persist the state so it survives termination, and make transitions idempotent so retries and duplicate events are safe. The cost is spelling out every state up front, which is exactly the point for delivery and auth flows.",
       study: [.unidirectional, .coordinator]),
     .init(
       id: 32, priority: .patterns, topic: "Command",
@@ -248,6 +260,14 @@ struct InterviewPrepScreen: View {
         )
         .font(.callout)
         .foregroundStyle(.secondary)
+      }
+      Section("How answers level up") {
+        ForEach(PrepQuestion.answerLadder, id: \.level) { rung in
+          VStack(alignment: .leading, spacing: 2) {
+            Text(rung.level).font(.caption.bold()).foregroundStyle(.orange)
+            Text(rung.sounds).font(.callout)
+          }
+        }
       }
       Section("In every design answer, explain") {
         ForEach(PrepQuestion.answerChecklist, id: \.self) { item in
