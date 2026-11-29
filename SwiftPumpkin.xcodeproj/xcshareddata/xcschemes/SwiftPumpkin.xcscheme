@@ -44,6 +44,17 @@
             parallelizable = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
+               BlueprintIdentifier = "C05933FF7815DA64E979CB98"
+               BuildableName = "SwiftPumpkinTests.xctest"
+               BlueprintName = "SwiftPumpkinTests"
+               ReferencedContainer = "container:SwiftPumpkin.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
                BlueprintIdentifier = "E77A7C80C0BDE6C8B7C9FC3A"
                BuildableName = "SwiftPumpkinUITests.xctest"
                BlueprintName = "SwiftPumpkinUITests"

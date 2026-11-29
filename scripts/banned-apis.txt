@@ -1,0 +1,30 @@
+# One rule per line:  regex ||| why ||| source
+# Checked by scripts/check.sh against Swift sources (comment lines are skipped).
+\.foregroundColor\( ||| Use foregroundStyle() ||| swiftui-pro api.md
+\.cornerRadius\( ||| Use clipShape(.rect(cornerRadius:)) ||| swiftui-pro api.md
+\.tabItem\( ||| Use the Tab API ||| swiftui-pro api.md
+onChange\(of: [^)]*\) \{ *[a-z_]+ in ||| Use the 0- or 2-parameter onChange ||| swiftui-pro api.md
+\.navigationBar(Leading|Trailing) ||| Use semantic toolbar placements ||| swiftui-pro api.md
+\.(overlay|background|mask)\([A-Z][A-Za-z]*\( ||| Use the builder-closure overload ||| swiftui-pro api.md
+showsIndicators: ||| Use .scrollIndicators(.hidden) ||| swiftui-pro api.md
+DispatchQueue\. ||| Use Swift concurrency, not GCD ||| swiftui-pro swift.md; swift-concurrency
+Task\.sleep\(nanoseconds: ||| Use Task.sleep(for:) ||| swiftui-pro swift.md
+Task\.detached ||| Detached tasks drop priority and actor context; justify or remove ||| swift-concurrency
+String\(format: ||| Use FormatStyle ||| swiftui-pro swift.md
+replacingOccurrences\(of: ||| Use replacing(_:with:) ||| swiftui-pro swift.md
+\bDate\(\) ||| Use Date.now ||| swiftui-pro swift.md
+NSLocalizedString\( ||| Use String(localized:) ||| swiftui-pro swift.md
+\bprint\( ||| Don't swallow errors in print; surface them ||| swiftui-pro swift.md
+try! ||| No force try ||| Google Swift Style: Force Unwrapping and Force Casts
+as! ||| No force cast ||| Google Swift Style: Force Unwrapping and Force Casts
+; *$ ||| Semicolons are not used ||| Google Swift Style: Semicolons
+\bk[A-Z][A-Za-z]+ *= ||| No k-prefixed constants ||| Google Swift Style: Global Constants
+id: \\\.offset ||| Row identity must come from the element, not its position ||| swiftui-pro data.md
+\.onTapGesture ||| Use a Button (onTapGesture only for location/count) ||| swiftui-pro accessibility.md
+\.animation\([^,)]*\)$ ||| Always pass value: to .animation ||| swiftui-pro views.md
+NavigationView ||| Use NavigationStack ||| swiftui-pro navigation.md
+NavigationLink\(destination: ||| Use navigationDestination(for:) ||| swiftui-pro navigation.md
+PreviewProvider ||| Use #Preview ||| swiftui-pro views.md
+\.font\(\.system\(size: ||| Use Dynamic Type text styles ||| swiftui-pro accessibility.md
+@(StateObject|ObservedObject|EnvironmentObject|Published) ||| Use @Observable with @State/@Environment ||| swiftui-pro data.md
+@State (var|let) ||| View-owned @State must be private ||| swiftui-pro data.md

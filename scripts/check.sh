@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# One command that verifies the repo. Every rule here is mechanical, so nobody
+# (human or AI) has to remember or eyeball it.
+#
+#   scripts/check.sh            lint + banned APIs + package tests + app build/UI tests
+#   scripts/check.sh --fix      reformat in place first (Google style via swift-format)
+#   scripts/check.sh --fast     skip the simulator build and UI tests
+#
+# Style: Google Swift Style Guide (https://google.github.io/swift/), which is what
+# swift-format implements. Config: .swift-format at the repo root.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+FIX=0; FAST=0
+for arg in "$@"; do
+  case "$arg" in
+    --fix) FIX=1 ;;
+    --fast) FAST=1 ;;
+    *) echo "unknown option: $arg" >&2; exit 2 ;;
+  esac
+done
+
+SOURCES=(App UITests UnitTests Packages/PumpkinKit/Sources Packages/PumpkinKit/Tests)
+existing=(); for d in "${SOURCES[@]}"; do [[ -d "$d" ]] && existing+=("$d"); done
+
+step() { printf '\n▶ %s\n' "$1"; }
+
+if [[ $FIX == 1 ]]; then
+  step "Formatting (swift-format, Google style)"
+  xcrun swift-format format --in-place --recursive --parallel "${existing[@]}"
+fi
+
+step "Lint (swift-format --strict)"
+xcrun swift-format lint --strict --recursive --parallel "${existing[@]}"
+
+step "Banned APIs (scripts/banned-apis.txt)"
+failures=0
+while IFS= read -r line; do
+  [[ -z "$line" || "$line" == \#* ]] && continue
+  pattern="${line%% ||| *}"; rest="${line#* ||| }"; why="${rest%% ||| *}"; source="${rest#* ||| }"
+  hits=$(grep -rnE --include='*.swift' "$pattern" "${existing[@]}" | grep -vE '^[^:]+:[0-9]+: *//' || true)
+  if [[ -n "$hits" ]]; then
+    printf '✘ %s  (%s)\n%s\n' "$why" "$source" "$hits"
+    failures=$((failures + 1))
+  fi
+done < scripts/banned-apis.txt
+[[ $failures == 0 ]] || { echo "$failures banned-API rule(s) failed"; exit 1; }
+echo "✔ none"
+
+step "@Observable classes are @MainActor (swiftui-pro data.md)"
+missing=$(grep -rn -B2 --include='*.swift' -E '^ *(public |final |private )*(final )?class [A-Za-z]+' "${existing[@]}" \
+  | awk '/@Observable/{obs=1} /@MainActor/{ma=1} /class [A-Za-z]+/{ if (obs && !ma) print; obs=0; ma=0 } /^--$/{obs=0; ma=0}')
+[[ -z "$missing" ]] || { echo "✘ missing @MainActor:"; echo "$missing"; exit 1; }
+echo "✔ all isolated"
+
+step "Unsafe concurrency escape hatches document a SAFETY invariant (swift-concurrency)"
+unsafe=$(grep -rnE -B6 --include='*.swift' '@unchecked Sendable|nonisolated\(unsafe\)|@preconcurrency' "${existing[@]}" \
+  | awk '/SAFETY:/{ok=1} /@unchecked Sendable|nonisolated\(unsafe\)|@preconcurrency/{ if (!ok) print; ok=0 } /^--$/{ok=0}')
+[[ -z "$unsafe" ]] || { echo "✘ add a '// SAFETY:' comment (invariant + removal plan) within 6 lines above:"; echo "$unsafe"; exit 1; }
+echo "✔ all documented"
+
+step "References resolve: diagrams, file lists, README links (scripts/verify-references.py)"
+python3 scripts/verify-references.py
+
+step "Package tests (swift test, macOS)"
+(cd Packages/PumpkinKit && swift test --quiet)
+
+if [[ $FAST == 1 ]]; then echo; echo "✔ fast checks passed"; exit 0; fi
+
+step "App unit + UI tests (iOS Simulator)"
+SIM="${SIM:-$(xcrun simctl list devices available | grep -m1 -oE 'iPhone [0-9]+[A-Za-z ]*' | sed 's/ *$//')}"
+echo "simulator: $SIM"
+xcodebuild test -quiet -project SwiftPumpkin.xcodeproj -scheme SwiftPumpkin \
+  -destination "platform=iOS Simulator,name=$SIM" -derivedDataPath build
+
+echo; echo "✔ all checks passed"
