@@ -15,11 +15,12 @@ extension PatternID {
           "MVC (Model–View–Controller) is an architectural pattern that separates an application's data, presentation, and coordination logic. It is the traditional architectural pattern in UIKit-based iOS development.",
         scaleTitle: "Why MVC becomes problematic at scale",
         scaleBody: [
+          "MVC is the starting pattern. Every other UI pattern here is a refinement of it: MVVM pulls presentation out of the controller, a router pulls out navigation, and VIPER splits business orchestration from presentation.",
           "The infamous Massive View Controller problem.",
           "As a feature grows, developers tend to put everything into the controller: too many responsibilities concentrated in a single controller.",
           "This leads to tightly coupled dependencies, difficult unit testing, poor reusability, and expensive migrations.",
           "However, Massive View Controller is not an inherent requirement of MVC. It's a consequence of poor responsibility boundaries.",
-          "You can build a clean MVC architecture with protocol-oriented dependencies, facades, dependency injection and feature-level modularization.",
+          "Good dependency boundaries (protocol-oriented dependencies, facades, dependency injection, feature modularization) keep an MVC codebase healthier, but they don't stop responsibilities piling into the controller. That's what MVVM and routers are for.",
         ],
         comparison: .progression,
         whenTitle: "When I would actually use MVC",
@@ -677,7 +678,10 @@ extension PatternID {
           rows: [
             Row(
               label: "Dispatch",
-              values: ["Dynamic (vtable)", "Static, specialized", "Dynamic (witness table)"]),
+              values: [
+                "Dynamic (vtable)", "Static when specialized, else witness table",
+                "Dynamic (witness table)",
+              ]),
             Row(label: "Mixed types in one array", values: ["Yes", "No", "Yes"]),
             Row(label: "Value types", values: ["No", "Yes", "Yes"]),
             Row(
@@ -819,7 +823,10 @@ extension PatternID {
           ]),
         whenTitle: "When a singleton is fine",
         whenBullets: [
-          ("Stateless, system-owned, at the edges", "URLSession.shared, FileManager.default."),
+          (
+            "System-owned services at the edges",
+            "FileManager.default. URLSession.shared is fine for simple fetches, but it shares cookies, cache and credentials, so give user-scoped traffic its own configured session."
+          ),
           ("Anything holding user data", "Session-scoped, injected."),
         ],
         closing: ["One instance is fine. Global access is the problem."])

@@ -6,3 +6,4 @@ build/
 .swiftpm/
 *.xcresult
 Packages/PumpkinKit/.build/
+build-release/

@@ -36,7 +36,7 @@
    "kind": "indirect",
    "round": "coding",
    "question": "The model changes from network updates while the screen is visible. How does your view model keep the view in sync?",
-   "answer": "Bind it. With an immutable model, the view model sets its display properties once in `init` and you're done. A mutable model needs a binding, so each change flows model to view model to view. KVO works but it's verbose. A reactive framework or Combine's `@Published` is cleaner, but that's a dependency choice. MVVM itself doesn't require any binding framework."
+   "answer": "Observe it, and update on the main actor. Network updates arrive off-main, so the view model hops to `@MainActor` before mutating state. In SwiftUI, an `@Observable` view model re-renders exactly the views that read the changed properties. In UIKit, use `withObservationTracking` to re-run your render function, or Combine `@Published` on older targets. MVVM itself doesn't require any binding framework."
   },
   {
    "kind": "indirect",
@@ -48,13 +48,13 @@
    "kind": "indirect",
    "round": "systemDesign",
    "question": "Your team wants MVVM but refuses to adopt a reactive framework. Is that viable?",
-   "answer": "Yes. If models are immutable, hand them to the view model in `init` and nothing needs binding. The cost shows up with mutable models, where changes must flow model to view model to view, and plain KVO does that with lots of boilerplate. So the real decision is boilerplate now versus a framework dependency you'll carry for years."
+   "answer": "Yes. Observation ships with Swift: `@Observable` needs no third-party framework, and a plain `onChange` closure works on any deployment target. Immutable models handed in through `init` need no binding at all. The real decision is how state reaches the view on your minimum OS version, not whether to adopt a reactive library you'll carry for years."
   },
   {
    "kind": "indirect",
    "round": "systemDesign",
    "question": "A year after moving to MVVM, view models are 800 lines. What went wrong?",
-   "answer": "The view model became the new massive view controller. MVVM just moved the problem, and networking still reaches a singleton from the middle. Keep view models small, inert value types that only format data. Move resource access and state machines into separate model controllers, so each concern has exactly one owner. In review, a view model that touches `URLSession` is the red flag."
+   "answer": "The view model became the new massive view controller: networking, persistence and business rules moved in. Keep it to presentation state and user intents on the main actor. Move resource access, business rules and state machines into domain services or interactors behind protocols, so each concern has one owner. In review, a view model that touches `URLSession` or the database directly is the red flag."
   }
  ],
  "mvp": [
@@ -105,19 +105,19 @@
   {
    "kind": "direct",
    "round": "systemDesign",
-   "question": "In a VIPER-style module tree, why would you want a module with no view at all?",
+   "question": "In RIBs, the architecture very large apps grew out of VIPER, why would a node have no view at all?",
    "answer": "Some states are pure business logic, like logged in versus logged out, and only decide which child to show. A viewless node owns that decision and presents its children through the parent's view controller. The gotcha is cleanup. Nothing removes those views for you, so its detach hook, like `willResignActive()`, must dismiss its children's screens or stale screens stay on the stack."
   },
   {
    "kind": "indirect",
    "round": "coding",
-   "question": "A child module needs the signed-in player's name. A teammate wants an optional on a shared object. What do you do instead?",
+   "question": "In a RIBs-style tree, a child node needs the signed-in player's name. A teammate wants an optional on a shared object. What do you do instead?",
    "answer": "Pass it into the child's builder at build time, like `build(withListener: self, playerName: name)`. The value is fixed for the module's lifetime, and the child never handles nil for a problem it doesn't own. Resolve values as early as you can. The child declares a dependency protocol and the parent's component satisfies it, so the compiler checks the wiring instead of a runtime lookup."
   },
   {
    "kind": "indirect",
    "round": "systemDesign",
-   "question": "About 40 teams ship into one app, and one feature's failure must not block the core flow. How do you structure the modules?",
+   "question": "Beyond VIPER (RIBs-style): about 40 teams ship into one app, and one feature's failure must not block the core flow. How do you structure the modules?",
    "answer": "Split core from optional. Keep a small core, like login, session and the main job flow, under strict review. Everything else is a plugin. Core exposes a plugin-point protocol and each feature implements it behind a feature flag. In an incident you switch off one feature, say the map, and the core flow still works. The cost is more boilerplate and slower core reviews."
   }
  ],
@@ -158,7 +158,7 @@
    "kind": "indirect",
    "round": "systemDesign",
    "question": "An edit-profile screen needs to save via an API call. Does the POST belong in the view controller?",
-   "answer": "No, put it in the coordinator. It owns model mutation along with navigation and flow decisions, like whether to show login first. View controllers stay inert. They display data and report input through delegate methods, and the coordinator makes the API call. Also keep creating a coordinator separate from calling `start()`, so you control exactly when work begins."
+   "answer": "No, and not in the coordinator either. The view controller reports \"save tapped\" with the edited values. The view model or an interactor performs the save through a repository. The coordinator only decides what happens next: dismiss, or show login if the session expired. Keeping \"who changes data\" apart from \"who navigates\" stops the coordinator becoming a god object."
   }
  ],
  "unidirectional": [
@@ -172,7 +172,7 @@
    "kind": "indirect",
    "round": "coding",
    "question": "Async responses mutate the same screen state from three places, and bugs depend on arrival order. How do you make updates predictable?",
-   "answer": "Make state read-only and change it only by dispatching actions, plain values describing what happened, like `.searchResponse(results)`. A pure reducer takes the previous state and the action and returns the next state. Updates then apply one at a time in a fixed order, so there are no subtle races. You can also log and replay actions to reproduce order-dependent bugs."
+   "answer": "Make state read-only and change it only through actions like `.searchResponse(requestID, results)`. A reducer applies them one at a time on the main actor, so transitions are serialized and logged. That alone doesn't fix arrival order: a slow old response can still land after a newer one. Tag requests with an id or cancel the previous effect, and have the reducer drop stale responses."
   },
   {
    "kind": "indirect",
@@ -184,7 +184,7 @@
    "kind": "indirect",
    "round": "systemDesign",
    "question": "Do you need a Redux-style framework to get one-way data flow in UIKit?",
-   "answer": "No. You can enforce one-way flow with a framework like Elm, Flux or Redux, get it by discipline, or make it fall out of the syntax with bindings. Discipline, like MVC plus a ViewState, doubles your observation work. Bindings route search text into the model and back out to the bar automatically. Pick by how much enforcement your team needs."
+   "answer": "No. You can enforce one-way flow with a library like TCA, get it through discipline, or let bindings produce it. Discipline, such as MVC plus a ViewState struct the controller renders, costs extra observation code. Bindings route input into the model and state back out automatically. Pick by how much enforcement your team needs. The Elm and Redux ideas are the same either way."
   }
  ],
  "dependencyInjection": [
@@ -380,7 +380,7 @@
    "kind": "direct",
    "round": "systemDesign",
    "question": "Why split an app into dozens of SPM feature modules? What do you actually gain?",
-   "answer": "Faster builds and isolation. With fine-grained modules, you can build one feature without compiling the whole app, so iteration speeds up and SwiftUI previews stay stable. Picking only the modules you need also keeps an App Clip under the 10 MB uncompressed limit. The costs are real too, like more `Package.swift` wiring and dependency hygiene, so weigh them for your team."
+   "answer": "Faster builds and isolation. With fine-grained modules you build one feature without compiling the whole app, so iteration speeds up and SwiftUI previews stay stable. Picking only the modules you need also keeps size-constrained targets like App Clips and extensions small. The costs are real: more `Package.swift` wiring and dependency hygiene, so weigh them for your team."
   },
   {
    "kind": "indirect",
@@ -392,7 +392,7 @@
    "kind": "indirect",
    "round": "systemDesign",
    "question": "Feature A must navigate to Feature B, but feature modules shouldn't import each other. How do you wire it?",
-   "answer": "Feature modules never import each other. They depend only on foundation modules, like a design system. Each feature exposes closures, like `onSelect: (Item.ID) -> Void`, and the app target is a thin composition layer that imports all features and wires the navigation. Because features are independent, each can also ship as a standalone microapp for early QA."
+   "answer": "Don't import B's implementation. Either A depends on B's interface module, a small protocol like `ProfileRouting`, or A exposes a closure like `onSelect: (Item.ID) -> Void` and the composition root wires it to B. Only the root sees both implementations. Because features stay independent, each can also ship as a standalone preview app for QA."
   },
   {
    "kind": "indirect",
@@ -502,7 +502,7 @@
    "kind": "indirect",
    "round": "coding",
    "question": "A UIKit button handler must call an async method and show errors. How do you bridge sync and async?",
-   "answer": "Start a `Task` inside the ordinary handler, like `Task { do { try await save() } catch { show(error) } }`. Inside it you get normal do/try/catch, no retain-cycle juggling, and main-actor UI updates. Wrap old callback APIs once with `withCheckedThrowingContinuation`. A single-value Combine publisher can be adapted with a continuation or its `values` sequence."
+   "answer": "Start a `Task` in the handler: `Task { do { try await save() } catch { show(error) } }`. Inside, you get normal do/try/catch and main-actor UI updates. The catch: the `Task` keeps `self` alive until it finishes. That's fine for a short save, but for long work keep a handle and cancel it when the screen goes away. Wrap old callback APIs once with `withCheckedThrowingContinuation`."
   }
  ],
  "declarative": [

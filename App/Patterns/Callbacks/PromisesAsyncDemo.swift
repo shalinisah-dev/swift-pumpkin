@@ -61,9 +61,18 @@ struct PromisesAsyncDemo: View {
           }
         }
         .accessibilityIdentifier("sendAsync")
-        Button("Wrap the BUGGY API in a checked continuation…", role: .destructive) {
-          confirmCrash = true
-        }
+        #if DEBUG
+          // Debug builds only: shipping an app that crashes on purpose would fail App Review.
+          Button("Wrap the BUGGY API in a checked continuation…", role: .destructive) {
+            confirmCrash = true
+          }
+        #else
+          Button("What happens with the BUGGY API?") {
+            log(
+              "Checked continuation would trap: \"SWIFT TASK CONTINUATION MISUSE … tried to resume its continuation more than once\". Run a debug build to see it."
+            )
+          }
+        #endif
       } header: {
         Text("async/await + withCheckedThrowingContinuation")
       } footer: {

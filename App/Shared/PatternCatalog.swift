@@ -39,11 +39,11 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
         whatItIs:
           "Views send actions to the controller (target-action, delegate). The model notifies the controller when it changes, and the controller updates the views. Views and models never talk directly.",
         whenToUse:
-          "Most screens in most apps. It's UIKit's native shape, so you get the platform's features for free, with no framework to teach new hires.",
+          "It's the starting pattern: UIKit's native shape and the baseline every other pattern refines. Keep it for simple screens with little state; once a screen has real presentation logic or flow, grow it into MVVM with a router.",
         tradeoff:
           "UIViewController also owns the view lifecycle, so logic drifts into it. Without a real model layer and a single source of truth, screens drift out of sync.",
         interviewLine:
-          "MVC (Model–View–Controller) is an architectural pattern that separates an application's data, presentation, and coordination logic. It is the traditional architectural pattern in UIKit-based iOS development. When a view controller gets massive, the model layer is missing. I move logic and state into model objects that screens observe, so view controllers stay glue and the logic stays testable.",
+          "In UIKit MVC the controller mediates between model and view, and UIViewController also owns the lifecycle, so responsibilities pile up there. A massive view controller means the model layer is missing. I move state and rules into model objects that screens observe and pull navigation into a router. At scale, that's MVVM with a router.",
         files: ["App/Patterns/UI/MVC/MVCNoteViewController.swift"])
     case .mvvm:
       PatternInfo(
@@ -209,7 +209,7 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
         whatItIs:
           "Singletons are global access to one instance. A service is a dependency behind a protocol, passed in.",
         whenToUse:
-          "Singletons are OK at the app's edges (URLSession.shared). Inject services everywhere logic lives.",
+          "Singletons are OK for system-owned services at the app's edges. Inject services everywhere logic lives.",
         tradeoff: "Hidden global state leaks between tests and makes order-dependent bugs.",
         interviewLine:
           "One instance is fine. Reaching for .shared from deep inside logic is what makes code untestable.",

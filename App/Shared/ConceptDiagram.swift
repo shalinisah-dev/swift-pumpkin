@@ -109,9 +109,13 @@ struct ConceptDiagramView: View {
       context.draw(
         Text(node.title).font(.headline.bold()),
         at: CGPoint(x: r.midX, y: r.midY - r.height * 0.16))
-      context.draw(
-        Text(node.subtitle).font(.caption).foregroundStyle(.secondary),
-        at: CGPoint(x: r.midX, y: r.midY + r.height * 0.2))
+      // Step the subtitle down a size if it would touch the box border.
+      var subtitle = context.resolve(Text(node.subtitle).font(.caption).foregroundStyle(.secondary))
+      if subtitle.measure(in: size).width > r.width - 14 {
+        subtitle = context.resolve(
+          Text(node.subtitle).font(.caption2).foregroundStyle(.secondary))
+      }
+      context.draw(subtitle, at: CGPoint(x: r.midX, y: r.midY + r.height * 0.2))
     }
   }
 
@@ -161,7 +165,13 @@ struct ConceptDiagramView: View {
       let mid = CGPoint(x: (start.x + end.x) / 2, y: (start.y + end.y) / 2)
       labelPoint = CGPoint(x: mid.x + nx * 22 * side, y: mid.y + ny * 22 * side)
     }
-    context.draw(Text(edge.label).font(.caption.weight(.medium)), at: labelPoint)
+    // Measure the label and keep it fully inside the canvas.
+    let label = context.resolve(Text(edge.label).font(.caption.weight(.medium)))
+    let labelSize = label.measure(in: canvas)
+    let clamped = CGPoint(
+      x: min(max(labelPoint.x, labelSize.width / 2 + 2), canvas.width - labelSize.width / 2 - 2),
+      y: min(max(labelPoint.y, labelSize.height / 2), canvas.height - labelSize.height / 2))
+    context.draw(label, at: clamped)
   }
 
   /// Where the segment from `inside` toward `target` crosses the edge of `rect`.

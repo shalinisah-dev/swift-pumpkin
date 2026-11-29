@@ -22,7 +22,7 @@ extension PatternID {
     case .dependencyInjection:
       "Use default arguments for zero-ceremony init injection: `init(fileManager: FileManager = .default)`. Production calls `Loader()` and tests pass a fake. Use property injection only where you don't own `init`, as with storyboard view controllers."
     case .protocolOriented:
-      "Default to `some P`: it's resolved at compile time and statically dispatched. Use `any P` only when you need mixed types in one collection. That costs an existential box and dynamic dispatch."
+      "Default to `some P`: the concrete type is fixed at compile time, so the optimizer can specialize and devirtualize calls (unspecialized generic code still goes through witness tables). Use `any P` only when you need mixed types in one collection. It adds an existential box and always dispatches dynamically."
     case .facadeModules:
       "A facade is only a boundary if the compiler enforces it. Put the subsystem in its own Swift package and keep everything except the facade `internal`. Otherwise someone will import the transport directly on a deadline."
     case .repository:
@@ -40,7 +40,7 @@ extension PatternID {
     case .pubSub:
       "`NotificationCenter` delivers synchronously on the posting thread, so a UI observer may need to hop to the main actor. Block-based observers return a token you must keep and remove. Use pub/sub for broadcasts and delegates for one-to-one conversations."
     case .completionHandler:
-      "Every path must call `completion` exactly once. Add `return` after each call, or use `defer` with a single result variable. A missed call is a stuck spinner and a double call is duplicate work. Neither one crashes, so nobody notices."
+      "Every path must call `completion` exactly once. Add `return` after each call, or use `defer` with a single result variable. A missed call is a stuck spinner and a double call is duplicate work. In plain callback code neither crashes, so both ship unnoticed. Bridge it through a checked continuation and a double call traps instead."
     case .promisesAsync:
       "Wrap callback APIs with `withCheckedThrowingContinuation`: a double resume traps and a leaked continuation logs. Switch to the unsafe variant only if profiling proves the check matters, because then a double resume is undefined behavior."
     case .declarative:

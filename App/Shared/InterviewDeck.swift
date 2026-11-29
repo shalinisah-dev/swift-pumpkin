@@ -46,9 +46,7 @@ extension PatternID {
     let summary = InterviewCard(
       kind: .answer, round: nil,
       question: "Explain \(info.title) in 30 seconds.",
-      answer:
-        "\(info.interviewLine)\n\nWhat: \(info.whatItIs)\nWhen: \(info.whenToUse)\nTrade-off: \(info.tradeoff)"
-    )
+      answer: info.interviewLine)
     let deeper = InterviewCard(
       kind: .deeper, round: nil,
       question: "\"Okay, and what bites you in practice?\"",
@@ -68,6 +66,8 @@ struct InterviewDeck: View {
   @State private var revealed: Set<Int> = []
   @State private var isPlaying = true
   @State private var phaseProgress = 0.0
+  /// Seconds a question shows before it flips. A per-viewer preference.
+  @AppStorage("deckThinkTime") private var thinkTime = 30.0
 
   var body: some View {
     VStack(spacing: 8) {
@@ -93,12 +93,16 @@ struct InterviewDeck: View {
       .accessibilityIdentifier("interviewDeck")
 
       DeckControls(
-        isPlaying: $isPlaying, progress: phaseProgress,
-        onPrevious: { step(by: -1) }, onNext: { step(by: 1) })
+        isPlaying: $isPlaying, thinkTime: $thinkTime, progress: phaseProgress,
+        isRevealed: revealed.contains(current),
+        onPrevious: { step(by: -1) }, onReveal: { toggleByUser(current) },
+        onNext: { step(by: 1) })
     }
     .onAppear { if voiceOverEnabled { isPlaying = false } }
     .task(
-      id: AutoplayStep(index: current, isRevealed: revealed.contains(current), isPlaying: isPlaying)
+      id: AutoplayStep(
+        index: current, isRevealed: revealed.contains(current), isPlaying: isPlaying,
+        thinkTime: thinkTime)
     ) {
       await runAutoplayStep()
     }
@@ -111,7 +115,7 @@ struct InterviewDeck: View {
     guard isPlaying, cards.indices.contains(current) else { return }
     let card = cards[current]
     let isRevealed = revealed.contains(current)
-    let duration = isRevealed ? Self.readingTime(for: card.answer) : Self.thinkTime
+    let duration = isRevealed ? Self.readingTime(for: card.answer) : thinkTime
     // Let the reset to 0 render first; otherwise SwiftUI coalesces 0 → 1 and the
     // bar jumps to full instead of filling over `duration`.
     try? await Task.sleep(for: .milliseconds(50))
@@ -145,9 +149,6 @@ struct InterviewDeck: View {
     }
   }
 
-  /// How long the question shows before the card flips to the answer.
-  static let thinkTime: Double = 30
-
   /// About 200 words per minute, never less than 8 seconds.
   static func readingTime(for text: String) -> Double {
     max(8, Double(text.split(separator: " ").count) / 3.3)
@@ -159,29 +160,27 @@ private struct AutoplayStep: Equatable {
   let index: Int
   let isRevealed: Bool
   let isPlaying: Bool
+  let thinkTime: Double
 }
 
 private struct DeckControls: View {
   @Binding var isPlaying: Bool
+  @Binding var thinkTime: Double
   let progress: Double
+  let isRevealed: Bool
   let onPrevious: () -> Void
+  let onReveal: () -> Void
   let onNext: () -> Void
 
   var body: some View {
     HStack(spacing: 10) {
       Button("Previous card", systemImage: "chevron.backward.circle.fill", action: onPrevious)
         .labelStyle(.iconOnly)
-        .font(.title3)
-        .tint(.orange)
-      Button(
-        isPlaying ? "Pause cards" : "Play cards",
-        systemImage: isPlaying ? "pause.circle.fill" : "play.circle.fill",
-        action: togglePlaying
-      )
-      .labelStyle(.iconOnly)
-      .font(.title3)
-      .tint(.orange)
-      .accessibilityIdentifier("deckPlayPause")
+      Button(isRevealed ? "Hide" : "Reveal", action: onReveal)
+        .buttonStyle(.bordered)
+        .controlSize(.small)
+        .font(.subheadline.bold())
+        .accessibilityIdentifier("deckReveal")
       // A plain capsule animates `scaleEffect` smoothly; ProgressView jumps.
       Capsule()
         .fill(.orange.opacity(0.15))
@@ -191,15 +190,31 @@ private struct DeckControls: View {
             .scaleEffect(x: isPlaying ? progress : 0, anchor: .leading)
         }
         .frame(height: 4)
+        .clipShape(.capsule)  // never draw past the bar into the buttons
         .accessibilityElement()
         .accessibilityLabel("Time until the next step")
         .accessibilityValue(isPlaying ? "\(Int(progress * 100)) percent" : "Paused")
+      Menu("Think time", systemImage: "timer") {
+        Picker("Think time", selection: $thinkTime) {
+          Text("10 seconds").tag(10.0)
+          Text("30 seconds").tag(30.0)
+          Text("60 seconds").tag(60.0)
+        }
+      }
+      .labelStyle(.iconOnly)
+      Button(
+        isPlaying ? "Pause cards" : "Play cards",
+        systemImage: isPlaying ? "pause.circle.fill" : "play.circle.fill",
+        action: togglePlaying
+      )
+      .labelStyle(.iconOnly)
+      .accessibilityIdentifier("deckPlayPause")
       Button("Next card", systemImage: "chevron.forward.circle.fill", action: onNext)
         .labelStyle(.iconOnly)
-        .font(.title3)
-        .tint(.orange)
         .accessibilityIdentifier("deckNext")
     }
+    .font(.title3)
+    .tint(.orange)
   }
 
   private func togglePlaying() { isPlaying.toggle() }
@@ -221,8 +236,8 @@ private struct FlashCard: View {
   }
 
   var body: some View {
-    // Scrolls so a long answer never clips at large Dynamic Type sizes.
-    ScrollView {
+    // The whole card is one button: tap anywhere to flip.
+    Button(action: onToggle) {
       VStack(alignment: .leading, spacing: 10) {
         HStack(spacing: 6) {
           Chip(card.kindLabel, tint: card.kind == .indirect ? .purple : .orange)
@@ -231,28 +246,34 @@ private struct FlashCard: View {
           Spacer()
           Text(position).font(.caption2).foregroundStyle(.secondary)
         }
-        Button(action: onToggle) {
-          VStack(alignment: .leading, spacing: 8) {
-            Text(Self.markdown(card.question))
-              .font(.headline)
-              .fixedSize(horizontal: false, vertical: true)
-            if isRevealed {
-              Text(Self.markdown(card.answer))
-                .font(.callout)
-                .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
-            }
+        Text(Self.markdown(card.question))
+          .font(.headline)
+          .fixedSize(horizontal: false, vertical: true)
+        if isRevealed {
+          // Scrolls so a long answer never clips at large Dynamic Type sizes.
+          ScrollView {
+            Text(Self.markdown(card.answer))
+              .font(.callout)
+              .frame(maxWidth: .infinity, alignment: .leading)
           }
-          .frame(maxWidth: .infinity, alignment: .leading)
-          .contentShape(.rect)
+          .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+        } else {
+          Spacer(minLength: 0)
+          Text("Tap the card or Reveal to see the answer")
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity)
+          Spacer(minLength: 0)
         }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier("cardToggle")
-        .accessibilityValue(isRevealed ? "Answer shown" : "Answer hidden")
-        .accessibilityHint(isRevealed ? "Hides the answer" : "Reveals the answer")
       }
       .padding(14)
+      .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+      .contentShape(.rect)
     }
-    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    .buttonStyle(.plain)
+    .accessibilityIdentifier("cardToggle")
+    .accessibilityValue(isRevealed ? "Answer shown" : "Answer hidden")
+    .accessibilityHint(isRevealed ? "Hides the answer" : "Reveals the answer")
     .background(.background, in: .rect(cornerRadius: 12))
     .overlay {
       RoundedRectangle(cornerRadius: 12).stroke(.orange.opacity(isRevealed ? 0.8 : 0.4))

@@ -113,33 +113,61 @@ struct ScaleSectionView: View {
 struct ComparisonView: View {
   let comparison: PatternLesson.Comparison
 
+  /// Four or more columns don't fit a phone grid without hyphenating, so stack them.
+  private var stacks: Bool { comparison.columns.count >= 4 }
+
   var body: some View {
     VStack(alignment: .leading, spacing: 16) {
-      ForEach(comparison.columns.filter { !$0.note.isEmpty || !$0.flow.isEmpty }, id: \.name) {
-        column in
+      ForEach(comparison.columns.filter { !$0.flow.isEmpty }, id: \.name) { column in
         VStack(alignment: .leading, spacing: 6) {
           Text(column.name).font(.headline)
-          if !column.flow.isEmpty { FlowStrip(steps: column.flow) }
+          FlowStrip(steps: column.flow)
           Text(column.note).font(.caption).foregroundStyle(.secondary)
         }
       }
-      Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 8) {
-        GridRow {
-          Text("")
-          ForEach(comparison.columns, id: \.name) { Text($0.name).font(.caption.bold()) }
-        }
-        Divider()
+      if stacks {
         ForEach(comparison.rows, id: \.label) { row in
-          GridRow(alignment: .top) {
-            Text(row.label).font(.caption.bold()).foregroundStyle(.secondary)
-            ForEach(row.values.indices, id: \.self) { index in
-              Text(row.values[index]).font(.caption)
+          VStack(alignment: .leading, spacing: 4) {
+            Text(row.label).font(.subheadline.bold())
+            ForEach(comparison.columns.indices, id: \.self) { index in
+              HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(comparison.columns[index].name)
+                  .font(.caption.bold())
+                  .foregroundStyle(.orange)
+                  .frame(width: 92, alignment: .leading)
+                Text(row.values[index]).font(.callout)
+              }
+            }
+          }
+        }
+      } else {
+        Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 8) {
+          GridRow {
+            Text("")
+            ForEach(comparison.columns, id: \.name) { Text($0.name).font(.caption.bold()) }
+          }
+          Divider()
+          ForEach(comparison.rows, id: \.label) { row in
+            GridRow(alignment: .top) {
+              Text(row.label).font(.caption.bold()).foregroundStyle(.secondary)
+              ForEach(row.values.indices, id: \.self) { index in
+                Text(row.values[index]).font(.caption)
+              }
             }
           }
         }
       }
-      .accessibilityIdentifier("pattern.comparison")
+      // Notes for columns without a flow strip, as a compact legend.
+      let legend = comparison.columns.filter { $0.flow.isEmpty && !$0.note.isEmpty }
+      if !legend.isEmpty {
+        VStack(alignment: .leading, spacing: 2) {
+          ForEach(legend, id: \.name) { column in
+            Text("**\(column.name):** \(column.note)").font(.caption).foregroundStyle(.secondary)
+          }
+        }
+      }
     }
+    .accessibilityIdentifier("pattern.comparison")
   }
 }
 
@@ -197,14 +225,13 @@ struct CodeExampleView: View {
         VStack(alignment: .leading, spacing: 6) {
           Text(part.heading).font(.headline)
           Text(part.note).font(.callout).foregroundStyle(.secondary)
-          ScrollView(.horizontal) {
-            Text(part.code)
-              .font(.caption.monospaced())
-              .textSelection(.enabled)
-              .padding(10)
-          }
-          .scrollIndicators(.hidden)
-          .background(Color(.tertiarySystemFill), in: .rect(cornerRadius: 8))
+          // Wraps instead of scrolling sideways, so nothing hides past the edge on a phone.
+          Text(part.code)
+            .font(.caption2.monospaced())
+            .textSelection(.enabled)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(10)
+            .background(Color(.tertiarySystemFill), in: .rect(cornerRadius: 8))
         }
       }
       Text(example.footnote).font(.caption).foregroundStyle(.secondary)
