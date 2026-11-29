@@ -37,10 +37,12 @@ struct MiniPlayer: View {
             Text(speed.formatted(.number.precision(.fractionLength(0...2))) + "×").tag(speed)
           }
         }
-        Picker("Voice", selection: Bindable(player).voiceID) {
-          Text("Best available").tag(String?.none)
-          ForEach(VoiceStyle.installed.prefix(12), id: \.identifier) { voice in
-            Text(VoiceStyle.label(voice)).tag(Optional(voice.identifier))
+        Menu("Voice") {
+          Picker("Voice", selection: Bindable(player).voiceID) {
+            Text("Best available").tag(String?.none)
+            ForEach(VoiceStyle.installed.prefix(10), id: \.identifier) { voice in
+              Text(VoiceStyle.label(voice)).tag(Optional(voice.identifier))
+            }
           }
         }
         if VoiceStyle.onlyBasicVoices {
@@ -66,5 +68,6 @@ struct MiniPlayer: View {
     .overlay { Capsule().stroke(.orange.opacity(0.3)) }
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier("miniPlayer")
+    .sensoryFeedback(.start, trigger: player.queueTitle)
   }
 }

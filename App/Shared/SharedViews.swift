@@ -5,6 +5,8 @@ import UIKit
 /// The "Learn" tab: numbered info cards from definition to "when I'd use it".
 struct PatternLearnView: View {
   let pattern: PatternID
+  /// Moves to the next tab, so the path through a pattern is always obvious.
+  var onNext: () -> Void = {}
 
   /// Numbered sections in teaching order; optional ones appear only when a lesson has them.
   private var sections: [(title: String, content: AnyView)] {
@@ -51,6 +53,23 @@ struct PatternLearnView: View {
           InfoCard(number: index + 1, title: section.title) { section.content }
         }
         CompleteTopicCard(pattern: pattern)
+        VStack(spacing: 10) {
+          Button(action: onNext) {
+            Label("Next: In this app", systemImage: "arrow.right")
+              .frame(maxWidth: .infinity)
+          }
+          .buttonStyle(.bordered)
+          .controlSize(.large)
+          .accessibilityIdentifier("learn.next")
+          if pattern == .viper {
+            NavigationLink(value: ExtraScreen.mvvmVsViper) {
+              Label("Next: MVVM-R vs VIPER", systemImage: "arrow.left.arrow.right")
+                .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.large)
+          }
+        }
       }
       .padding()
     }

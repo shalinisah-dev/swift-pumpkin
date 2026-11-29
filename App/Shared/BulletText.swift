@@ -6,14 +6,16 @@ struct BulletList: View {
   let lines: [String]
   var font: Font = .callout
 
+  /// Authored points: each one stays a single bullet.
   init(_ lines: [String], font: Font = .callout) {
-    self.lines = lines.flatMap { Bulletize.split($0) }
+    self.lines = lines
     self.font = font
   }
 
-  /// Splits one paragraph into sentence bullets.
+  /// A long answer: split into sentence bullets so it scans.
   init(paragraph: String, font: Font = .callout) {
-    self.init([paragraph], font: font)
+    self.lines = Bulletize.split(paragraph)
+    self.font = font
   }
 
   var body: some View {

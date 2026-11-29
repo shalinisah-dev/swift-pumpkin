@@ -64,7 +64,7 @@ extension PrepQuestion {
       question: "Compare MVC, MVVM and VIPER. When would you choose each?",
       expected: "Responsibility boundaries, data flow, complexity",
       answer:
-        "In MVC the controller mediates between model and view and tends to own everything. In MVVM the view binds to state a ViewModel exposes, so presentation logic is testable without UIKit. VIPER adds explicit view contracts and splits business orchestration (Interactor) from presentation (Presenter), with a Router for navigation. I use MVC for trivial screens, MVVM with a router as the default, and VIPER for components with several independent reasons to change, such as a contact picker. The trade is boilerplate against isolation. Strong candidates frame the choice by team size and app shape before anyone asks, with the cost of each default. I ask about domain, lifespan and team before picking, and I don't put VIPER on a settings screen.",
+        "In MVC the controller mediates between model and view and tends to own everything. In MVVM the view binds to state a ViewModel exposes, so presentation logic is testable without UIKit. VIPER adds explicit view contracts and splits business orchestration (Interactor) from presentation (Presenter), with a Router for navigation. I use MVC for trivial screens, MVVM with a router as the default, and VIPER for components with several independent reasons to change, such as a contact picker. The trade is boilerplate against isolation. I ask about domain, lifespan and team before picking, and I don't put VIPER on a settings screen.",
       study: [.mvc, .mvvm, .viper]),
     .init(
       id: 3, priority: .p0,
@@ -218,7 +218,7 @@ extension PrepQuestion {
       question: "How would you add caching or logging without modifying existing implementations?",
       expected: "Networking middleware",
       answer:
-        "Wrap the implementation in another type that conforms to the same protocol: CachingClient(wrapping: client), LoggingClient, RetryingClient. Compose them at the composition root, for example Logging(Retrying(Caching(network))). Order matters: logging outermost, cache before retry. The original type and its consumers don't change, and each decorator is testable on its own.",
+        "Wrap the implementation in another type that conforms to the same protocol: CachingClient(wrapping: client), LoggingClient, RetryingClient. Compose them at the composition root, for example Logging(Caching(Retrying(network))). Order matters: logging outermost so it sees everything, and the cache outside the retry so a cache hit skips retries entirely. The original type and its consumers don't change, and each decorator is testable on its own.",
       study: [.protocolOriented, .dependencyInjection]),
     .init(
       id: 30, priority: .patterns, topic: "Singleton",
@@ -270,8 +270,8 @@ struct InterviewPrepScreen: View {
         }
       }
       Section("In every design answer, explain") {
-        ForEach(PrepQuestion.answerChecklist, id: \.self) { item in
-          Label(item, systemImage: "checkmark.circle")
+        ForEach(PrepQuestion.answerChecklist.indices, id: \.self) { index in
+          Label(PrepQuestion.answerChecklist[index], systemImage: "\(index + 1).circle")
             .font(.callout)
         }
       }

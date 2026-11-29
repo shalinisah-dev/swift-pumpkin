@@ -18,13 +18,24 @@ struct CodeBlock: View {
         .padding(.vertical, 8)
         .background(SwiftTheme.chrome)
       }
-      // Wraps rather than scrolling sideways, so nothing hides past the edge on a phone.
-      Text(SwiftHighlighter.highlight(code))
-        .font(.caption.monospaced())
-        .lineSpacing(3)
-        .textSelection(.enabled)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
+      // No soft wrap, so indentation holds. Scrolls sideways; the fade says there's more.
+      ScrollView(.horizontal) {
+        Text(SwiftHighlighter.highlight(code))
+          .font(.caption2.monospaced())
+          .lineSpacing(3)
+          .textSelection(.enabled)
+          .fixedSize(horizontal: true, vertical: false)
+          .padding(12)
+      }
+      .scrollIndicators(.visible)
+      .overlay(alignment: .trailing) {
+        LinearGradient(
+          colors: [SwiftTheme.background.opacity(0), SwiftTheme.background],
+          startPoint: .leading, endPoint: .trailing
+        )
+        .frame(width: 20)
+        .allowsHitTesting(false)
+      }
     }
     .background(SwiftTheme.background, in: .rect(cornerRadius: 10))
     .clipShape(.rect(cornerRadius: 10))

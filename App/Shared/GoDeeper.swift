@@ -44,7 +44,7 @@ extension PatternID {
     case .promisesAsync:
       "Wrap callback APIs with `withCheckedThrowingContinuation`: a double resume traps and a leaked continuation logs. Switch to the unsafe variant only if profiling proves the check matters, because then a double resume is undefined behavior."
     case .concurrency:
-      "Actor reentrancy: an actor runs one job at a time, but while a method awaits, other calls can run and change its state. Check invariants after every await, or keep the critical section synchronous. And a Task {} inherits the current actor, so heavy work started from the main actor still runs on it unless the callee is nonisolated or marked @concurrent."
+      "Actor reentrancy: an actor runs one job at a time, but while a method awaits, other calls can run and change its state. Check invariants after every await, or keep the critical section synchronous. And a Task {} inherits the current actor. Under Swift 6.2's default, a nonisolated async function also runs on the caller's actor; only @concurrent moves CPU work off. Awaiting never blocks the main thread, but synchronous work inside the task does."
     case .declarative:
       "`body` runs often, so keep it pure: no network calls, no sorting big arrays, no side effects. Put async work in `.task` (cancelled automatically when the view goes away) and reactions in `.onChange`."
     case .stateManagement:

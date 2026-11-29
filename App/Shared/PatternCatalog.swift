@@ -55,7 +55,7 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
         whenToUse:
           "Screens with real rules (validation, formatting, loading states) that you want to unit test.",
         tradeoff:
-          "In UIKit you hand-roll bindings (closures, Combine). Overkill for trivial screens.",
+          "In UIKit, bind with withObservationTracking (iOS 17+); on iOS 26 UIKit tracks @Observable automatically. Overkill for trivial screens.",
         interviewLine:
           "The test for MVVM: can I test canSave without a simulator? If yes, the arrow points the right way.",
         files: [
@@ -83,7 +83,7 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
         oneLiner:
           "Split one screen into View, Interactor, Presenter, Entity and Router, each talking through protocols.",
         whatItIs:
-          "View displays, Presenter formats, Interactor holds business rules, Entity is the model, Router navigates.",
+          "View renders. Presenter formats. Interactor runs business rules. Entity is data. Router navigates.",
         whenToUse:
           "Large teams on long-lived, complex screens where explicit boundaries prevent collisions.",
         tradeoff: "Many files and protocols per screen. Slow to change for small features.",
@@ -464,7 +464,7 @@ struct PatternScreen: View {
       Divider()
       switch tab {
       case .learn:
-        PatternLearnView(pattern: pattern)
+        PatternLearnView(pattern: pattern) { withAnimation(.snappy) { tab = .inThisApp } }
       case .inThisApp:
         InThisAppView(pattern: pattern, demo: pattern.demo(container: container))
       case .interview:
@@ -476,6 +476,7 @@ struct PatternScreen: View {
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
       ToolbarItemGroup(placement: .topBarTrailing) {
+        // Text plus icon: icons alone don't say what they do.
         Button("Listen", systemImage: "headphones", action: listen)
           .accessibilityIdentifier("listen.pattern")
         let isComplete = container.progress.isComplete(pattern)
@@ -487,6 +488,7 @@ struct PatternScreen: View {
         .accessibilityIdentifier("complete.toggle")
       }
     }
+    .labelStyle(.titleAndIcon)
     .sensoryFeedback(.success, trigger: container.progress.isComplete(pattern)) { _, new in new }
   }
 

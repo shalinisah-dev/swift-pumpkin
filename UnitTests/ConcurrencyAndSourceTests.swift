@@ -25,7 +25,8 @@ struct ConcurrencyDemoTests {
     try await Task.sleep(for: .milliseconds(1_400))
     #expect(model.resultsFor == "pumpkin")
     #expect(!model.isStale)
-    #expect(model.log.contains { $0.value.hasPrefix("cancelled") })
+    #expect(!model.cancelled.isEmpty)
+    #expect(model.arrivals.count == 1)
   }
 }
 

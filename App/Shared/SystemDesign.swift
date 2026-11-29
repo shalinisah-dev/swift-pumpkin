@@ -219,14 +219,7 @@ struct WalkthroughScreen: View {
           .padding(.horizontal, 4)
         ForEach(Array(walkthrough.sections.enumerated()), id: \.element.title) { index, section in
           InfoCard(number: index + 1, title: section.title) {
-            VStack(alignment: .leading, spacing: 8) {
-              ForEach(section.points, id: \.self) { point in
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                  Text("•")
-                  Text(point).font(.callout)
-                }
-              }
-            }
+            BulletList(section.points)
           }
         }
         HStack(spacing: 6) {

@@ -277,15 +277,8 @@ struct WhenToUseView: View {
   let lesson: PatternLesson
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 10) {
-      ForEach(lesson.whenBullets, id: \.situation) { bullet in
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-          Text("•")
-          Text("**\(bullet.situation):** \(bullet.choice)").font(.callout)
-        }
-      }
-      BulletList(lesson.closing)
-    }
+    BulletList(
+      lesson.whenBullets.map { "**\($0.situation):** \($0.choice)" } + lesson.closing)
   }
 }
 

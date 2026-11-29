@@ -96,8 +96,8 @@ extension PatternID {
     case .mvvm:
       [
         row(("MVVMNoteViewController", "View · binds and forwards")),
-        .arrow("↓ sets inputs    ↑ onChange()"),
-        row(("NoteViewModel", "ViewModel · no UIKit import")),
+        .arrow("↓ sets inputs    ↑ observed via withObservationTracking"),
+        row(("NoteViewModel", "@Observable ViewModel · no UIKit")),
         .arrow("↓ calls                ↓ showSaved(_:)"),
         row(("NoteStoring", "Model · store"), ("MVVMNoteRouter", "Router · presents")),
         .arrow("MVVMModule.build wires all three"),

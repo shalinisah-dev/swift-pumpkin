@@ -176,6 +176,8 @@ enum VoiceStyle {
   static var installed: [AVSpeechSynthesisVoice] {
     AVSpeechSynthesisVoice.speechVoices()
       .filter { $0.language.hasPrefix("en") }
+      // Only real speaking voices: skip novelty voices ("Bubbles", "Bad News") and Eloquence.
+      .filter { $0.identifier.hasPrefix("com.apple.voice.") }
       .sorted { rank($0) > rank($1) }
   }
 

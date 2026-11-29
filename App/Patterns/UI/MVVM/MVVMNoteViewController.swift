@@ -19,8 +19,7 @@ final class MVVMNoteViewController: UIViewController {
 
   override func viewDidLoad() {
     super.viewDidLoad()
-    // Bind: view model → view
-    viewModel.onChange = { [weak self] in self?.render() }
+    // Bind: view model → view. render() re-runs whenever a property it reads changes.
 
     // Bind: view → view model
     form.recipientField.addAction(
@@ -44,12 +43,18 @@ final class MVVMNoteViewController: UIViewController {
     render()
   }
 
+  /// Observation (iOS 17+): reads inside the closure are tracked, and onChange fires once
+  /// when any of them changes, so render() re-registers itself each time.
   private func render() {
-    form.saveButton.isEnabled = viewModel.canSave
-    form.statusLabel.text = viewModel.statusText
-    if form.recipientField.text != viewModel.recipient {
-      form.recipientField.text = viewModel.recipient
+    withObservationTracking {
+      form.saveButton.isEnabled = viewModel.canSave
+      form.statusLabel.text = viewModel.statusText
+      if form.recipientField.text != viewModel.recipient {
+        form.recipientField.text = viewModel.recipient
+      }
+      if form.messageField.text != viewModel.message { form.messageField.text = viewModel.message }
+    } onChange: { [weak self] in
+      Task { @MainActor in self?.render() }
     }
-    if form.messageField.text != viewModel.message { form.messageField.text = viewModel.message }
   }
 }

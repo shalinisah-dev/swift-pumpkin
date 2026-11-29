@@ -19,6 +19,8 @@ struct PumpkinPatchView: View {
         .buttonStyle(.plain)
         .accessibilityIdentifier("prep.open")
 
+        PatchLegend()
+
         ForEach(PatternSection.allCases) { section in
           VStack(spacing: 0) {
             SectionBanner(title: section.rawValue)
@@ -155,6 +157,37 @@ private struct TodayCard: View {
 }
 
 // MARK: - Path pieces
+
+/// What each pumpkin means, once, above the path.
+private struct PatchLegend: View {
+  private let stages: [(PumpkinStage, String)] = [
+    (.seed, "New"), (.sprout, "Started"), (.ripe, "Halfway"), (.carving, "Almost"),
+    (.lantern, "Mastered"),
+  ]
+
+  var body: some View {
+    VStack(spacing: 6) {
+      HStack(spacing: 10) {
+        ForEach(stages, id: \.1) { stage, label in
+          VStack(spacing: 2) {
+            PumpkinBadge(stage: stage, size: 28)
+            Text(label).font(.caption2).foregroundStyle(.secondary)
+          }
+          .frame(maxWidth: .infinity)
+        }
+      }
+      Label(
+        "Grows as you nail its cards. A green check means you marked it done.",
+        systemImage: "info.circle"
+      )
+      .font(.caption2)
+      .foregroundStyle(.secondary)
+    }
+    .accessibilityElement(children: .combine)
+    .accessibilityLabel(
+      "Legend: pumpkins grow from new to mastered as you nail cards. A green check means done.")
+  }
+}
 
 private struct SectionBanner: View {
   let title: String

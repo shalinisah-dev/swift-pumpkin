@@ -74,7 +74,11 @@ struct InterviewDeck: View {
   @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
   @State private var current = 0
   @State private var revealed: Set<Int> = []
-  @State private var isPlaying = true
+  /// Off until the reader presses play: no countdown before you've read the question.
+  @State private var isPlaying = false
+  @AppStorage("deckAutoplay") private var autoplay = false
+  /// The last verdict, shown briefly so a tap is never silent.
+  @State private var confirmation: String?
   @State private var phaseProgress = 0.0
   /// The top card's drag. Horizontal travel drives tilt, the stamp and the decision.
   @State private var drag = CGSize.zero
@@ -128,12 +132,23 @@ struct InterviewDeck: View {
       .accessibilityIdentifier("interviewDeck")
 
       DeckControls(
-        isPlaying: $isPlaying, thinkTime: $thinkTime, progress: phaseProgress,
+        isPlaying: $isPlaying, autoplay: $autoplay, thinkTime: $thinkTime, progress: phaseProgress,
         isRevealed: revealed.contains(current),
         onPrevious: { step(by: -1) }, onReveal: { toggleByUser(current) },
         onNext: { step(by: 1) })
     }
-    .onAppear { if voiceOverEnabled { isPlaying = false } }
+    .onAppear { isPlaying = autoplay && !voiceOverEnabled }
+    .overlay(alignment: .top) {
+      if let confirmation {
+        Text(confirmation)
+          .font(.subheadline.bold())
+          .padding(.horizontal, 14)
+          .padding(.vertical, 8)
+          .background(.regularMaterial, in: .capsule)
+          .transition(.opacity.combined(with: .move(edge: .top)))
+          .accessibilityAddTraits(.updatesFrequently)
+      }
+    }
     .task(
       id: AutoplayStep(
         index: current, isRevealed: revealed.contains(current), isPlaying: isPlaying,
@@ -191,6 +206,16 @@ struct InterviewDeck: View {
     isFlying = true
     let item = items[current]
     container.progress.rate(rating, pattern: item.pattern, question: item.card.question)
+    let message =
+      rating == .nailed
+      ? "Nailed it · \(item.pattern.info.title) pumpkin grows"
+      : "Shaky · it comes back first next time"
+    withAnimation(.snappy) { confirmation = message }
+    AccessibilityNotification.Announcement(message).post()
+    Task {
+      try? await Task.sleep(for: .milliseconds(1_400))
+      withAnimation(.snappy) { if confirmation == message { confirmation = nil } }
+    }
     let direction: Double = rating == .nailed ? 1 : -1
     withAnimation(reduceMotion ? .easeOut(duration: 0.2) : .easeIn(duration: 0.28)) {
       drag = CGSize(width: direction * 700, height: drag.height + 60)
@@ -304,6 +329,7 @@ private struct AutoplayStep: Equatable {
 
 private struct DeckControls: View {
   @Binding var isPlaying: Bool
+  @Binding var autoplay: Bool
   @Binding var thinkTime: Double
   let progress: Double
   let isRevealed: Bool
@@ -342,7 +368,7 @@ private struct DeckControls: View {
       }
       .labelStyle(.iconOnly)
       Button(
-        isPlaying ? "Pause cards" : "Play cards",
+        isPlaying ? "Stop auto-play" : "Auto-play cards",
         systemImage: isPlaying ? "pause.circle.fill" : "play.circle.fill",
         action: togglePlaying
       )
@@ -356,7 +382,11 @@ private struct DeckControls: View {
     .tint(.orange)
   }
 
-  private func togglePlaying() { isPlaying.toggle() }
+  /// An explicit choice, remembered for next time.
+  private func togglePlaying() {
+    isPlaying.toggle()
+    autoplay = isPlaying
+  }
 }
 
 private struct FlashCard: View {

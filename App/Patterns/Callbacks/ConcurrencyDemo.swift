@@ -17,7 +17,9 @@ final class PumpkinSearchModel {
   private(set) var query = ""
   private(set) var results: [String] = []
   private(set) var resultsFor = ""
-  private(set) var log: [LogLine] = []
+  /// Results in the order they ARRIVED. The last one is what's on screen.
+  private(set) var arrivals: [LogLine] = []
+  private(set) var cancelled: [String] = []
   private var searchTask: Task<Void, Never>?
 
   private let catalog =
@@ -36,6 +38,8 @@ final class PumpkinSearchModel {
   func typeQuickly(_ word: String = "pumpkin") async {
     results = []
     resultsFor = ""
+    arrivals = []
+    cancelled = []
     for end in word.indices.dropFirst() + [word.endIndex] {
       type(String(word[..<end]))
       try? await Task.sleep(for: .milliseconds(80))
@@ -47,14 +51,14 @@ final class PumpkinSearchModel {
     do {
       try await Task.sleep(for: .milliseconds(delay))
     } catch {
-      log.prepend("cancelled \"\(text)\"")
+      cancelled.append(text)
       return
     }
     // After any await, the world may have moved on. Check before publishing.
     guard !Task.isCancelled else { return }
     results = catalog.filter { text.isEmpty || $0.localizedStandardContains(text) }
     resultsFor = text
-    log.prepend("showed results for \"\(text)\" after \(delay) ms")
+    arrivals.appendNumbered("\"\(text)\" after \(delay) ms")
   }
 }
 
@@ -85,9 +89,23 @@ struct ConcurrencyDemo: View {
         ForEach(model.results, id: \.self) { Text($0) }
       }
 
-      Section("What happened") {
-        ForEach(model.log.prefix(10)) { line in
-          Text(line.value).font(.caption.monospaced())
+      Section("Results, in the order they arrived") {
+        ForEach(model.arrivals) { arrival in
+          HStack {
+            Text("\(arrival.id).").monospacedDigit().foregroundStyle(.secondary)
+            Text(arrival.value).font(.caption.monospaced())
+            Spacer()
+            if arrival.id == model.arrivals.last?.id {
+              Text("← on screen").font(.caption.bold())
+                .foregroundStyle(model.isStale ? .red : .green)
+            }
+          }
+          .accessibilityElement(children: .combine)
+        }
+        if !model.cancelled.isEmpty {
+          Text("Cancelled: " + model.cancelled.map { "\"\($0)\"" }.formatted())
+            .font(.caption)
+            .foregroundStyle(.secondary)
         }
       }
     }

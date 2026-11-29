@@ -70,7 +70,7 @@ extension PatternID {
               heading: "Contracts",
               note: "The ViewModel depends on these, never on concrete types.",
               code: #"""
-                protocol NoteStoring {
+                protocol NoteStoring: Sendable {  // crosses actors, so Sendable
                   func save(_ note: ThankYouNote) async throws
                 }
 
@@ -88,8 +88,11 @@ extension PatternID {
                   var recipient = ""
                   var message = ""
                   private(set) var error: String?
+                  private(set) var isSaving = false
 
-                  var canSave: Bool { NoteRules.canSave(recipient: recipient, message: message) }
+                  var canSave: Bool {
+                    !isSaving && NoteRules.canSave(recipient: recipient, message: message)
+                  }
 
                   private let notes: any NoteStoring
                   private let router: any NoteRouting
@@ -100,6 +103,9 @@ extension PatternID {
                   }
 
                   func save() async {
+                    guard !isSaving else { return }  // a double tap must not save twice
+                    isSaving = true
+                    defer { isSaving = false }
                     do {
                       try await notes.save(ThankYouNote(recipient: recipient, message: message))
                       router.showSaved()  // navigation is the router's job
@@ -221,7 +227,7 @@ extension PatternID {
     case .viper:
       PatternLesson(
         definition:
-          "VIPER (View–Interactor–Presenter–Entity–Router) is an architectural pattern inspired by Clean Architecture. It explicitly separates presentation, business logic, domain data and navigation into five components. Compared to MVVM with a Router, the most significant difference is the explicit separation of presentation logic from business logic through an Interactor.",
+          "VIPER splits a screen into View, Interactor, Presenter, Entity and Router, connected by protocols.",
         scaleTitle: "Why VIPER is valuable at scale",
         scaleBody: [
           "Just as MVC suffers from Massive View Controllers, poorly structured MVVM can suffer from Massive ViewModels.",
@@ -239,10 +245,8 @@ extension PatternID {
           ("Symptom", "The ViewModel is accumulating too many responsibilities."),
         ],
         closing: [
-          "Use MVVM + Router as the default and reach for VIPER when those hold. You can also introduce Interactors into MVVM without adopting VIPER wholesale; architectural patterns aren't mutually exclusive.",
-          "Decision framework: MVC for trivial UI with minimal state and behavior. MVVM + Router as the default for most production features. VIPER for complex features with substantial, independently evolving business and presentation logic.",
-          "The trigger for switching to VIPER shouldn't be class length. It should be multiple independent reasons for a ViewModel to change. A contact picker changes because of privacy policies, identity migrations, database schemas, search algorithms, UI redesigns and different entry points. Those are fundamentally different concerns, and that's where the extra boundaries earn their cost.",
-          "MVC → MVVM prevents Massive View Controllers. MVVM → VIPER prevents Massive ViewModels through more explicit responsibility separation. Each introduces boundaries where complexity would otherwise accumulate.",
+          "Default to MVVM with a router. Reach for VIPER when a component has several independent reasons to change, not when a class is long.",
+          "You can add interactors to MVVM without going full VIPER.",
         ],
         example: .init(
           title: "Swift example: contact picker",
@@ -265,11 +269,11 @@ extension PatternID {
               note:
                 "Owns business logic and accesses data through abstract dependencies. It decides which contacts are eligible; it doesn't know how they'll be displayed.",
               code: #"""
-                protocol ContactRepository {
+                protocol ContactRepository: Sendable {
                   func fetchContacts() async throws -> [Contact]
                 }
 
-                protocol ContactInteractorProtocol {
+                protocol ContactInteractorProtocol: Sendable {
                   func searchContacts(_ query: String) async throws -> [Contact]
                 }
 
@@ -529,7 +533,7 @@ extension PatternID {
         scaleTitle: "Costs at scale",
         scaleBody: [
           "Ceremony per event: every tap is an action case, every async result another. Large features need scoping (child stores over a slice of state) or the root reducer becomes a god function.",
-          "Performance: one big state value plus coarse observation re-renders too much. Scope each view to the smallest state it reads.",
+          "Performance: with observable state (TCA 1.7+), views already track reads per property. The real cost is every action passing through each parent reducer, so keep high-frequency actions (scroll position, timers) away from the root.",
           "The payoff is traceability: Equatable state and pure reducers make every change replayable, and exhaustive tests fail if you miss a state change.",
           "Adopting a framework like TCA is a team-wide bet: onboarding, debugging through macros, and keeping up with its releases.",
         ],
@@ -671,6 +675,7 @@ extension PatternID {
               code: #"""
                 import Dependencies
 
+                // NoteStoring is Sendable (see the Contracts above), as DependencyKey requires.
                 private enum NotesKey: DependencyKey {
                   static let liveValue: any NoteStoring = ThanksVault.onDisk()
                   static let testValue: any NoteStoring = ThanksVault.inMemory()
@@ -801,7 +806,7 @@ extension PatternID {
           "Source of truth. Offline-first: local is truth and the network is sync. Online-first: the server is truth and local is a cache. Mixing both without a stated policy produces conflicting writes.",
           "Staleness. Pick an invalidation policy: TTL, server ETags, or push invalidation.",
           "Conflicts. Two devices edit the same note. Last-write-wins is simple and loses data; per-field merges or server versioning cost more.",
-          "Concurrency. Make it an actor or serialize access: concurrent reads and writes against one cache are a data race.",
+          "Concurrency. An actor serializes access, but awaits interleave: two saves can reach disk in one order and the cache in another. Track in-flight writes per id, or version each record and keep the newest.",
           "Don't leak storage types (managed objects, DTOs) through it. Return domain structs.",
         ],
         comparison: .init(
@@ -995,7 +1000,7 @@ extension PatternID {
           "Threading: NotificationCenter delivers on the posting thread; Combine on the upstream's scheduler. UI subscribers must hop to the main actor.",
           "Lifetime: block-based observers return a token you must keep; Combine subscriptions die with their AnyCancellable. Forget either and you leak or silently stop receiving.",
           "Ordering: subscribers run in an unspecified order and can trigger further events. Never depend on that order.",
-          "Type safety: string names and userInfo dictionaries are untyped. Prefer typed subjects or AsyncStream.",
+          "Type safety: before iOS 26, notification names and userInfo dictionaries were untyped. iOS 26 adds typed messages (`NotificationCenter.MainActorMessage`, `AsyncMessage`); otherwise prefer typed subjects or AsyncStream.",
         ],
         comparison: .init(
           title: "NotificationCenter vs Combine vs AsyncStream",
@@ -1095,7 +1100,8 @@ extension PatternID {
           "Reentrancy. An actor runs one job at a time, but every await is a suspension point where other calls can run. Read state, await, then write it back, and you've built a race the compiler can't see. Re-check after each await or keep the critical section synchronous.",
           "Cancellation is cooperative. Cancelling a task only sets a flag; Task.sleep and many system APIs throw CancellationError, but your own loops and callback bridges must check Task.isCancelled or use withTaskCancellationHandler.",
           "Out-of-order results. Start one task per keystroke without cancelling the last, and a slow early response overwrites a fast later one. Hold the task handle, cancel it, and check for cancellation before publishing.",
-          "Accidental main-thread work. Task {} inherits the current actor, so work started from the main actor stays on it unless the callee is nonisolated or marked @concurrent.",
+          "Where work runs. `Task {}` inherits the current actor. In Swift 6.2 (approachable concurrency), a nonisolated async function also runs on the caller's actor, and only `@concurrent` moves CPU work off it. Before 6.2, nonisolated async functions hopped off automatically.",
+          "Not every lock needs an actor. For a small piece of synchronous state, `Mutex` (iOS 18) or `OSAllocatedUnfairLock` avoids forced async and reentrancy.",
           "Migration noise. Turn on strict checking module by module. Approachable concurrency settings (default main-actor isolation for app targets, nonisolated async functions running on the caller's actor) cut the noise a lot for UI code.",
           "Escape hatches. @unchecked Sendable, nonisolated(unsafe) and @preconcurrency each need a written invariant and a plan to remove them.",
         ],
@@ -1169,8 +1175,14 @@ extension PatternID {
                     if let existing = cache[url] { return try await existing.value }
                     let task = Task { try await download(url) }
                     cache[url] = task  // recorded BEFORE the await, so a reentrant call reuses it
-                    return try await task.value
+                    do {
+                      return try await task.value
+                    } catch {
+                      cache[url] = nil  // never cache a failure; the next call retries
+                      throw error
+                    }
                   }
+                  // In production, bound this (LRU or NSCache) so it can't grow forever.
                 }
                 """#),
           ],

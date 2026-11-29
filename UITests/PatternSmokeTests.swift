@@ -48,7 +48,8 @@ final class PatternSmokeTests: XCTestCase {
     XCTAssertTrue(
       app.descendants(matching: .any)["interviewDeck"].firstMatch.waitForExistence(timeout: 3))
 
-    // Autoplay: the first card flips to its answer on its own after the think time.
+    // Autoplay is opt-in: turn it on, then the first card flips on its own.
+    app.buttons["deckPlayPause"].tap()
     let toggles = app.buttons.matching(identifier: "cardToggle")
     let shown = toggles.matching(NSPredicate(format: "value == 'Answer shown'")).firstMatch
     XCTAssertTrue(shown.waitForExistence(timeout: 35), "Autoplay should reveal the answer")
@@ -56,7 +57,7 @@ final class PatternSmokeTests: XCTestCase {
     // Pause hands control back to the user.
     let playPause = app.buttons["deckPlayPause"]
     playPause.tap()
-    XCTAssertEqual(playPause.label, "Play cards")
+    XCTAssertEqual(playPause.label, "Auto-play cards")
 
     // Swipe to a real interview question and reveal it by hand.
     app.descendants(matching: .any)["interviewDeck"].firstMatch.swipeLeft()
