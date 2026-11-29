@@ -36,11 +36,15 @@ SIGNALS = {
     r"bites?|leaks?|race|races|breaks?|fails?|hurts?|slow|slower|expensive|noise|bugs?|crash(es)?|"
     r"traps?|stale|drifts?|duplicat\w*|twice|lose|loses|lost|harder|hard to|problem|pain|mistake|wrong|"
     r"coupling|invisible|god object|untestable|blocks?|retain cycle|never calls|out of sync|grows|"
-    r"box|boxes|boxing|overhead|indirection|allocat\w*|re-?renders?|explodes?|you pay|pay in)\b",
+    r"box|boxes|boxing|overhead|indirection|allocat\w*|re-?renders?|explodes?|you pay|pay in|"
+    r"piles? up|carry for years|lock-?in|red flag)\b",
     # A decision rule: when to use it, when not, or what to do instead.
     "decision": r"\b(when|unless|only|instead|default|prefer|skip|avoid|wouldn't|don't|never|until|if|"
     r"rather than|first question|start with|reach for|pull out|split|use it for)\b"
-    r"|\bi (use|keep|move|pull|put|start|prefer|reach|default|add|go|pick|choose|split|wrap|inject|bridge|enforce)\b",
+    r"|\bi(?:'d)? (use|keep|move|pull|put|start|prefer|reach|default|add|go|pick|choose|split|wrap|inject|bridge|enforce|skip)\b"
+    # Imperative advice ("Keep it to…", "Map them at the boundary") is a decision rule too.
+    r"|(?:^|[.!?:]\s+)(keep|move|use|map|mark|inject|split|scope|turn|define|give|expose|wrap|model|ask|"
+    r"compare|put|start|separate|default)\b",
     # A mechanism: why it works, not just that it does.
     "mechanism": r"\b(because|so|which|means|since|that's why|by|through|via|makes|lets|keeps|"
     r"turns|so that|that way|otherwise|becomes?|removes?|avoids?|ensures?|guarantees?)\b|→|:",

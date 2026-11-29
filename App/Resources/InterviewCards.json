@@ -42,7 +42,7 @@
    "kind": "indirect",
    "round": "systemDesign",
    "question": "Your team is debating MVC versus MVVM with coordinators for a new app. What questions should settle it?",
-   "answer": "Settle it with two questions instead of pattern names. How do the view and the model talk to each other? Where does non-model state live, like selection, scroll position or navigation? Every architecture has to answer both, and the same app can be built in any of five patterns. Pick the answers your team will apply consistently. Coordinators mostly answer the navigation part."
+   "answer": "Ask what the app needs and let the answers decide. How much presentation logic must be tested without UIKit? Do screens share state that has to stay in sync? How many flows and deep links will navigation have? Is the team moving to SwiftUI? Real logic, shared state or SwiftUI point to MVVM with injected dependencies, and real flows add coordinators. Mostly static screens and a short-lived app favour MVC. Name the cost either way: a ViewModel per screen, or logic piling into controllers."
   },
   {
    "kind": "indirect",
@@ -118,7 +118,7 @@
    "kind": "indirect",
    "round": "systemDesign",
    "question": "Beyond VIPER (RIBs-style): about 40 teams ship into one app, and one feature's failure must not block the core flow. How do you structure the modules?",
-   "answer": "Split core from optional. Keep a small core, like login, session and the main job flow, under strict review. Everything else is a plugin. Core exposes a plugin-point protocol and each feature implements it behind a feature flag. In an incident you switch off one feature, say the map, and the core flow still works. The cost is more boilerplate and slower core reviews."
+   "answer": "Split core from optional. Keep a small core, like login, session and the main job flow, under strict review. Everything else is a plugin. Core exposes a plugin-point protocol and each feature implements it behind a feature flag. In an incident you switch off one feature, say the map, and the core flow still works. The cost is more boilerplate and slower core reviews. It works because features reach the core only through the plugin protocol, so switching one off can't break core code."
   }
  ],
  "vip": [
@@ -166,7 +166,7 @@
    "kind": "direct",
    "round": "systemDesign",
    "question": "Explain TCA's State, Action, Reducer, Store and Effects. What do you gain, and what does it cost?",
-   "answer": "`State` is a value type, `Action` is an enum of everything that can happen, and the `Reducer` mutates state and returns `Effect`s, like network calls, that feed actions back in. The `Store` runs the loop. You get one consistent way to change state, exhaustive tests and features that compose. The cost is more setup than plain SwiftUI and a framework the whole team must learn."
+   "answer": "`State` is a value type, `Action` is an enum of everything that can happen, and the `Reducer` mutates state and returns `Effect`s, like network calls, that feed actions back in. The `Store` runs the loop. You get one consistent way to change state, exhaustive tests and features that compose. The cost is more setup than plain SwiftUI and a framework the whole team must learn. It works because state changes only inside the reducer, so every change is an action you can log, replay and test."
   },
   {
    "kind": "indirect",
@@ -212,7 +212,7 @@
    "kind": "direct",
    "round": "swift",
    "question": "some versus any: what's the real difference, and which should be your default?",
-   "answer": "Default to generics or `some P`, and use `any P` only when you need to mix concrete types at runtime. An `any P` is an existential box. It may heap-allocate, its calls can't be specialized, and protocols with associated types get awkward. The explicit `any` keyword exists to make that cost visible. Use `some` when one concrete type is fixed at compile time."
+   "answer": "Default to generics or `some P`, and use `any P` only when you need to mix concrete types at runtime. An `any P` is an existential box. It may heap-allocate, its calls can't be specialized, and protocols with associated types get awkward. The explicit `any` keyword exists to make that cost visible. Use `some` when one concrete type is fixed at compile time. `some` is fast because the compiler knows the concrete type, so it can specialize and inline calls."
   },
   {
    "kind": "indirect",
@@ -232,7 +232,7 @@
    "kind": "direct",
    "round": "systemDesign",
    "question": "Facade versus Gateway: what's the difference, and who writes each?",
-   "answer": "A Facade simplifies a complex API, and the provider usually writes it for every consumer. A Gateway is written by the client for its own needs. It wraps an external system behind an interface in your app's terms, like `protocol PaymentsGateway`, and translates calls both ways. Wrapping any foreign API this way pays off, because swapping vendors then touches one type."
+   "answer": "A Facade simplifies a complex API, and the provider usually writes it for every consumer. A Gateway is written by the client for its own needs. It wraps an external system behind an interface in your app's terms, like `protocol PaymentsGateway`, and translates calls both ways. Wrapping any foreign API this way pays off, because swapping vendors then touches one type. Use a gateway for any API you don't control; the cost is a translation layer you keep in sync with the vendor."
   },
   {
    "kind": "indirect",
@@ -252,7 +252,7 @@
    "kind": "direct",
    "round": "systemDesign",
    "question": "What is the Repository pattern, and what does it centralize?",
-   "answer": "A Repository sits between the domain and the data-mapping layer and makes stored objects look like an in-memory collection, like `repo.users(matching: criteria)`. Callers describe what they want declaratively, and the repository's mapping code does the real fetch. Query construction lives in one place, and dependencies point one way. It earns its keep with many entities or heavy querying."
+   "answer": "A Repository sits between the domain and the data-mapping layer and makes stored objects look like an in-memory collection, like `repo.users(matching: criteria)`. Callers describe what they want declaratively, and the repository's mapping code does the real fetch. Query construction lives in one place, and dependencies point one way. It earns its keep with many entities or heavy querying. Skip it for a single endpoint with no caching, since it's one more layer to maintain."
   },
   {
    "kind": "indirect",
@@ -328,7 +328,7 @@
    "kind": "indirect",
    "round": "systemDesign",
    "question": "Some resources should be shared, like an image cache. How do you share them without a singleton's downsides?",
-   "answer": "Inject a factory that owns the shared pieces, like the image cache and `URLSession`, and have it create fresh objects for per-consumer state. Every screen then shares the cache but gets its own request queue. You keep the benefit of sharing without global access. The cost is more types, and someone has to own each instance's lifetime."
+   "answer": "Inject a factory that owns the shared pieces, like the image cache and `URLSession`, and have it create fresh objects for per-consumer state. Every screen then shares the cache but gets its own request queue. You keep the benefit of sharing without global access. The cost is more types, and someone has to own each instance's lifetime. That works because the factory is injected, so each consumer's dependencies stay visible and replaceable in tests."
   },
   {
    "kind": "indirect",
@@ -340,7 +340,7 @@
    "kind": "indirect",
    "round": "systemDesign",
    "question": "Product now wants two accounts signed in at once, and SessionManager.shared is used everywhere. How do you plan the migration?",
-   "answer": "Scope it to the user. The real bug is giving session state app lifetime. Introduce a `UserSession` object that owns the session, caches and services, and inject it one flow at a time, starting where `SessionManager.shared` is read. When you're done, each signed-in account has its own object graph. Truly app-wide things, like a shared memory cache, can stay global."
+   "answer": "Scope it to the user. The real bug is giving session state app lifetime. Introduce a `UserSession` object that owns the session, caches and services, and inject it one flow at a time, starting where `SessionManager.shared` is read. When you're done, each signed-in account has its own object graph. Truly app-wide things, like a shared memory cache, can stay global. Because each account's services hang off its own session object, signing one out drops exactly its state."
   },
   {
    "kind": "direct",
@@ -510,7 +510,7 @@
    "kind": "direct",
    "round": "swift",
    "question": "Imperative UIKit vs declarative SwiftUI: what fundamentally changes in how you update the screen?",
-   "answer": "UIKit views are long-lived objects you mutate with commands, like `label.text = name`. SwiftUI views are cheap structs whose `body` describes the UI as a function of state. When state changes, `body` runs again and produces a new description, and SwiftUI diffs it against the screen, including list insertions and deletions. Your job shifts from sequencing updates to modeling state."
+   "answer": "UIKit views are long-lived objects you mutate with commands, like `label.text = name`. SwiftUI views are cheap structs whose `body` describes the UI as a function of state. When state changes, `body` runs again and produces a new description, and SwiftUI diffs it against the screen, including list insertions and deletions. Your job shifts from sequencing updates to modeling state. That's why the bugs move from forgotten updates to identity and state ownership."
   },
   {
    "kind": "indirect",

@@ -85,7 +85,7 @@ extension PrepQuestion {
       question: "How would you architect a large iOS application from scratch?",
       expected: "Feature modules, layering, dependency graph",
       answer:
-        "Separate the kinds of scale first: domain complexity, runtime scale, team structure and how the product will evolve. MVVM versus VIPER only answers how presentation is organized. Then size the structure to the team: one or two engineers can ship SwiftUI with @Observable models and little ceremony; a single team with many screens wants MVVM with injected dependencies and navigation outside the views; several teams need feature packages behind interfaces. At that scale, a domain layer holds models and ports (protocols). A data layer holds repositories, networking and persistence behind those ports. Feature modules each have an interface and an implementation, using MVVM with a router inside and VIPER where complexity warrants. One composition root builds the graph with scopes for app, user session and screen. Add a design-system module, and treat logging, metrics and crash reporting as first-class. Enforce the rules with the module graph, not wiki pages, and keep it as simple as current scale needs, with seams where change is likely. What I'd skip on day one: physical modules before there's ownership or build pain to justify them.",
+        "Separate the kinds of scale first: domain complexity, runtime scale, team structure and how the product will evolve. MVVM versus VIPER only answers how presentation is organized. Then size the structure to the team: one or two engineers can ship SwiftUI with @Observable models and little ceremony; a single team with many screens wants MVVM with injected dependencies and navigation outside the views; several teams need feature packages behind interfaces. At that scale, a domain layer holds models and ports (protocols). A data layer holds repositories, networking and persistence behind those ports. Feature modules each have an interface and an implementation, using MVVM with a router inside and VIPER where complexity warrants. One composition root builds the graph with scopes for app, user session and screen. Enforce the rules with the module graph, not wiki pages. What I'd skip on day one: physical modules before there's ownership or build pain to justify them.",
       study: [.featureModules, .decoupledLayers, .dependencyInjection]),
     .init(
       id: 15, priority: .p0,
@@ -113,7 +113,7 @@ extension PrepQuestion {
       question: "How do you decouple features from databases and networking?",
       expected: "Protocols, repositories, dependency inversion",
       answer:
-        "Features depend on domain protocols, not on Core Data or URLSession. Repositories in a data module implement those protocols and map DTOs and managed objects into plain domain structs at the boundary. The composition root injects the concrete implementations. The payoff: features test with in-memory fakes, and storage or identity migrations happen behind the repository without touching UI code.",
+        "Features depend on domain protocols, not on Core Data or URLSession. Repositories in a data module implement those protocols and map DTOs and managed objects into plain domain structs at the boundary. The composition root injects the concrete implementations. The payoff: features test with in-memory fakes, and storage or identity migrations happen behind the repository without touching UI code. I'd skip the protocol for a dependency that will never change, since the cost is mapping code at every boundary.",
       study: [.repository, .decoupledLayers, .protocolOriented]),
     .init(
       id: 9, priority: .p1,
@@ -127,7 +127,7 @@ extension PrepQuestion {
       question: "How do you structure SwiftUI versus UIKit applications?",
       expected: "State ownership, lifecycle, observation",
       answer:
-        "In SwiftUI, views are values and the question is state ownership: @State for local state, @Observable models owned once and passed down, @Environment for dependencies, and navigation as data in a path owned by a router. In UIKit, the view controller lifecycle is the center, so MVVM with a router and explicit bindings keeps it thin. Share the domain and data layers between both, and bridge with representables where needed. I don't force a ViewModel onto every SwiftUI view; small views with local @State stay simple.",
+        "In SwiftUI, views are values and the question is state ownership: @State for local state, @Observable models owned once and passed down, @Environment for dependencies, and navigation as data in a path owned by a router. In UIKit, the view controller lifecycle is the center, so MVVM with a router and explicit bindings keeps it thin. Share the domain and data layers between both, and bridge with representables where needed. I don't force a ViewModel onto every SwiftUI view; small views with local @State stay simple. The cost of mixing both is two ways to bind and navigate, so I keep the bridge thin and owned by one team.",
       study: [.declarative, .stateManagement]),
     .init(
       id: 11, priority: .p1,
@@ -148,7 +148,7 @@ extension PrepQuestion {
       question: "How would you test navigation and presentation logic independently?",
       expected: "Mocks, spies, injected routers",
       answer:
-        "Inject the router as a protocol. In ViewModel or Presenter tests, a spy router records the routes requested while you assert state, with no UIKit involved. Test coordinators by feeding them routes and asserting the resulting stack, using a fake navigation controller or a route array. Keep UI tests for a few smoke flows.",
+        "Inject the router as a protocol. In ViewModel or Presenter tests, a spy router records the routes requested while you assert state, with no UIKit involved. Test coordinators by feeding them routes and asserting the resulting stack, using a fake navigation controller or a route array. Keep UI tests for a few smoke flows. The cost is a protocol and a spy per router, worth it because navigation bugs are slow to find through UI tests alone.",
       study: [.coordinator, .mvvm]),
     .init(
       id: 14, priority: .p1,
@@ -162,7 +162,7 @@ extension PrepQuestion {
       question: "Delegates vs closures vs observers: when would you use each?",
       expected: "UIKit event handling",
       answer:
-        "A delegate for a component with several related callbacks and one owner, UIKit style. A closure for a single callback, such as a completion or a one-off action. An observer (NotificationCenter, Combine, @Observable) when many unrelated parts react and the sender shouldn't know them. The lifetime rules differ: delegates are weak, long-lived closures need [weak self], and observers need their token or cancellable kept alive.",
+        "A delegate for a component with several related callbacks and one owner, UIKit style. A closure for a single callback, such as a completion or a one-off action. An observer (NotificationCenter, Combine, @Observable) when many unrelated parts react and the sender shouldn't know them. The lifetime rules differ: delegates are weak, long-lived closures need [weak self], and observers need their token or cancellable kept alive. The classic bug is a retain cycle from a strong delegate or a stored closure capturing self.",
       study: [.delegate, .pubSub]),
     .init(
       id: 22, priority: .patterns, topic: "Observer",
@@ -183,28 +183,28 @@ extension PrepQuestion {
       question: "How would you replace a legacy dependency without changing its consumers?",
       expected: "Database and API migrations",
       answer:
-        "Keep, or extract, the interface consumers already use, then write an adapter that implements it on top of the new dependency. Swap at the composition root behind a flag, and for risky migrations run old and new side by side (dual-read or shadow compare) before cutting over. The adapter maps new schemas and DTOs onto the existing domain types, so consumers never change.",
+        "Keep, or extract, the interface consumers already use, then write an adapter that implements it on top of the new dependency. Swap at the composition root behind a flag, and for risky migrations run old and new side by side (dual-read or shadow compare) before cutting over. The adapter maps new schemas and DTOs onto the existing domain types, so consumers never change. The cost is running two implementations for a while, so set a date to delete the old one.",
       study: [.facadeModules, .decoupledLayers]),
     .init(
       id: 25, priority: .patterns, topic: "Strategy",
       question: "How would you support interchangeable algorithms without branching everywhere?",
       expected: "Search, sorting, retry policies",
       answer:
-        "Model the varying behavior as a protocol (SearchRanking, SortOrder, RetryPolicy) with concrete strategies, and inject the one to use. Branching moves to one place, where things are built, instead of every call site. In Swift a struct of closures or an enum with associated values is often lighter than a protocol: RetryPolicy.exponential(base:max:) versus .none, chosen per request type.",
+        "Model the varying behavior as a protocol (SearchRanking, SortOrder, RetryPolicy) with concrete strategies, and inject the one to use. Branching moves to one place, where things are built, instead of every call site. In Swift a struct of closures or an enum with associated values is often lighter than a protocol: RetryPolicy.exponential(base:max:) versus .none, chosen per request type. The cost is indirection, so I don't introduce it for a branch that appears once.",
       study: [.protocolOriented, .dependencyInjection]),
     .init(
       id: 26, priority: .patterns, topic: "Repository",
       question: "How would you abstract local and remote data sources?",
       expected: "Offline-first data access",
       answer:
-        "Expose a domain-level protocol (notes(), save(_:)) and implement it over a local store and a remote API. State the source-of-truth policy: offline-first writes locally and syncs through a queue, online-first fetches and caches. Map DTOs into domain types, serialize access with an actor, and define staleness and conflict rules explicitly. I'd skip a repository for a single endpoint with no caching; it earns its place with a second source of truth.",
+        "Expose a domain-level protocol (notes(), save(_:)) and implement it over a local store and a remote API. State the source-of-truth policy: offline-first writes locally and syncs through a queue, online-first fetches and caches. Map DTOs into domain types, serialize access with an actor, and define staleness and conflict rules explicitly. I'd skip a repository for a single endpoint with no caching; it earns its place with a second source of truth. The cost is owning conflict resolution, which is where sync gets hard.",
       study: [.repository]),
     .init(
       id: 27, priority: .patterns, topic: "Factory",
       question: "How would you construct feature modules with complex dependencies?",
       expected: "Screen construction, DI",
       answer:
-        "Give each feature a factory that takes its dependencies, as protocols, once and builds screens: makeContactPicker(entryPoint:). The composition root creates it with real services; tests create it with fakes. Callers never see the dependency list, a new dependency touches one place, and every call returns a fresh instance. With feature modules, the factory lives in the implementation and is exposed through the interface module.",
+        "Give each feature a factory that takes its dependencies, as protocols, once and builds screens: makeContactPicker(entryPoint:). The composition root creates it with real services; tests create it with fakes. Callers never see the dependency list, a new dependency touches one place, and every call returns a fresh instance. With feature modules, the factory lives in the implementation and is exposed through the interface module. The risk is a factory that grows into a service locator, so it builds screens and nothing else.",
       study: [.factoryBuilder, .featureModules]),
     .init(
       id: 28, priority: .patterns, topic: "Coordinator",
@@ -218,7 +218,7 @@ extension PrepQuestion {
       question: "How would you add caching or logging without modifying existing implementations?",
       expected: "Networking middleware",
       answer:
-        "Wrap the implementation in another type that conforms to the same protocol: CachingClient(wrapping: client), LoggingClient, RetryingClient. Compose them at the composition root, for example Logging(Caching(Retrying(network))). Order matters: logging outermost so it sees everything, and the cache outside the retry so a cache hit skips retries entirely. The original type and its consumers don't change, and each decorator is testable on its own.",
+        "Wrap the implementation in another type that conforms to the same protocol: CachingClient(wrapping: client), LoggingClient, RetryingClient. Compose them at the composition root, for example Logging(Caching(Retrying(network))). Order matters: logging outermost so it sees everything, and the cache outside the retry so a cache hit skips retries entirely. The original type and its consumers don't change, and each decorator is testable on its own. The cost is layers that are harder to debug, so I keep the chain short and log at the outer edge.",
       study: [.protocolOriented, .dependencyInjection]),
     .init(
       id: 30, priority: .patterns, topic: "Singleton",
@@ -232,7 +232,7 @@ extension PrepQuestion {
       question: "How would you represent a complex asynchronous workflow?",
       expected: "Message delivery, uploads, authentication",
       answer:
-        "An enum of states with associated data and one transition function: idle → uploading(progress) → retrying(attempt) → sent, or failed(error). Invalid transitions become impossible or explicit errors. The UI renders from the current state, and side effects fire on transitions. For delivery and uploads, persist the state so it survives termination, and make transitions idempotent so retries and duplicate events are safe. The cost is spelling out every state up front, which is exactly the point for delivery and auth flows.",
+        "An enum of states with associated data and one transition function: idle → uploading(progress) → retrying(attempt) → sent, or failed(error). Invalid transitions become impossible or explicit errors. The UI renders from the current state, and side effects fire on transitions. For delivery and uploads, persist the state so it survives termination, and make transitions idempotent so retries and duplicate events are safe. The cost is spelling out every state up front, which is exactly the point for delivery and auth flows. I reach for one when a flow has more than a few states or must survive relaunch; a simple loading flag doesn't need it.",
       study: [.unidirectional, .coordinator]),
     .init(
       id: 32, priority: .patterns, topic: "Command",
@@ -246,7 +246,7 @@ extension PrepQuestion {
       question: "How would you represent nested UI components or hierarchical data?",
       expected: "View trees, threads, folders",
       answer:
-        "Give leaves and containers one interface so code walks the tree uniformly. UIKit's view hierarchy and child view controllers are composites, and every SwiftUI view composes views. For hierarchical data (folders, threaded replies, settings sections) use a recursive struct or an indirect enum, rendered with recursive views or OutlineGroup. Mind stable identity and lazy loading for deep trees.",
+        "Give leaves and containers one interface so code walks the tree uniformly. UIKit's view hierarchy and child view controllers are composites, and every SwiftUI view composes views. For hierarchical data (folders, threaded replies, settings sections) use a recursive struct or an indirect enum, rendered with recursive views or OutlineGroup. Mind stable identity and lazy loading for deep trees. The risk is unstable identity: give every node a stable id, so expanding or editing one node doesn't reset state or animations elsewhere in the tree.",
       study: [.declarative]),
   ]
 }
