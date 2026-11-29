@@ -428,7 +428,10 @@ struct PatternCatalogView: View {
               ComparisonScreen(comparisons: [.mvvmRVsViper, .viperSplitsViewModel, .mvvmVsViper])
             case .interviewPrep: InterviewPrepScreen()
             case .uiComparison:
-              ComparisonScreen(comparisons: [.uiPatterns, .drivers, .byTeamShape, .progression])
+              ComparisonScreen(
+                comparisons: [
+                  .uiPatterns, .mvcVsMvvmQuestions, .drivers, .byTeamShape, .progression,
+                ])
             case .savedNotes: SavedNotesView()
             }
           }

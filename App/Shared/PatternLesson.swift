@@ -86,6 +86,37 @@ extension PatternLesson.Comparison {
         ]),
     ])
 
+  /// Five questions, in order, that settle MVC versus MVVM.
+  static let mvcVsMvvmQuestions = PatternLesson.Comparison(
+    title: "How to decide: MVC vs MVVM",
+    columns: [.init(name: "What settles it", flow: [], note: "")],
+    rows: [
+      .init(
+        label: "1. How complex are the screens' state transitions?",
+        values: ["Several async events and interdependent state on one screen favor MVVM."]),
+      .init(
+        label: "2. What must be unit-tested without UIKit?",
+        values: ["If real coverage means instantiating view controllers, favor MVVM."]),
+      .init(
+        label: "3. What's on the roadmap?",
+        values: ["If presentation complexity is coming, adopt MVVM before it accumulates."]),
+      .init(
+        label: "4. Who maintains it over its lifetime?",
+        values: [
+          "If ownership moves across teams or vendors, favor explicit, enforced separation; MVVM helps establish it."
+        ]),
+      .init(
+        label: "5. What does adoption cost?",
+        values: [
+          "A healthy MVC codebase with marginal gains stays MVC. For a new app, this objection weighs far less."
+        ]),
+      .init(
+        label: "Default",
+        values: [
+          "MVVM for a long-lived, feature-rich app, even with a small team. A ViewModel is cheap when dependencies are injected and business logic already lives in services."
+        ]),
+    ])
+
   /// What actually drives architecture. Team size is only one row.
   static let drivers = PatternLesson.Comparison(
     title: "What should drive the architecture",

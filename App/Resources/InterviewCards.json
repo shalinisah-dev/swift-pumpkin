@@ -41,8 +41,8 @@
   {
    "kind": "indirect",
    "round": "systemDesign",
-   "question": "Your team is debating MVC versus MVVM with coordinators for a new app. What questions should settle it?",
-   "answer": "Ask what the app needs and let the answers decide. How much presentation logic must be tested without UIKit? Do screens share state that has to stay in sync? How many flows and deep links will navigation have? Is the team moving to SwiftUI? Real logic, shared state or SwiftUI point to MVVM with injected dependencies, and real flows add coordinators. Mostly static screens and a short-lived app favour MVC. Name the cost either way: a ViewModel per screen, or logic piling into controllers."
+   "question": "Your team is debating MVC versus MVVM for a new app. What questions settle it?",
+   "answer": "Five questions, in order. How complex are the screens' state transitions? What must be unit-tested without UIKit? Will the roadmap add presentation complexity? Who maintains it over its lifetime: does ownership move across teams or vendors? What does adoption cost? I default to MVVM for a long-lived, feature-rich app, even with a small team. MVC needs a reason: genuinely simple screens, or a healthy MVC codebase where migrating adds more fragmentation than value. Team size is secondary to product complexity, testability and evolution."
   },
   {
    "kind": "indirect",
