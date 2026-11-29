@@ -110,8 +110,12 @@ extension PatternLesson.Comparison {
         label: "Does it show collections or complex, stateful elements?",
         values: ["MVVM: diffing, loading and empty states belong in a testable model"]),
       .init(
-        label: "Will AI agents edit this code too?",
-        values: ["MVVM: AI needs structure, and tests let you verify its changes"]),
+        label:
+          "Can an engineer or AI agent change one responsibility without understanding unrelated ones?",
+        values: ["MVVM, for localized changes"]),
+      .init(
+        label: "Can we verify that change automatically, without running the whole app?",
+        values: ["MVVM, for presentation logic testable without UIKit"]),
       .init(
         label: "Is it a simple static screen, like Settings, unlikely to evolve?",
         values: ["MVC is fine"]),
@@ -132,6 +136,52 @@ extension PatternLesson.Comparison {
       .init(
         label: "RIBs",
         values: ["When hierarchical business workflows and scoped lifecycles warrant it"]),
+    ])
+
+  /// Why AI-assisted development strengthens the case for structure and tests.
+  static let aiReadyArchitecture = PatternLesson.Comparison(
+    title: "Architecture when AI edits the code",
+    columns: [.init(name: "What it gives an AI agent", flow: [], note: "")],
+    rows: [
+      .init(label: "Single responsibility", values: ["Small, well-defined change targets"]),
+      .init(
+        label: "Explicit module boundaries", values: ["Less risk of unintended cross-feature edits"]
+      ),
+      .init(
+        label: "Protocol-based dependencies",
+        values: ["Clear contracts without reading every implementation"]),
+      .init(label: "Dependency injection", values: ["Easy mocks and test environments"]),
+      .init(
+        label: "Independent presentation logic",
+        values: ["Verify behavior without launching the app"]),
+      .init(
+        label: "Explicit state ownership", values: ["No ambiguity about where mutations happen"]),
+      .init(
+        label: "Consistent conventions", values: ["Predictable code generation across features"]),
+      .init(
+        label: "The limit",
+        values: ["Needless indirection confuses AI too. Meaningful boundaries, not more classes"]),
+    ])
+
+  /// Where one AI change ("change contact selection behavior") lands in each architecture.
+  static let aiChangeLanding = PatternLesson.Comparison(
+    title: "Where an AI change lands",
+    columns: [.init(name: "What the agent must touch", flow: [], note: "")],
+    rows: [
+      .init(
+        label: "Massive view controller",
+        values: [
+          "UIKit lifecycle, navigation, database callbacks, selection logic and rendering, all at once"
+        ]),
+      .init(
+        label: "MVVM + Router",
+        values: ["The ViewModel and its unit tests; navigation and rendering stay untouched"]),
+      .init(
+        label: "VIPER",
+        values: ["For an eligibility rule, only the Interactor or a domain service"]),
+      .init(
+        label: "Takeaway",
+        values: ["The more localized the change, the easier to review and verify"]),
     ])
 
   /// What actually drives architecture. Team size is only one row.

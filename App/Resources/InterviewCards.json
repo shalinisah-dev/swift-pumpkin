@@ -42,7 +42,7 @@
    "kind": "indirect",
    "round": "systemDesign",
    "question": "Your team is debating MVC versus MVVM for a new app. What questions settle it?",
-   "answer": "My default for a production app is MVVM with a Router; with @Observable it needs no binding framework, so it stays light. MVC is the exception, for simple static screens like Settings. What settles it: long-lived or a prototype? Collections or complex, stateful elements? Async updates from several sources? Other teams, or AI agents, editing it? AI needs structure too, and tests let me verify its changes. Complexity and expected evolution matter far more than team size. Optimize for how easy the code is to change correctly tomorrow, not to write today."
+   "answer": "My default for a production app is MVVM with a Router; with @Observable it needs no binding framework, so it stays light. MVC is the exception, for simple static screens like Settings. What settles it: long-lived or a prototype? Collections or complex, stateful elements? Async updates from several sources? Other teams or AI agents editing it? Complexity and expected evolution matter far more than team size. Optimize for how easy the code is to change correctly tomorrow, not to write today."
   },
   {
    "kind": "indirect",
@@ -55,6 +55,12 @@
    "round": "systemDesign",
    "question": "A year after moving to MVVM, view models are 800 lines. What went wrong?",
    "answer": "The view model became the new massive view controller: networking, persistence and business rules moved in. Keep it to presentation state and user intents on the main actor. Move resource access, business rules and state machines into domain services or interactors behind protocols, so each concern has one owner. In review, a view model that touches `URLSession` or the database directly is the red flag."
+  },
+  {
+   "kind": "indirect",
+   "round": "systemDesign",
+   "question": "Does AI-assisted development change how you'd architect an iOS app?",
+   "answer": "Yes, it strengthens the case for structure. I now also optimize for safe, localized changes by AI agents. Two questions: can an agent change one responsibility without understanding unrelated ones, and can we verify it without running the whole app? With MVVM + Router, a selection change lands in the ViewModel and its tests, not navigation or rendering. AI makes boilerplate cheaper, not coupling or regressions. The limit: needless indirection confuses AI too. So I favor MVVM + Router and unit tests even for small production apps."
   }
  ],
  "mvp": [

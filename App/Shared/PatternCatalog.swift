@@ -430,7 +430,8 @@ struct PatternCatalogView: View {
             case .uiComparison:
               ComparisonScreen(
                 comparisons: [
-                  .positions, .uiPatterns, .mvcVsMvvmQuestions, .drivers, .byTeamShape,
+                  .positions, .uiPatterns, .mvcVsMvvmQuestions, .aiReadyArchitecture,
+                  .aiChangeLanding, .drivers, .byTeamShape,
                   .progression,
                 ])
             case .savedNotes: SavedNotesView()
