@@ -126,7 +126,7 @@ extension PatternLesson.Comparison {
     title: "My position",
     columns: [.init(name: "When", flow: [], note: "")],
     rows: [
-      .init(label: "MVC", values: ["Exception, for simple static screens like Settings"]),
+      .init(label: "MVC", values: ["Allowed locally, for thin controllers; never the default"]),
       .init(
         label: "MVVM + Router",
         values: [
@@ -136,6 +136,23 @@ extension PatternLesson.Comparison {
       .init(
         label: "RIBs",
         values: ["When hierarchical business workflows and scoped lifecycles warrant it"]),
+    ])
+
+  /// Screens where a thin controller is enough and a ViewModel would be indirection.
+  static let mvcIsEnough = PatternLesson.Comparison(
+    title: "Where MVC is enough",
+    columns: [.init(name: "Why", flow: [], note: "")],
+    rows: [
+      .init(label: "Static About or legal screen", values: ["No meaningful presentation state"]),
+      .init(label: "Simple image preview", values: ["Mostly rendering and gestures"]),
+      .init(
+        label: "Debug or internal tool", values: ["Low complexity and maintenance expectations"]),
+      .init(
+        label: "Throwaway proof of concept", values: ["Optimizing for learning, not longevity"]),
+      .init(
+        label: "Wrapper around a system component", values: ["UIKit already does most of the work"]),
+      .init(
+        label: "Static informational sheet", values: ["Data is passed in and rendered directly"]),
     ])
 
   /// Why AI-assisted development strengthens the case for structure and tests.

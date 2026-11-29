@@ -23,22 +23,43 @@ extension PatternID {
           "Good dependency boundaries (protocol-oriented dependencies, facades, dependency injection, feature modularization) keep an MVC codebase healthier, but they don't stop responsibilities piling into the controller. That's what MVVM and routers are for.",
         ],
         comparison: .progression,
-        whenTitle: "When I would actually use MVC",
+        whenTitle: "My decision rule",
         whenBullets: [
-          ("Simple screen", "MVC with injected dependencies."),
-          ("Complex UI state and transformations", "MVVM."),
-          ("Complex business workflows", "MVVM with use cases or interactors."),
-          (
-            "Large independently owned features",
-            "Feature modules with explicit interfaces, dependency injection and appropriate internal architecture."
-          ),
+          ("No meaningful presentation logic", "MVC."),
+          ("Nontrivial presentation logic or evolving UI state", "MVVM."),
+          ("Substantial independent business orchestration", "MVVM + Interactor, or VIPER."),
+          ("Complex hierarchical business workflows", "Consider RIBs."),
         ],
         closing: [
           "UI architecture is not just about organizing UI code. It's about controlling state, responsibility, coupling and the cost of change.",
           "In UIKit this matters because UIViewController already owns lifecycle, view hierarchy, layout and interaction handling. Adding presentation logic, business orchestration and navigation makes it an architectural bottleneck.",
           "These techniques solve different dimensions of complexity. You can't compensate for poor UI architecture with protocols and dependency injection: a 3,000-line view controller with perfectly injected dependencies is still a poorly structured view controller.",
-          "A pragmatic strategy: MVVM by default, explicit routers, and VIPER selectively for complex components such as contact pickers. Choosing a pattern per feature is flexible; having a strong architectural pattern in the first place isn't optional.",
-        ]
+          "Not MVC, even solo: messaging and social, auth and onboarding, search, checkout, offline-capable apps, features with several async sources. Their state and evolution justify presentation boundaries from day one.",
+          "Allow MVC locally, inside an MVVM app, as long as dependency and navigation contracts stay consistent. Don't make it the default for a substantial production UIKit app.",
+          "AI lowers the cost of boilerplate, so the threshold for MVVM is lower still. Abstractions still need a job.",
+        ],
+        example: .init(
+          title: "A thin controller is fine",
+          intro: "Nothing to extract: data comes in and is rendered.",
+          parts: [
+            .init(
+              heading: "AboutViewController",
+              note: "An AboutViewModel, a protocol and mocks would add indirection, not value.",
+              code: #"""
+                final class AboutViewController: UIViewController {
+                  @IBOutlet private var versionLabel: UILabel!
+
+                  override func viewDidLoad() {
+                    super.viewDidLoad()
+                    title = "About"
+                    versionLabel.text =
+                      Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String
+                  }
+                }
+                """#)
+          ],
+          footnote: "MVC is reasonable when the controller is genuinely thin."),
+        moreComparisons: [.mvcIsEnough]
       )
     case .mvvm:
       PatternLesson(
