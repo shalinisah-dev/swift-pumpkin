@@ -412,22 +412,30 @@ struct PatternCatalogView: View {
     NavigationStack {
       PumpkinPatchView()
         .navigationTitle("SwiftPumpkin 🎃")
-        .navigationDestination(for: PatternID.self) { PatternScreen(pattern: $0) }
+        // Keep the title crisp while the path scrolls under it.
+        .legibleTitleBar()
+        .reservesMiniPlayerSpace()
+        .navigationDestination(for: PatternID.self) {
+          PatternScreen(pattern: $0).reservesMiniPlayerSpace()
+        }
         .navigationDestination(for: ExtraScreen.self) { screen in
-          switch screen {
-          case .walkthrough(let walkthrough): WalkthroughScreen(walkthrough: walkthrough)
-          case .dailyDrill: DailyDrillScreen()
-          case .mvvmVsViper:
-            ComparisonScreen(comparisons: [.mvvmRVsViper, .viperSplitsViewModel, .mvvmVsViper])
-          case .interviewPrep: InterviewPrepScreen()
-          case .uiComparison:
-            ComparisonScreen(comparisons: [.uiPatterns, .drivers, .byTeamShape, .progression])
-          case .savedNotes: SavedNotesView()
+          Group {
+            switch screen {
+            case .walkthrough(let walkthrough): WalkthroughScreen(walkthrough: walkthrough)
+            case .dailyDrill: DailyDrillScreen()
+            case .mvvmVsViper:
+              ComparisonScreen(comparisons: [.mvvmRVsViper, .viperSplitsViewModel, .mvvmVsViper])
+            case .interviewPrep: InterviewPrepScreen()
+            case .uiComparison:
+              ComparisonScreen(comparisons: [.uiPatterns, .drivers, .byTeamShape, .progression])
+            case .savedNotes: SavedNotesView()
+            }
           }
+          .reservesMiniPlayerSpace()
         }
     }
-    // The mini player follows you across every screen while something is playing.
-    .safeAreaInset(edge: .bottom) {
+    // The mini player floats above every screen while something is playing.
+    .overlay(alignment: .bottom) {
       if container.audio.isActive {
         MiniPlayer(player: container.audio)
           .padding(.horizontal)
@@ -438,6 +446,33 @@ struct PatternCatalogView: View {
     .animation(.snappy, value: container.audio.isActive)
     .tint(.orange)
   }
+}
+
+/// Reserves room at the bottom while the mini player is showing, so it never covers
+/// content: scroll views, forms and UIKit-hosted demos all respect the extra safe area.
+private struct MiniPlayerSpace: ViewModifier {
+  @Environment(AppContainer.self) private var container
+
+  func body(content: Content) -> some View {
+    content.safeAreaPadding(.bottom, container.audio.isActive ? 72 : 0)
+  }
+}
+
+/// iOS 26 replaces solid bars with a scroll-edge effect; a hard edge keeps the title
+/// legible over busy content. Earlier systems get a solid bar background.
+private struct LegibleTitleBar: ViewModifier {
+  func body(content: Content) -> some View {
+    if #available(iOS 26, *) {
+      content.scrollEdgeEffectStyle(.hard, for: .top)
+    } else {
+      content.toolbarBackground(.visible, for: .navigationBar)
+    }
+  }
+}
+
+extension View {
+  func reservesMiniPlayerSpace() -> some View { modifier(MiniPlayerSpace()) }
+  func legibleTitleBar() -> some View { modifier(LegibleTitleBar()) }
 }
 
 struct PatternScreen: View {
