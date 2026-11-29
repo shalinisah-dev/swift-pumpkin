@@ -57,7 +57,7 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
         tradeoff:
           "In UIKit, bind with withObservationTracking (iOS 17+); on iOS 26 UIKit tracks @Observable automatically. Overkill for trivial screens.",
         interviewLine:
-          "The test for MVVM: can I test canSave without a simulator? If yes, the arrow points the right way.",
+          "MVVM with a Router splits a screen three ways. The ViewModel holds presentation state and decisions and never imports UIKit. The Router owns navigation and building the next screen. The view controller only binds and forwards. That makes presentation logic unit-testable and lets flows change without touching screens. The cost is a ViewModel even on simple screens, and when one ViewModel gets a second reason to change, I pull out an interactor.",
         files: [
           "App/Patterns/UI/MVVM/NoteViewModel.swift",
           "App/Patterns/UI/MVVM/MVVMNoteViewController.swift",
@@ -75,7 +75,7 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
         tradeoff:
           "Chatty view protocols that grow with every label. MVVM binds state instead of pushing commands.",
         interviewLine:
-          "MVP pushes commands into a dumb view, and MVVM exposes state the view binds to. Both make logic testable without UIKit.",
+          "MVP makes the view passive: it forwards events and executes commands like setSaveEnabled, while a Presenter holds all presentation logic behind a view protocol. You test the presenter with a fake view, no UIKit. The difference from MVVM: MVP pushes commands, MVVM exposes state the view binds to. The cost is a view protocol that grows with every label, and commands that drift out of sync on rotation or cell reuse.",
         files: ["App/Patterns/UI/MVP/MVPNote.swift"])
     case .viper:
       PatternInfo(
@@ -88,7 +88,7 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
           "Large teams on long-lived, complex screens where explicit boundaries prevent collisions.",
         tradeoff: "Many files and protocols per screen. Slow to change for small features.",
         interviewLine:
-          "VIPER buys explicit boundaries with boilerplate. I usually get most of the value from MVVM plus a coordinator.",
+          "VIPER splits a screen into five roles behind protocols: View renders, Presenter formats, Interactor runs business rules, Entity is data, Router navigates. It formalizes what MVVM blurs: presentation versus business orchestration. That pays off on long-lived components with several independent reasons to change, like a contact picker. The cost is five types per screen, so I default to MVVM with a router and use VIPER selectively.",
         files: ["App/Patterns/UI/VIPER/NoteVIPER.swift"])
     case .vip:
       PatternInfo(
@@ -101,7 +101,7 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
           "Teams wanting VIPER-level boundaries with a one-way flow that's easy to test hop by hop.",
         tradeoff: "Three structs and three protocols per use case. Heavy for small screens.",
         interviewLine:
-          "VIPER's view and presenter talk both ways. VIP makes it a one-way cycle, so each hop is a pure input-output test.",
+          "Clean Swift's VIP runs one direction: the View sends a Request to the Interactor, which sends a Response to the Presenter, which displays a ViewModel back on the View. Each hop is a plain struct, so every stage is a pure input-to-output test, and the flow is easier to trace than VIPER's two-way view and presenter. The cost is three structs per use case, which adds up fast.",
         files: ["App/Patterns/UI/VIP/NoteVIP.swift"])
     case .coordinator:
       PatternInfo(
@@ -115,7 +115,7 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
         tradeoff:
           "More objects to keep alive. You must manage child coordinators and their lifetimes.",
         interviewLine:
-          "Screens shouldn't know what comes after them. The coordinator does, so I can reorder a flow without touching a screen.",
+          "A coordinator owns navigation for a flow. Screens report intent, like “user picked a pumpkin”, and the coordinator decides what's next, builds it and pushes it. Screens never know what comes after them, so one screen works in two flows and deep links become “build this stack”. The cost is lifetime management: parents retain child coordinators and must release them, including on back-swipe.",
         files: ["App/Patterns/UI/Coordinator/ThanksFlowCoordinator.swift"])
     case .unidirectional:
       PatternInfo(
@@ -129,7 +129,7 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
         tradeoff:
           "Ceremony for every event. Large app-wide stores need scoping, or every change re-renders too much.",
         interviewLine:
-          "If every change goes through one reducer, I can replay a bug from its action log and test it without a UI.",
+          "Unidirectional flow keeps a screen's state in one value that only a reducer can change. The view sends actions, the reducer computes the next state, and side effects come back as new actions. Every change is traceable and replayable, and tests assert the exact state after each action. The cost is ceremony per event, so I use it for screens with many events and async flows, not simple forms.",
         files: ["App/Patterns/UI/Unidirectional/NoteFeature.swift"])
     case .dependencyInjection:
       PatternInfo(
@@ -141,7 +141,7 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
         tradeoff:
           "Long initializers and plumbing. Solve that with a composition root, not a global.",
         interviewLine:
-          "I inject through init at a single composition root. Tests pass a fake, and the app passes the real one.",
+          "Dependency injection means an object receives what it needs, usually through its initializer, instead of creating or looking it up. Concrete types are chosen in one composition root, so tests pass fakes and features swap implementations. I prefer static injection, where a missing dependency is a build error, over runtime containers that fail while the app runs. The real design work is scoping: app, user session and screen.",
         files: [
           "App/Patterns/System/DependencyInjectionDemo.swift", "App/Shared/AppContainer.swift",
         ])
@@ -157,7 +157,7 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
         tradeoff:
           "Protocols with associated types and existentials (any P) add complexity and some runtime cost.",
         interviewLine:
-          "Protocols flip the arrow. Both sides depend on the abstraction, and extensions give me defaults without a base class.",
+          "Protocol-oriented programming puts shared behavior in protocols with default implementations in extensions, so value types gain behavior without a base class. Both sides depend on the abstraction, which creates seams for testing and swapping. The nuances: some P is one concrete type and fast, any P boxes it and dispatches dynamically, and a method only in an extension dispatches statically. I add protocols only where something actually varies.",
         files: ["App/Patterns/System/ProtocolOrientedDemo.swift"])
     case .facadeModules:
       PatternInfo(
@@ -170,7 +170,7 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
           "Any subsystem with more than one moving part: networking, persistence, analytics, payments.",
         tradeoff: "A facade can become a god object. Keep it small and split it by capability.",
         interviewLine:
-          "I put subsystems in Swift packages with one public facade. Access control enforces the boundary, so it's more than a convention.",
+          "A facade is one small public API in front of a messy subsystem like networking or storage. Putting the subsystem in its own Swift package makes everything else internal, so the compiler enforces the boundary instead of code review. Callers stay stable while the internals change, say from JSON to protobuf. The risk is the facade growing into a god object, so I split facades by capability.",
         files: [
           "Packages/PumpkinKit/Sources/PumpkinStorage/ThanksVault.swift",
           "Packages/PumpkinKit/Sources/PumpkinRPC/PumpkinPatchClient.swift",
@@ -186,7 +186,7 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
         tradeoff:
           "Easy to grow into a god object. Cache invalidation and conflict rules still need explicit design.",
         interviewLine:
-          "The repository decides the source of truth. For offline-first, local is the truth and the network is just sync.",
+          "A repository gives features a collection-like API, such as notes() and save(_:), and hides whether data comes from memory, disk or network. Its real job is policy: which source is the truth, when caches go stale, and how conflicts resolve. For offline-first, local is the truth and the network is sync. I'd skip it for a single endpoint with no caching.",
         files: ["App/Patterns/System/RepositoryDemo.swift"])
     case .factoryBuilder:
       PatternInfo(
@@ -200,7 +200,7 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
         tradeoff:
           "In Swift, default arguments often replace a builder. A factory with a giant switch becomes a dumping ground.",
         interviewLine:
-          "A factory keeps construction and dependencies in one place, and returns a fresh instance so nothing is shared by accident.",
+          "A factory centralizes construction: callers ask for a kind of screen or object and never name the concrete type or its dependencies, so adding a dependency touches one place. Returning a fresh instance avoids state shared by accident. A builder assembles a value step by step and validates once at the end. In Swift, default arguments replace most builders, so I keep them for multi-step input.",
         files: ["App/Patterns/System/FactoryBuilderDemo.swift"])
     case .serviceVsSingleton:
       PatternInfo(
@@ -213,7 +213,7 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
           "Singletons are OK for system-owned services at the app's edges. Inject services everywhere logic lives.",
         tradeoff: "Hidden global state leaks between tests and makes order-dependent bugs.",
         interviewLine:
-          "One instance is fine. Reaching for .shared from deep inside logic is what makes code untestable.",
+          "A singleton is one instance reachable everywhere through .shared. A service is a capability behind a protocol that gets passed in. One instance is fine; global access is the problem: hidden dependencies, state leaking between tests, and a lifetime that never ends, so logout can leak one user's data to the next. I keep singletons at the edges and inject anything holding logic or user data.",
         files: ["App/Patterns/System/ServiceVsSingletonDemo.swift"])
     case .decoupledLayers:
       PatternInfo(
@@ -226,7 +226,7 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
           "Apps that will outlive their first backend, persistence choice or UI framework.",
         tradeoff: "More modules and protocols up front. Don't layer a weekend prototype.",
         interviewLine:
-          "My test: could I swap disk storage for CloudKit without touching a view? If yes, the layers are real.",
+          "Decoupled layers point every dependency inward: the UI and data layers depend on the domain, and the domain (models, rules and protocols) depends on nothing. Adapters convert DTOs and database objects into domain types at the boundary. My test: could I swap disk storage for CloudKit without touching a view? I enforce layers with modules, and I don't formalize them for a two-screen app.",
         files: [
           "Packages/PumpkinKit/Package.swift",
           "Packages/PumpkinKit/Sources/PumpkinDomain/Domain.swift",
@@ -243,7 +243,7 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
         tradeoff:
           "More Package.swift plumbing, and a cross-feature change touches several modules.",
         interviewLine:
-          "Features depend on each other's interfaces, never implementations. That's what keeps builds fast and ownership clear as the team grows.",
+          "Feature modules split an app into an interface module and an implementation module per feature. Features depend only on each other's interfaces, and implementations meet at one composition root. That buys faster incremental builds, preview apps per feature and clear team ownership. The costs are Package.swift plumbing and cross-module refactors, so I start with logical boundaries and split physically when build times or ownership demand it.",
         files: [
           "Packages/PumpkinKit/Sources/ThanksHistoryInterface/ThanksHistoryProviding.swift",
           "Packages/PumpkinKit/Sources/ThanksHistory/ThanksHistoryModule.swift",
@@ -259,7 +259,7 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
         whenToUse: "One listener with a few well-named events (UITableViewDelegate style).",
         tradeoff: "Boilerplate protocol. Only one listener. Forgetting weak causes a retain cycle.",
         interviewLine:
-          "Delegates are for conversations: one listener and a clear contract. I always mark them weak.",
+          "Delegation hands decisions or events from one object to exactly one owner through a protocol, like a table view asking its data source. The delegate is held weakly to avoid a retain cycle. It fits a component with several related callbacks and one listener. For a single callback I use a closure, for many listeners pub/sub, and if an answer is required I take it in init instead.",
         files: ["App/Patterns/Callbacks/DelegateDemo.swift"])
     case .pubSub:
       PatternInfo(
@@ -272,7 +272,8 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
           "Broadcasts: many listeners, loose coupling (sign-out, settings changed, note saved).",
         tradeoff:
           "You can't tell who's listening by reading code. Debugging and ordering get harder.",
-        interviewLine: "Pub/sub for broadcasts, delegates for conversations.",
+        interviewLine:
+          "Pub/sub lets a publisher emit events that any number of subscribers receive without knowing who they are: NotificationCenter, Combine subjects or AsyncStream. It's right for broadcasts like sign-out or a settings change. The cost is invisible coupling, since you can't see listeners in the code, plus threading and subscription lifetimes to manage. For one-to-one conversations I use a delegate or a closure.",
         files: ["App/Patterns/Callbacks/PubSubDemo.swift"])
     case .completionHandler:
       PatternInfo(
@@ -284,7 +285,7 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
         tradeoff:
           "Easy to call twice (duplicate work) or never (stuck spinner). Nesting becomes a pyramid.",
         interviewLine:
-          "A completion handler is a promise with no enforcement. Forget a return and it fires twice.",
+          "A completion handler is an escaping closure an async API calls when it finishes, usually with a Result. The contract is exactly once on every path, and nothing enforces it: a missing return fires it twice, an early return never calls it. The callback thread must be documented, and self is captured strongly by default. In new code I use async/await, where exactly-once is a language guarantee.",
         files: ["App/Patterns/Callbacks/CompletionHandlerDemo.swift"])
     case .promisesAsync:
       PatternInfo(
@@ -298,7 +299,7 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
         tradeoff:
           "Continuations must resume exactly once. Checked ones trap on a double resume, and Unsafe ones are undefined behavior.",
         interviewLine:
-          "I wrap legacy callbacks in withCheckedThrowingContinuation, so a double resume crashes in development instead of silently duplicating.",
+          "Futures turned a callback into a value, and async/await made it part of the language: an async function suspends, then returns or throws exactly once. I bridge legacy callback APIs once with withCheckedThrowingContinuation, so a double resume traps in development instead of silently duplicating work. The things to watch are cooperative cancellation and unstructured Task {} work that outlives its screen.",
         files: ["App/Patterns/Callbacks/PromisesAsyncDemo.swift"])
     case .concurrency:
       PatternInfo(
@@ -325,7 +326,7 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
         tradeoff:
           "Less control over exact update timing. Identity and state ownership mistakes cause subtle bugs.",
         interviewLine:
-          "In SwiftUI I don't update views, I update state. The framework replaces the bindings I'd hand-write in UIKit.",
+          "Declarative UI describes what the screen looks like for a given state, and the framework works out the updates. In SwiftUI a view is a cheap value whose body is a function of state, so I update state, never views. The nuances are identity, which decides whether state survives, and dependencies: a view re-renders when anything it reads changes, so body must stay pure and cheap.",
         files: ["App/Patterns/SwiftUI/DeclarativeDemo.swift"])
     case .stateManagement:
       PatternInfo(
@@ -338,7 +339,7 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
         tradeoff:
           "Duplicated sources of truth drift. Big global stores re-render too much without fine-grained observation.",
         interviewLine:
-          "My first question is who owns this state. One source of truth, and everyone else borrows it.",
+          "SwiftUI state is about ownership. @State is owned by the view, @Binding borrows a parent's value, @Environment hands dependencies down the tree, and @Observable models hold shared data with per-property tracking. My first question is who owns this state: one source of truth, everyone else borrows it. The common bugs are duplicated state that drifts and initializing @State from a parameter.",
         files: ["App/Patterns/SwiftUI/StateManagementDemo.swift"])
     }
   }
