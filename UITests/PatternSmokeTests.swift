@@ -141,6 +141,19 @@ final class PatternSmokeTests: XCTestCase {
   }
 
   @MainActor
+  func testTappingATypeShowsItsOutline() {
+    let app = XCUIApplication()
+    app.launch()
+    app.buttons["pattern.mvvm"].tap()
+    app.buttons["In this app"].tap()
+    app.buttons["node.NoteViewModel"].tap()
+    XCTAssertTrue(app.descendants(matching: .any)["snippetSheet"].waitForExistence(timeout: 3))
+    XCTAssertTrue(
+      app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'func save() async { … }'"))
+        .firstMatch.waitForExistence(timeout: 3), "Bodies should collapse to { … }")
+  }
+
+  @MainActor
   func testMVVMSavesANote() {
     let app = XCUIApplication()
     app.launch()

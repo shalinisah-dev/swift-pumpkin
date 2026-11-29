@@ -51,7 +51,7 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
         oneLiner:
           "Move logic into a view model that never imports UIKit, then bind the view to it.",
         whatItIs:
-          "View → ViewModel → Model. The view model exposes display-ready state and actions. The view observes and renders.",
+          "ViewModel: state and decisions. Router: navigation. View controller: binding only.",
         whenToUse:
           "Screens with real rules (validation, formatting, loading states) that you want to unit test.",
         tradeoff:
@@ -61,6 +61,7 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
         files: [
           "App/Patterns/UI/MVVM/NoteViewModel.swift",
           "App/Patterns/UI/MVVM/MVVMNoteViewController.swift",
+          "App/Patterns/UI/MVVM/MVVMNoteRouter.swift",
         ])
     case .mvp:
       PatternInfo(
@@ -348,10 +349,7 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
     case .mvc:
       UIKitScreen { MVCNoteViewController(notes: container.notes, onSaved: container.didSave) }
     case .mvvm:
-      UIKitScreen {
-        MVVMNoteViewController(
-          viewModel: NoteViewModel(notes: container.notes, onSaved: container.didSave))
-      }
+      UIKitScreen { MVVMModule.build(notes: container.notes, onSaved: container.didSave) }
     case .mvp:
       UIKitScreen {
         MVPNoteViewController(
@@ -397,6 +395,7 @@ struct PatternInfo {
 
 /// Screens reachable from the home list that aren't a single pattern.
 enum ExtraScreen: Hashable {
+  case mvvmVsViper
   case walkthrough(DesignWalkthrough)
   case dailyDrill
   case interviewPrep
@@ -418,6 +417,8 @@ struct PatternCatalogView: View {
           switch screen {
           case .walkthrough(let walkthrough): WalkthroughScreen(walkthrough: walkthrough)
           case .dailyDrill: DailyDrillScreen()
+          case .mvvmVsViper:
+            ComparisonScreen(comparisons: [.mvvmRVsViper, .viperSplitsViewModel, .mvvmVsViper])
           case .interviewPrep: InterviewPrepScreen()
           case .uiComparison:
             ComparisonScreen(comparisons: [.uiPatterns, .drivers, .byTeamShape, .progression])

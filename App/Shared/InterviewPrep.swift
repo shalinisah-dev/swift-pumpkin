@@ -306,7 +306,7 @@ private struct PrepQuestionRow: View {
   var body: some View {
     DisclosureGroup(isExpanded: $isExpanded) {
       VStack(alignment: .leading, spacing: 10) {
-        Text(question.answer).font(.callout)
+        BulletList(paragraph: question.answer)
         HStack(spacing: 6) {
           ForEach(question.study, id: \.self) { pattern in
             NavigationLink(value: pattern) {

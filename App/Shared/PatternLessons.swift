@@ -43,53 +43,136 @@ extension PatternID {
     case .mvvm:
       PatternLesson(
         definition:
-          "MVVM (Model–View–ViewModel) separates presentation logic from the view. The ViewModel exposes display-ready state and actions; the view binds to that state and forwards user intent. In production UIKit apps it almost always comes with a Router (MVVM-R), so the view controller stays a thin lifecycle and binding layer rather than the center of the feature.",
-        scaleTitle: "Why MVVM-R matters at scale",
+          "MVVM with a Router: the ViewModel owns presentation state and logic, the Router owns navigation, and the view controller just binds and forwards.",
+        scaleTitle: "Trade-offs, and what experts watch for",
         scaleBody: [
-          "UIKit MVC naturally lets responsibilities pile into UIViewController. In a large, long-lived codebase that's a serious engineering problem, not a style issue. MVVM-R pulls out the two biggest ones: presentation logic goes to the ViewModel, navigation goes to the Router.",
-          "Presentation logic independent of UIKit: you test state transitions and transformations without instantiating a view controller.",
-          "Explicit UI state ownership: especially valuable when async updates arrive from the database, the network and user input at the same time.",
-          "Independent evolution: UI and business logic change without dragging each other along, and navigation evolves without touching individual screens.",
-          "Lifecycle separation: business and presentation logic aren't tied to viewDidLoad and viewWillAppear.",
-          "Where it goes wrong: a ViewModel that talks to databases, networking and singletons directly is just a Massive View Controller with a new name. Keep it on domain services behind protocols, @MainActor, exposing value types.",
+          "＋ Presentation logic is testable without UIKit.",
+          "＋ Navigation changes without touching screens.",
+          "－ Every screen gets a ViewModel, even trivial ones.",
+          "－ One more object per flow, and its lifetime to manage.",
+          "Massive ViewModel is the next failure mode. When a ViewModel has a second reason to change (business rules, data access, flow), pull an interactor out, or go to VIPER for that component.",
+          "Bindings: on iOS 17+, `withObservationTracking` replaces hand-rolled closures and Combine for `@Observable` ViewModels. On iOS 26, UIKit tracks `@Observable` reads automatically in `updateProperties()` and `layoutSubviews()`.",
+          "Keep ViewModels `@MainActor` and their outputs value types. Async work lives in services; the ViewModel awaits and updates state.",
         ],
-        comparison: .init(
-          title: "MVVM-R vs VIPER",
-          columns: [
-            Col(
-              name: "MVVM-R", flow: ["ViewController", "ViewModel", "Router"],
-              note: "Presentation and navigation pulled out of the view controller."),
-            Col(
-              name: "VIPER", flow: ["View", "Presenter", "Interactor", "Router"],
-              note: "Also separates business orchestration into the Interactor."),
-          ],
-          rows: [
-            Row(label: "View layer", values: ["View + ViewController", "View"]),
-            Row(label: "Presentation logic", values: ["ViewModel", "Presenter"]),
-            Row(label: "Business orchestration", values: ["Domain services", "Interactor"]),
-            Row(label: "Data", values: ["Entity / Model", "Entity"]),
-            Row(label: "Navigation", values: ["Router", "Router"]),
-          ]),
+        comparison: nil,
         whenTitle: "When I'd use it",
         whenBullets: [
-          (
-            "Most production UIKit features",
-            "MVVM-R: thin view controller, testable ViewModel, Router owns navigation."
-          ),
-          (
-            "Complex, long-lived core components",
-            "VIPER, when separating presentation from business orchestration earns its keep."
-          ),
-          (
-            "SwiftUI screens",
-            "An @Observable model owned with @State, plus a router that owns the navigation path."
-          ),
-          ("A static screen", "No ViewModel. A plain view is fine."),
+          ("Most production UIKit features", "MVVM with a Router."),
+          ("A component with several independent reasons to change", "VIPER for that component."),
+          ("A static screen", "No ViewModel."),
         ],
-        closing: [
-          "The mapping to VIPER is conceptual, not exact: ViewModels and Presenters have different contracts. The extra separation VIPER formalizes is presentation logic versus business orchestration, through the Interactor.",
-          "A sensible progression: MVC → MVVM-R → VIPER where complexity warrants it. Each step addresses a concrete problem with responsibility accumulation, testability or coupling, not architectural purity.",
-        ])
+        closing: ["MVC → MVVM-R → VIPER, each step only where complexity earns it."],
+        example: .init(
+          title: "MVVM-R in Swift",
+          intro: "One save-a-note screen. Read it top to bottom: the arrows point inward.",
+          parts: [
+            .init(
+              heading: "Contracts",
+              note: "The ViewModel depends on these, never on concrete types.",
+              code: #"""
+                protocol NoteStoring {
+                  func save(_ note: ThankYouNote) async throws
+                }
+
+                @MainActor
+                protocol NoteRouting {
+                  func showSaved()
+                }
+                """#),
+            .init(
+              heading: "ViewModel",
+              note: "State and decisions. No UIKit import.",
+              code: #"""
+                @MainActor @Observable
+                final class NoteViewModel {
+                  var recipient = ""
+                  var message = ""
+                  private(set) var error: String?
+
+                  var canSave: Bool { NoteRules.canSave(recipient: recipient, message: message) }
+
+                  private let notes: any NoteStoring
+                  private let router: any NoteRouting
+
+                  init(notes: any NoteStoring, router: any NoteRouting) {
+                    self.notes = notes
+                    self.router = router
+                  }
+
+                  func save() async {
+                    do {
+                      try await notes.save(ThankYouNote(recipient: recipient, message: message))
+                      router.showSaved()  // navigation is the router's job
+                    } catch {
+                      self.error = "Couldn't save. Try again."
+                    }
+                  }
+                }
+                """#),
+            .init(
+              heading: "Router",
+              note: "Owns navigation, so screens never push each other.",
+              code: #"""
+                @MainActor
+                final class NoteRouter: NoteRouting {
+                  weak var navigation: UINavigationController?
+
+                  func showSaved() {
+                    navigation?.popViewController(animated: true)
+                  }
+                }
+                """#),
+            .init(
+              heading: "View controller",
+              note: "Binds and forwards. Nothing to unit test here, by design.",
+              code: #"""
+                final class NoteViewController: UIViewController {
+                  private let viewModel: NoteViewModel
+
+                  override func viewDidLoad() {
+                    super.viewDidLoad()
+                    render()
+                  }
+
+                  // Re-runs when any property read inside changes (iOS 17+).
+                  private func render() {
+                    withObservationTracking {
+                      saveButton.isEnabled = viewModel.canSave
+                      errorLabel.text = viewModel.error
+                    } onChange: { [weak self] in
+                      Task { @MainActor in self?.render() }
+                    }
+                  }
+
+                  @objc private func saveTapped() {
+                    Task { await viewModel.save() }
+                  }
+                }
+                """#),
+            .init(
+              heading: "Assembly and test",
+              note: "One place wires concrete types; the test needs no UIKit.",
+              code: #"""
+                @MainActor
+                func makeNoteScreen(notes: any NoteStoring, nav: UINavigationController) -> UIViewController {
+                  let router = NoteRouter()
+                  router.navigation = nav
+                  return NoteViewController(viewModel: NoteViewModel(notes: notes, router: router))
+                }
+
+                @Test @MainActor
+                func savingRoutesBack() async {
+                  let router = RouterSpy()
+                  let viewModel = NoteViewModel(notes: InMemoryNotes(), router: router)
+                  viewModel.recipient = "Mom"
+                  viewModel.message = "Thanks for dinner"
+                  await viewModel.save()
+                  #expect(router.didShowSaved)
+                }
+                """#),
+          ],
+          footnote: "Initializers and outlets for the view controller are omitted."
+        ))
 
     case .mvp:
       PatternLesson(
@@ -146,29 +229,7 @@ extension PatternID {
           "VIPER provides explicit architectural homes for these responsibilities, though repositories and other domain services are still needed.",
           "It pays off when business rules and data implementations need to evolve independently of the UI. An identity or privacy migration, for example, should change behind the Interactor's dependencies without leaking into the presentation layer.",
         ],
-        comparison: .init(
-          title: "MVVM vs VIPER",
-          columns: [
-            Col(
-              name: "MVVM + Router", flow: ["View + VC", "ViewModel", "Router"],
-              note: "ViewModel holds presentation and, often, business orchestration."),
-            Col(
-              name: "VIPER", flow: ["View", "Presenter", "Interactor", "Router"],
-              note: "Formalizes a separate business layer; the Presenter drives routing."),
-          ],
-          rows: [
-            Row(label: "Presentation logic", values: ["ViewModel", "Presenter"]),
-            Row(
-              label: "Business orchestration", values: ["ViewModel or domain layer", "Interactor"]),
-            Row(
-              label: "UI updates",
-              values: ["Observable state / bindings", "Typically explicit view contracts"]),
-            Row(label: "Navigation", values: ["Optional Router", "Explicit Router"]),
-            Row(label: "Unit testability", values: ["High", "High, more granular"]),
-            Row(label: "Boilerplate", values: ["Moderate", "High"]),
-            Row(label: "Responsibility isolation", values: ["Flexible", "More prescriptive"]),
-            Row(label: "Initial development speed", values: ["Faster", "Slower"]),
-          ]),
+        comparison: nil,
         whenTitle: "When to choose VIPER",
         whenBullets: [
           ("Business logic", "Substantial and independently evolving."),
@@ -356,22 +417,6 @@ extension PatternID {
         ],
         moreComparisons: [
           .init(
-            title: "VIPER splits the ViewModel",
-            columns: [
-              Col(name: "MVVM", flow: [], note: "One ViewModel holds both concerns."),
-              Col(
-                name: "VIPER", flow: [],
-                note: "Interactor: what should happen. Presenter: how to show it."),
-            ],
-            rows: [
-              Row(label: "Fetch contacts", values: ["ViewModel / Service", "Interactor"]),
-              Row(label: "Determine eligibility", values: ["ViewModel / Service", "Interactor"]),
-              Row(label: "Apply privacy rules", values: ["ViewModel / Service", "Interactor"]),
-              Row(label: "Format display names", values: ["ViewModel", "Presenter"]),
-              Row(label: "Loading / error presentation", values: ["ViewModel", "Presenter"]),
-              Row(label: "Navigate to chat", values: ["Router", "Router"]),
-            ]),
-          .init(
             title: "A contact picker in VIPER",
             columns: [Col(name: "Responsibility", flow: [], note: "")],
             rows: [
@@ -392,7 +437,7 @@ extension PatternID {
               Row(
                 label: "Router",
                 values: ["Opening conversations, group creation flows, contact details"]),
-            ]),
+            ])
         ])
 
     case .vip:
@@ -1213,4 +1258,67 @@ extension PatternID {
         ])
     }
   }
+}
+
+/// MVVM versus VIPER, on its own checkpoint after the VIPER lesson.
+extension PatternLesson.Comparison {
+  static let mvvmRVsViper = PatternLesson.Comparison(
+    title: "MVVM-R vs VIPER",
+    columns: [
+      Col(
+        name: "MVVM-R", flow: ["ViewController", "ViewModel", "Router"],
+        note: "Presentation and navigation pulled out of the view controller."),
+      Col(
+        name: "VIPER", flow: ["View", "Presenter", "Interactor", "Router"],
+        note: "Also separates business orchestration into the Interactor."),
+    ],
+    rows: [
+      Row(label: "View layer", values: ["View + ViewController", "View"]),
+      Row(label: "Presentation logic", values: ["ViewModel", "Presenter"]),
+      Row(label: "Business orchestration", values: ["Domain services", "Interactor"]),
+      Row(label: "Data", values: ["Entity / Model", "Entity"]),
+      Row(label: "Navigation", values: ["Router", "Router"]),
+    ])
+
+  static let mvvmVsViper = PatternLesson.Comparison(
+    title: "MVVM vs VIPER",
+    columns: [
+      Col(
+        name: "MVVM + Router", flow: ["View + VC", "ViewModel", "Router"],
+        note: "ViewModel holds presentation and, often, business orchestration."),
+      Col(
+        name: "VIPER", flow: ["View", "Presenter", "Interactor", "Router"],
+        note: "Formalizes a separate business layer; the Presenter drives routing."),
+    ],
+    rows: [
+      Row(label: "Presentation logic", values: ["ViewModel", "Presenter"]),
+      Row(
+        label: "Business orchestration", values: ["ViewModel or domain layer", "Interactor"]),
+      Row(
+        label: "UI updates",
+        values: ["Observable state / bindings", "Typically explicit view contracts"]),
+      Row(label: "Navigation", values: ["Optional Router", "Explicit Router"]),
+      Row(label: "Unit testability", values: ["High", "High, more granular"]),
+      Row(label: "Boilerplate", values: ["Moderate", "High"]),
+      Row(label: "Responsibility isolation", values: ["Flexible", "More prescriptive"]),
+      Row(label: "Initial development speed", values: ["Faster", "Slower"]),
+    ])
+
+  static let viperSplitsViewModel = PatternLesson.Comparison(
+    title: "VIPER splits the ViewModel",
+    columns: [
+      Col(name: "MVVM", flow: [], note: "One ViewModel holds both concerns."),
+      Col(
+        name: "VIPER", flow: [],
+        note: "Interactor: what should happen. Presenter: how to show it."),
+    ],
+    rows: [
+      Row(label: "Fetch contacts", values: ["ViewModel / Service", "Interactor"]),
+      Row(label: "Determine eligibility", values: ["ViewModel / Service", "Interactor"]),
+      Row(label: "Apply privacy rules", values: ["ViewModel / Service", "Interactor"]),
+      Row(label: "Format display names", values: ["ViewModel", "Presenter"]),
+      Row(label: "Loading / error presentation", values: ["ViewModel", "Presenter"]),
+      Row(label: "Navigate to chat", values: ["Router", "Router"]),
+    ])
+
 }

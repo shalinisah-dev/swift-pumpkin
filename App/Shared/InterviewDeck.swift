@@ -399,8 +399,7 @@ private struct FlashCard: View {
             .fixedSize(horizontal: false, vertical: true)
           if isRevealed {
             ScrollView {
-              Text(Self.markdown(card.answer))
-                .font(.callout)
+              BulletList(paragraph: card.answer)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))

@@ -182,11 +182,7 @@ struct ScaleSectionView: View {
   let lesson: PatternLesson
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 8) {
-      ForEach(lesson.scaleBody, id: \.self) { paragraph in
-        Text(paragraph).font(.callout)
-      }
-    }
+    BulletList(lesson.scaleBody)
   }
 }
 
@@ -288,9 +284,7 @@ struct WhenToUseView: View {
           Text("**\(bullet.situation):** \(bullet.choice)").font(.callout)
         }
       }
-      ForEach(lesson.closing, id: \.self) { paragraph in
-        Text(paragraph).font(.callout)
-      }
+      BulletList(lesson.closing)
     }
   }
 }

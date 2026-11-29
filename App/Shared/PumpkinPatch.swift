@@ -38,6 +38,16 @@ struct PumpkinPatchView: View {
               .buttonStyle(.plain)
               .offset(x: PatchNode.offset(index))
               .accessibilityIdentifier("pattern.\(pattern.rawValue)")
+              if pattern == .viper {
+                NavigationLink(value: ExtraScreen.mvvmVsViper) {
+                  ShortcutCard(
+                    symbol: "arrow.left.arrow.right", title: "MVVM-R vs VIPER",
+                    subtitle: "When one ViewModel should become a presenter and an interactor")
+                }
+                .buttonStyle(.plain)
+                .padding(.vertical, 14)
+                .accessibilityIdentifier("compare.mvvmViper")
+              }
             }
             if section == .ui {
               NavigationLink(value: ExtraScreen.uiComparison) {

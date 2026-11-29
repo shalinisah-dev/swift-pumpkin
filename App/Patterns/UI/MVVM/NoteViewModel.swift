@@ -21,10 +21,15 @@ final class NoteViewModel {
   var onChange: (() -> Void)?
 
   private let notes: any NoteStoring
+  /// Navigation after a save belongs to the router, not the view controller (MVVM-R).
+  private let router: (any NoteRouting)?
   private let onSaved: () -> Void
 
-  init(notes: any NoteStoring, onSaved: @escaping () -> Void = {}) {
+  init(
+    notes: any NoteStoring, router: (any NoteRouting)? = nil, onSaved: @escaping () -> Void = {}
+  ) {
     self.notes = notes
+    self.router = router
     self.onSaved = onSaved
     statusText = pumpkinLine
   }
@@ -40,6 +45,7 @@ final class NoteViewModel {
       try await notes.save(note)
       onSaved()
       statusText = "Saved \(note.pumpkin.emoji) thanks to \(note.recipient)."
+      router?.showSaved(note)
       recipient = ""
       message = ""
     } catch {

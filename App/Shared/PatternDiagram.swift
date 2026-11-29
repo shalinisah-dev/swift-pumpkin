@@ -15,6 +15,7 @@ enum DiagramStep: Hashable {
 
 struct PatternDiagramView: View {
   let steps: [DiagramStep]
+  @State private var snippet: SnippetRequest?
 
   var body: some View {
     VStack(spacing: 4) {
@@ -23,7 +24,20 @@ struct PatternDiagramView: View {
         switch steps[index] {
         case .boxes(let nodes):
           HStack(spacing: 6) {
-            ForEach(nodes, id: \.self) { NodeBox(node: $0) }
+            ForEach(nodes, id: \.self) { node in
+              if let name = SourceIndex.typeName(from: node.type) {
+                Button {
+                  snippet = SnippetRequest(name: name)
+                } label: {
+                  NodeBox(node: node)
+                }
+                .buttonStyle(.plain)
+                .accessibilityHint("Shows how \(name) is structured")
+                .accessibilityIdentifier("node.\(name)")
+              } else {
+                NodeBox(node: node)
+              }
+            }
           }
         case .arrow(let label):
           Text(label)
@@ -34,8 +48,9 @@ struct PatternDiagramView: View {
       }
     }
     .frame(maxWidth: .infinity)
-    .accessibilityElement(children: .combine)
+    .accessibilityElement(children: .contain)
     .accessibilityIdentifier("pattern.diagram")
+    .sheet(item: $snippet) { SnippetSheet(request: $0) }
   }
 }
 
@@ -80,11 +95,12 @@ extension PatternID {
       ]
     case .mvvm:
       [
-        row(("MVVMNoteViewController", "View · the only UIKit code")),
+        row(("MVVMNoteViewController", "View · binds and forwards")),
         .arrow("↓ sets inputs    ↑ onChange()"),
         row(("NoteViewModel", "ViewModel · no UIKit import")),
-        .arrow("↓ calls"),
-        row(("NoteRules", "Model · rules"), ("NoteStoring", "Model · store")),
+        .arrow("↓ calls                ↓ showSaved(_:)"),
+        row(("NoteStoring", "Model · store"), ("MVVMNoteRouter", "Router · presents")),
+        .arrow("MVVMModule.build wires all three"),
       ]
     case .mvp:
       [
@@ -261,5 +277,59 @@ extension PatternID {
         row(("PumpkinChoice", "borrows, doesn't own")),
       ]
     }
+  }
+}
+
+struct SnippetRequest: Identifiable {
+  let name: String
+  var id: String { name }
+}
+
+/// A type's outline: declaration, properties and signatures, with bodies collapsed.
+struct SnippetSheet: View {
+  let request: SnippetRequest
+  @Environment(\.dismiss) private var dismiss
+  @State private var found: (path: String, outline: String)?
+  @State private var didSearch = false
+  @State private var showsFullFile = false
+
+  var body: some View {
+    NavigationStack {
+      ScrollView {
+        if let found {
+          VStack(alignment: .leading, spacing: 12) {
+            CodeBlock(code: found.outline, title: (found.path as NSString).lastPathComponent)
+            Label(
+              "Bodies are collapsed to { … } so the structure shows.", systemImage: "info.circle"
+            )
+            .font(.caption)
+            .foregroundStyle(.secondary)
+            Button("Open full file", systemImage: "doc.text") { showsFullFile = true }
+              .buttonStyle(.bordered)
+          }
+          .padding()
+        } else if didSearch {
+          ContentUnavailableView(
+            "Not in this app's code", systemImage: "magnifyingglass",
+            description: Text("\(request.name) is a system or library type."))
+        } else {
+          ProgressView().padding()
+        }
+      }
+      .navigationTitle(request.name)
+      .navigationBarTitleDisplayMode(.inline)
+      .toolbar {
+        ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+      }
+      .sheet(isPresented: $showsFullFile) {
+        if let found { SourceViewer(file: SourceFile(path: found.path)) }
+      }
+    }
+    .presentationDetents([.medium, .large])
+    .task {
+      found = SourceIndex.snippet(for: request.name)
+      didSearch = true
+    }
+    .accessibilityIdentifier("snippetSheet")
   }
 }

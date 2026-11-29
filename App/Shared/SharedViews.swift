@@ -15,7 +15,7 @@ struct PatternLearnView: View {
         AnyView(
           VStack(alignment: .leading, spacing: 8) {
             Text(lesson.definition).font(.body)
-            Text(pattern.info.whatItIs).font(.callout).foregroundStyle(.secondary)
+            BulletList(paragraph: pattern.info.whatItIs).foregroundStyle(.secondary)
           })
       )
     ]
