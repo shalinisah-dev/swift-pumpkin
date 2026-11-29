@@ -94,4 +94,5 @@ ThanksHistory (feature impl) ──▶ ThanksHistoryInterface (contract) ◀─�
 
 ## License
 
-MIT. Fork it, break it and pick your pumpkin.
+- **Code: MIT.** Fork it, break it and pick your pumpkin.
+- **Lessons and interview content: [CC BY-NC 4.0](CONTENT-LICENSE.md).** Free to study, share and adapt for non-commercial use, with credit. Want to use the content commercially? [Get in touch](https://github.com/shalinisah-dev/swift-pumpkin/issues).
