@@ -55,7 +55,7 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
         whenToUse:
           "Screens with real rules (validation, formatting, loading states) that you want to unit test.",
         tradeoff:
-          "In UIKit, bind with withObservationTracking (iOS 17+); on iOS 26 UIKit tracks @Observable automatically. Overkill for trivial screens.",
+          "In UIKit, bind with withObservationTracking (iOS 17+); on iOS 26 UIKit tracks @Observable automatically. Overkill for simple static screens like Settings.",
         interviewLine:
           "MVVM with a Router splits a screen three ways. The ViewModel holds presentation state and decisions and never imports UIKit. The Router owns navigation and building the next screen. The view controller only binds and forwards. That makes presentation logic unit-testable and lets flows change without touching screens. The cost is a ViewModel even on simple screens, and when one ViewModel gets a second reason to change, I pull out an interactor.",
         files: [
@@ -430,7 +430,8 @@ struct PatternCatalogView: View {
             case .uiComparison:
               ComparisonScreen(
                 comparisons: [
-                  .uiPatterns, .mvcVsMvvmQuestions, .drivers, .byTeamShape, .progression,
+                  .positions, .uiPatterns, .mvcVsMvvmQuestions, .drivers, .byTeamShape,
+                  .progression,
                 ])
             case .savedNotes: SavedNotesView()
             }

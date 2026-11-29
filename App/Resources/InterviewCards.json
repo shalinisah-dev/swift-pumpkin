@@ -42,7 +42,7 @@
    "kind": "indirect",
    "round": "systemDesign",
    "question": "Your team is debating MVC versus MVVM for a new app. What questions settle it?",
-   "answer": "Five questions, in order. How complex are the screens' state transitions? What must be unit-tested without UIKit? Will the roadmap add presentation complexity? Who maintains it over its lifetime: does ownership move across teams or vendors? What does adoption cost? I default to MVVM for a long-lived, feature-rich app, even with a small team. MVC needs a reason: genuinely simple screens, or a healthy MVC codebase where migrating adds more fragmentation than value. Team size is secondary to product complexity, testability and evolution."
+   "answer": "My default for a production app is MVVM with a Router; with @Observable it needs no binding framework, so it stays light. MVC is the exception, for simple static screens like Settings. What settles it: long-lived or a prototype? Collections or complex, stateful elements? Async updates from several sources? Other teams, or AI agents, editing it? AI needs structure too, and tests let me verify its changes. Complexity and expected evolution matter far more than team size. Optimize for how easy the code is to change correctly tomorrow, not to write today."
   },
   {
    "kind": "indirect",

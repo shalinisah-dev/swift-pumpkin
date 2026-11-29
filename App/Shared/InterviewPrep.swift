@@ -64,7 +64,7 @@ extension PrepQuestion {
       question: "Compare MVC, MVVM and VIPER. When would you choose each?",
       expected: "Responsibility boundaries, data flow, complexity",
       answer:
-        "In MVC the controller mediates between model and view and tends to own everything. In MVVM the view binds to state a ViewModel exposes, so presentation logic is testable without UIKit. VIPER adds explicit view contracts and splits business orchestration (Interactor) from presentation (Presenter), with a Router for navigation. I use MVC for trivial screens, MVVM with a router as the default, and VIPER for components with several independent reasons to change, such as a contact picker. The trade is boilerplate against isolation. I ask about domain, lifespan and team before picking, and I don't put VIPER on a settings screen.",
+        "In MVC the controller mediates between model and view and tends to own everything. In MVVM the view binds to state a ViewModel exposes, so presentation logic is testable without UIKit. VIPER adds explicit view contracts and splits business orchestration (Interactor) from presentation (Presenter), with a Router for navigation. MVVM with a router is my production default; MVC is the exception, for simple static screens like Settings; VIPER is for components with several independent reasons to change, such as a contact picker. The trade is boilerplate against isolation. I ask about domain, lifespan and team before picking, and I don't put VIPER on a settings screen.",
       study: [.mvc, .mvvm, .viper]),
     .init(
       id: 3, priority: .p0,

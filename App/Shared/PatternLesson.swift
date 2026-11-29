@@ -61,13 +61,13 @@ extension PatternLesson.Comparison {
     ],
     rows: [
       .init(
-        label: "Solo or pair, a handful of screens",
+        label: "Solo or pair, a short-lived app",
         values: [
           "SwiftUI views with @Observable models, few layers",
-          "Logic creeps into views as screens multiply",
+          "Fine until it has to live and change; then move to MVVM",
         ]),
       .init(
-        label: "One team, dozens of screens",
+        label: "One team, a long-lived app",
         values: [
           "MVVM with injected dependencies; a router owns navigation",
           "Ceremony on simple screens",
@@ -86,35 +86,52 @@ extension PatternLesson.Comparison {
         ]),
     ])
 
-  /// Five questions, in order, that settle MVC versus MVVM.
+  /// The questions that settle MVC versus MVVM. MVVM is the default; MVC is the exception.
   static let mvcVsMvvmQuestions = PatternLesson.Comparison(
-    title: "How to decide: MVC vs MVVM",
-    columns: [.init(name: "What settles it", flow: [], note: "")],
+    title: "Questions that settle MVC vs MVVM",
+    columns: [.init(name: "Architectural implication", flow: [], note: "")],
     rows: [
       .init(
-        label: "1. How complex are the screens' state transitions?",
-        values: ["Several async events and interdependent state on one screen favor MVVM."]),
+        label: "Long-lived production app, or a throwaway prototype?", values: ["Long-lived → MVVM"]
+      ),
       .init(
-        label: "2. What must be unit-tested without UIKit?",
-        values: ["If real coverage means instantiating view controllers, favor MVVM."]),
+        label: "Will the UI respond to async updates from multiple sources?",
+        values: ["MVVM, for predictable state management"]),
       .init(
-        label: "3. What's on the roadmap?",
-        values: ["If presentation complexity is coming, adopt MVVM before it accumulates."]),
+        label: "Is there nontrivial derived presentation state?",
+        values: ["MVVM, for independent correctness and testability"]),
       .init(
-        label: "4. Who maintains it over its lifetime?",
+        label: "Will requirements evolve through experiments, integrations or new features?",
+        values: ["MVVM, for extensibility"]),
+      .init(
+        label: "Will different teams or vendors maintain it over time?",
+        values: ["MVVM, for predictable responsibility boundaries"]),
+      .init(
+        label: "Does it show collections or complex, stateful elements?",
+        values: ["MVVM: diffing, loading and empty states belong in a testable model"]),
+      .init(
+        label: "Will AI agents edit this code too?",
+        values: ["MVVM: AI needs structure, and tests let you verify its changes"]),
+      .init(
+        label: "Is it a simple static screen, like Settings, unlikely to evolve?",
+        values: ["MVC is fine"]),
+    ])
+
+  /// An opinionated default per pattern, and how much justification each needs.
+  static let positions = PatternLesson.Comparison(
+    title: "My position",
+    columns: [.init(name: "When", flow: [], note: "")],
+    rows: [
+      .init(label: "MVC", values: ["Exception, for simple static screens like Settings"]),
+      .init(
+        label: "MVVM + Router",
         values: [
-          "If ownership moves across teams or vendors, favor explicit, enforced separation; MVVM helps establish it."
+          "Production default, and as soon as there are collections or complex elements. With @Observable it needs no binding framework, so it stays light"
         ]),
+      .init(label: "VIPER", values: ["Adopt selectively, for complex features"]),
       .init(
-        label: "5. What does adoption cost?",
-        values: [
-          "A healthy MVC codebase with marginal gains stays MVC. For a new app, this objection weighs far less."
-        ]),
-      .init(
-        label: "Default",
-        values: [
-          "MVVM for a long-lived, feature-rich app, even with a small team. A ViewModel is cheap when dependencies are injected and business logic already lives in services."
-        ]),
+        label: "RIBs",
+        values: ["When hierarchical business workflows and scoped lifecycles warrant it"]),
     ])
 
   /// What actually drives architecture. Team size is only one row.
