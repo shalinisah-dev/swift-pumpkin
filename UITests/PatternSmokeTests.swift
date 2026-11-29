@@ -7,7 +7,7 @@ final class PatternSmokeTests: XCTestCase {
     "mvc", "mvvm", "mvp", "viper", "vip", "coordinator", "unidirectional",
     "dependencyInjection", "protocolOriented", "facadeModules", "repository", "factoryBuilder",
     "serviceVsSingleton", "decoupledLayers", "featureModules",
-    "delegate", "pubSub", "completionHandler", "promisesAsync",
+    "delegate", "pubSub", "completionHandler", "promisesAsync", "concurrency",
     "declarative", "stateManagement",
   ]
 
@@ -106,6 +106,20 @@ final class PatternSmokeTests: XCTestCase {
     top?.swipeRight()
     XCTAssertTrue(
       app.staticTexts["2/7"].waitForExistence(timeout: 3), "Swiping right should move to card 2")
+  }
+
+  @MainActor
+  func testSourceViewerShowsRealCode() {
+    let app = XCUIApplication()
+    app.launch()
+    app.buttons["pattern.mvc"].tap()
+    app.buttons["In this app"].tap()
+    app.buttons["source.MVCNoteViewController.swift"].tap()
+    XCTAssertTrue(
+      app.staticTexts.containing(
+        NSPredicate(format: "label CONTAINS 'final class MVCNoteViewController'")
+      )
+      .firstMatch.waitForExistence(timeout: 3))
   }
 
   @MainActor

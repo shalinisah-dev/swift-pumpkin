@@ -52,6 +52,40 @@ struct PatternLesson {
 }
 
 extension PatternLesson.Comparison {
+  /// Architecture follows the team: a starting default per situation, and its price.
+  static let byTeamShape = PatternLesson.Comparison(
+    title: "Start from team size and app shape",
+    columns: [
+      .init(name: "Sensible default", flow: [], note: ""),
+      .init(name: "What you pay", flow: [], note: ""),
+    ],
+    rows: [
+      .init(
+        label: "Solo or pair, a handful of screens",
+        values: [
+          "SwiftUI views with @Observable models, few layers",
+          "Logic creeps into views as screens multiply",
+        ]),
+      .init(
+        label: "One team, dozens of screens",
+        values: [
+          "MVVM with injected dependencies; a router owns navigation",
+          "Ceremony on simple screens",
+        ]),
+      .init(
+        label: "Several teams in one app",
+        values: [
+          "Feature packages behind interface modules, wired at one composition root",
+          "Build setup, API discipline, slower clean builds",
+        ]),
+      .init(
+        label: "Heavily shared state, test-first team",
+        values: [
+          "Unidirectional flow (reducer and effects), such as TCA",
+          "Ramp-up time, a third-party dependency, more code per feature",
+        ]),
+    ])
+
   /// Which architectural problem each technique addresses.
   static let progression = PatternLesson.Comparison(
     title: "What each technique addresses",
@@ -225,13 +259,7 @@ struct CodeExampleView: View {
         VStack(alignment: .leading, spacing: 6) {
           Text(part.heading).font(.headline)
           Text(part.note).font(.callout).foregroundStyle(.secondary)
-          // Wraps instead of scrolling sideways, so nothing hides past the edge on a phone.
-          Text(part.code)
-            .font(.caption2.monospaced())
-            .textSelection(.enabled)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(10)
-            .background(Color(.tertiarySystemFill), in: .rect(cornerRadius: 8))
+          CodeBlock(code: part.code)
         }
       }
       Text(example.footnote).font(.caption).foregroundStyle(.secondary)

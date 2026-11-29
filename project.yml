@@ -41,6 +41,19 @@ targets:
         CODE_SIGN_STYLE: Automatic
         TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # The source-bundling script below reads files outside its declared inputs.
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+    postCompileScripts:
+      - name: Bundle source for in-app reading
+        basedOnDependencyAnalysis: false
+        script: |
+          # Copies the app's Swift sources into the bundle so the "In this app" tab
+          # can show the real code. Paths mirror the repo so PatternInfo.files resolve.
+          DEST="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/Source"
+          mkdir -p "$DEST/Packages/PumpkinKit"
+          rsync -a --prune-empty-dirs --include='*/' --include='*.swift' --exclude='*' "$SRCROOT/App/" "$DEST/App/"
+          rsync -a --prune-empty-dirs --include='*/' --include='*.swift' --exclude='*' "$SRCROOT/Packages/PumpkinKit/Sources/" "$DEST/Packages/PumpkinKit/Sources/"
+          cp "$SRCROOT/Packages/PumpkinKit/Package.swift" "$DEST/Packages/PumpkinKit/Package.swift"
   SwiftPumpkinTests:
     type: bundle.unit-test
     platform: iOS

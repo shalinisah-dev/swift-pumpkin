@@ -236,6 +236,14 @@ extension PatternID {
         .arrow("↓ both wrap"),
         row(("LegacyThanksSender", "the same completion API")),
       ]
+    case .concurrency:
+      [
+        row(("ConcurrencyDemo", "View")),
+        .arrow("↓ type(_:)"),
+        row(("PumpkinSearchModel", "@MainActor @Observable")),
+        .arrow("↓ cancel previous · start one Task per search"),
+        row(("searchTask", "Task<Void, Never>"), ("Task.isCancelled", "checked after await")),
+      ]
     case .declarative:
       [
         row(("@State recipient · pumpkin · big", "the truth")),

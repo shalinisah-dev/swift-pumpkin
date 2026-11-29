@@ -52,7 +52,7 @@ extension PrepQuestion {
       question: "Compare MVC, MVVM and VIPER. When would you choose each?",
       expected: "Responsibility boundaries, data flow, complexity",
       answer:
-        "In MVC the controller mediates between model and view and tends to own everything. In MVVM the view binds to state a ViewModel exposes, so presentation logic is testable without UIKit. VIPER adds explicit view contracts and splits business orchestration (Interactor) from presentation (Presenter), with a Router for navigation. I use MVC for trivial screens, MVVM with a router as the default, and VIPER for components with several independent reasons to change, such as a contact picker. The trade is boilerplate against isolation.",
+        "In MVC the controller mediates between model and view and tends to own everything. In MVVM the view binds to state a ViewModel exposes, so presentation logic is testable without UIKit. VIPER adds explicit view contracts and splits business orchestration (Interactor) from presentation (Presenter), with a Router for navigation. I use MVC for trivial screens, MVVM with a router as the default, and VIPER for components with several independent reasons to change, such as a contact picker. The trade is boilerplate against isolation. Strong candidates frame the choice by team size and app shape before anyone asks, with the cost of each default.",
       study: [.mvc, .mvvm, .viper]),
     .init(
       id: 3, priority: .p0,
@@ -73,7 +73,7 @@ extension PrepQuestion {
       question: "How would you architect a large iOS application from scratch?",
       expected: "Feature modules, layering, dependency graph",
       answer:
-        "Start from team topology and how the product changes, not from a pattern. A domain layer holds models and ports (protocols). A data layer holds repositories, networking and persistence behind those ports. Feature modules each have an interface and an implementation, using MVVM with a router inside and VIPER where complexity warrants. One composition root builds the graph with scopes for app, user session and screen. Add a design-system module, and treat logging, metrics and crash reporting as first-class. Enforce the rules with the module graph, not wiki pages, and keep it as simple as current scale needs, with seams where change is likely.",
+        "Start from team topology and how the product changes, not from a pattern. One or two engineers can ship SwiftUI with @Observable models and little ceremony; a single team with many screens wants MVVM with injected dependencies and navigation outside the views; several teams need feature packages behind interfaces. At that scale, a domain layer holds models and ports (protocols). A data layer holds repositories, networking and persistence behind those ports. Feature modules each have an interface and an implementation, using MVVM with a router inside and VIPER where complexity warrants. One composition root builds the graph with scopes for app, user session and screen. Add a design-system module, and treat logging, metrics and crash reporting as first-class. Enforce the rules with the module graph, not wiki pages, and keep it as simple as current scale needs, with seams where change is likely.",
       study: [.featureModules, .decoupledLayers, .dependencyInjection]),
     .init(
       id: 6, priority: .p0,
@@ -246,6 +246,17 @@ struct InterviewPrepScreen: View {
         ForEach(PrepQuestion.answerChecklist, id: \.self) { item in
           Label(item, systemImage: "checkmark.circle")
             .font(.callout)
+        }
+      }
+      Section("P0 · Mobile system design walkthroughs") {
+        ForEach(DesignWalkthrough.all) { walkthrough in
+          NavigationLink(value: ExtraScreen.walkthrough(walkthrough)) {
+            VStack(alignment: .leading, spacing: 4) {
+              Text(walkthrough.title).font(.headline)
+              Text(walkthrough.prompt).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+            }
+          }
+          .accessibilityIdentifier("walkthroughRow.\(walkthrough.id)")
         }
       }
       ForEach(PrepQuestion.Priority.allCases) { priority in

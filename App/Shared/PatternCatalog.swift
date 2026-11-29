@@ -3,7 +3,7 @@ import SwiftUI
 enum PatternSection: String, CaseIterable, Identifiable {
   case ui = "1 · UI patterns"
   case system = "2 · System architecture"
-  case callbacks = "3 · Callbacks"
+  case callbacks = "3 · Callbacks and concurrency"
   case swiftUI = "4 · SwiftUI architecture"
   var id: String { rawValue }
 }
@@ -13,7 +13,7 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
   case mvc, mvvm, mvp, viper, vip, coordinator, unidirectional
   case dependencyInjection, protocolOriented, facadeModules, repository, factoryBuilder,
     serviceVsSingleton, decoupledLayers, featureModules
-  case delegate, pubSub, completionHandler, promisesAsync
+  case delegate, pubSub, completionHandler, promisesAsync, concurrency
   case declarative, stateManagement
 
   var id: String { rawValue }
@@ -24,7 +24,7 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
     case .dependencyInjection, .protocolOriented, .facadeModules, .repository, .factoryBuilder,
       .serviceVsSingleton, .decoupledLayers, .featureModules:
       .system
-    case .delegate, .pubSub, .completionHandler, .promisesAsync: .callbacks
+    case .delegate, .pubSub, .completionHandler, .promisesAsync, .concurrency: .callbacks
     case .declarative, .stateManagement: .swiftUI
     }
   }
@@ -299,6 +299,20 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
         interviewLine:
           "I wrap legacy callbacks in withCheckedThrowingContinuation, so a double resume crashes in development instead of silently duplicating.",
         files: ["App/Patterns/Callbacks/PromisesAsyncDemo.swift"])
+    case .concurrency:
+      PatternInfo(
+        title: "Swift 6 Concurrency", symbol: "bolt.horizontal",
+        oneLiner:
+          "Isolation instead of locks: actors and the main actor own state, Sendable values cross between them, and tasks form a cancellable tree.",
+        whatItIs:
+          "Every piece of mutable state belongs to one isolation domain (the main actor, an actor, or a single task). Crossing domains needs an await and a Sendable value, and the compiler checks it in Swift 6 language mode.",
+        whenToUse:
+          "All new async code. Use structured tasks (async let, task groups, .task) by default and unstructured Task {} only to bridge from synchronous code.",
+        tradeoff:
+          "Strict checking makes migrations noisy. Actor reentrancy means state can change across any await, and cancellation is cooperative, so you must check for it.",
+        interviewLine:
+          "Swift 6 turns data races into compile errors: state lives in one isolation domain, and only Sendable values cross. The bugs that remain are logical: reentrancy across awaits and forgotten cancellation. So I keep UI state on the main actor, cancel superseded work, and re-check invariants after every await.",
+        files: ["App/Patterns/Callbacks/ConcurrencyDemo.swift"])
     case .declarative:
       PatternInfo(
         title: "Declarative UI (React lineage)", symbol: "function",
@@ -363,6 +377,7 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
     case .pubSub: PubSubDemo()
     case .completionHandler: CompletionHandlerDemo()
     case .promisesAsync: PromisesAsyncDemo()
+    case .concurrency: ConcurrencyDemo()
     case .declarative: DeclarativeDemo()
     case .stateManagement: StateManagementDemo()
     }
@@ -382,6 +397,7 @@ struct PatternInfo {
 
 /// Screens reachable from the home list that aren't a single pattern.
 enum ExtraScreen: Hashable {
+  case walkthrough(DesignWalkthrough)
   case dailyDrill
   case interviewPrep
   case uiComparison
@@ -398,9 +414,11 @@ struct PatternCatalogView: View {
         .navigationDestination(for: PatternID.self) { PatternScreen(pattern: $0) }
         .navigationDestination(for: ExtraScreen.self) { screen in
           switch screen {
+          case .walkthrough(let walkthrough): WalkthroughScreen(walkthrough: walkthrough)
           case .dailyDrill: DailyDrillScreen()
           case .interviewPrep: InterviewPrepScreen()
-          case .uiComparison: ComparisonScreen(comparisons: [.uiPatterns, .progression])
+          case .uiComparison:
+            ComparisonScreen(comparisons: [.uiPatterns, .byTeamShape, .progression])
           case .savedNotes: SavedNotesView()
           }
         }

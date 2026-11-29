@@ -463,6 +463,36 @@ extension PatternID {
           role("Future", "One-shot value object (Combine)", "Future<Output, Failure>"),
         ])
 
+    case .concurrency:
+      ConceptDiagram(
+        nodes: [
+          node("main", "Main actor", "UI state", 0.21, 0.14, .green),
+          node("actor", "Actor", "Isolated state", 0.79, 0.14, .blue),
+          node("task", "Task tree", "Cancellable work", 0.21, 0.86, .orange),
+          node("val", "Sendable values", "Cross boundaries", 0.79, 0.86, .purple),
+        ],
+        edges: [
+          call("main", "actor", "await call", at: (0.5, 0.05), offset: -9),
+          reply("actor", "main", "result", at: (0.5, 0.25), offset: -9),
+          call("main", "task", "starts, cancels", at: (0.4, 0.5)),
+          reply("val", "actor", "only Sendable", at: (0.62, 0.5)),
+        ],
+        caption:
+          "Each piece of state has one isolation domain. Crossing domains takes an await and a Sendable value, checked at compile time.",
+        roles: [
+          role(
+            "@MainActor", "UI state and anything touching UIKit or SwiftUI",
+            "@MainActor @Observable"),
+          role("actor", "Shared mutable state off the main thread", "actor ThanksRepository"),
+          role("Sendable", "Values safe to share across domains", "structs, enums, final classes"),
+          role(
+            "Structured tasks", "Child work that's cancelled with its parent",
+            "async let, TaskGroup, .task"),
+          role(
+            "Unstructured Task", "Bridge from sync code; you own cancellation",
+            "Task { }, stored handle"),
+        ])
+
     case .declarative:
       ConceptDiagram(
         nodes: [

@@ -55,6 +55,7 @@ echo "✔ all isolated"
 
 step "Unsafe concurrency escape hatches document a SAFETY invariant (swift-concurrency)"
 unsafe=$(grep -rnE -B6 --include='*.swift' '@unchecked Sendable|nonisolated\(unsafe\)|@preconcurrency' "${existing[@]}" \
+  | grep -vE '"[^"]*(@unchecked Sendable|nonisolated\(unsafe\)|@preconcurrency)' \
   | awk '/SAFETY:/{ok=1} /@unchecked Sendable|nonisolated\(unsafe\)|@preconcurrency/{ if (!ok) print; ok=0 } /^--$/{ok=0}')
 [[ -z "$unsafe" ]] || { echo "✘ add a '// SAFETY:' comment (invariant + removal plan) within 6 lines above:"; echo "$unsafe"; exit 1; }
 echo "✔ all documented"

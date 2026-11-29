@@ -550,5 +550,25 @@
    "question": "Two architecture proposals both handle model data fine. How do you compare them fairly?",
    "answer": "Compare them on the three problems every architecture must solve. How are components constructed and connected? How do view and model communicate? Where does non-model state, like selection and navigation, live? Model data is the easy part, so proposals rarely differ there. Ask each side to sketch the same feature and compare how they handle non-model state."
   }
+ ],
+ "concurrency": [
+  {
+   "kind": "direct",
+   "round": "swift",
+   "question": "Swift 6 makes data races compile errors. What concurrency bugs can you still ship?",
+   "answer": "Logic races. Actor reentrancy: state changes across an `await`, so read-await-write sequences break. Missing cancellation: superseded work still finishes and publishes stale results. Work on the wrong executor: a `Task {}` from the main actor inherits it. And deadlock-like stalls from blocking calls inside the cooperative pool. The compiler checks isolation, not intent."
+  },
+  {
+   "kind": "indirect",
+   "round": "coding",
+   "question": "Search results flicker and sometimes show results for an older query. Walk through the fix.",
+   "answer": "Each keystroke starts a search, and a slow early one finishes last. Keep a `Task` handle on the main-actor model, cancel it when the query changes, and check `Task.isCancelled` after the `await` before assigning results. Debounce with `Task.sleep` inside the task, so cancellation also cancels the wait. Tag results with their query if the API can't be cancelled."
+  },
+  {
+   "kind": "indirect",
+   "round": "systemDesign",
+   "question": "You're migrating a large UIKit app to Swift 6 strict concurrency. How do you plan it?",
+   "answer": "Module by module, leaves first, with the Swift 6 language mode on per module. Make UI types `@MainActor` explicitly, or adopt default main-actor isolation for app targets. Convert shared mutable singletons into actors or main-actor types. Allow `@preconcurrency` and `@unchecked Sendable` only with a written invariant and an owner, tracked so they get removed. Keep each step shippable."
+  }
  ]
 }

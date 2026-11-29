@@ -250,21 +250,32 @@ extension PatternID {
                   weak var view: ContactViewProtocol?
                   private let interactor: ContactInteractorProtocol
                   private let router: ContactRouterProtocol
+                  private var searchTask: Task<Void, Never>?
 
                   init(interactor: ContactInteractorProtocol, router: ContactRouterProtocol) {
                     self.interactor = interactor
                     self.router = router
                   }
 
-                  func didSearch(_ query: String) async {
-                    do {
-                      let contacts = try await interactor.searchContacts(query)
-                      let rows = contacts.map {
-                        ContactRow(id: $0.id, title: $0.name, subtitle: $0.phoneNumber)
+                  /// One search in flight at a time: a new keystroke cancels the last
+                  /// search, so a slow old result can never overwrite a newer one.
+                  func didSearch(_ query: String) {
+                    searchTask?.cancel()
+                    searchTask = Task {
+                      try? await Task.sleep(for: .milliseconds(250))  // debounce typing
+                      guard !Task.isCancelled else { return }
+                      do {
+                        let contacts = try await interactor.searchContacts(query)
+                        guard !Task.isCancelled else { return }  // superseded while awaiting
+                        let rows = contacts.map {
+                          ContactRow(id: $0.id, title: $0.name, subtitle: $0.phoneNumber)
+                        }
+                        view?.showContacts(rows)
+                      } catch is CancellationError {
+                        // Superseded: stay quiet.
+                      } catch {
+                        view?.showError("Unable to load contacts")
                       }
-                      view?.showContacts(rows)
-                    } catch {
-                      view?.showError("Unable to load contacts")
                     }
                   }
 
@@ -282,7 +293,7 @@ extension PatternID {
                   private var rows: [ContactRow] = []
 
                   func searchTextDidChange(_ text: String) {
-                    Task { await presenter.didSearch(text) }
+                    presenter.didSearch(text)  // the presenter owns cancellation
                   }
 
                   func showContacts(_ rows: [ContactRow]) {
@@ -320,14 +331,17 @@ extension PatternID {
                 """#),
           ],
           footnote:
-            "Illustrative only: module assembly, table rendering, search cancellation, strict-concurrency details and the destination screen are omitted to keep the focus on the boundaries."
+            "Search cancellation is shown because it's the classic follow-up: without it, a slow early response lands after a fast later one and the list shows the wrong results. Module assembly, table rendering and the destination screen are omitted."
         ),
         executionFlows: [
           .init(
             title: "Contact search",
             steps: [
               ("View", "Forwards search text to the Presenter."),
-              ("Presenter", "Requests matching contacts from the Interactor."),
+              (
+                "Presenter",
+                "Cancels any search in flight, waits 250 ms for typing to settle, then asks the Interactor."
+              ),
               ("Interactor", "Queries the repository and applies business rules."),
               ("Presenter", "Transforms Contact entities into ContactRow values."),
               ("View", "Renders the contact list."),
@@ -496,6 +510,10 @@ extension PatternID {
           (
             "Many events and async flows on one screen",
             "Unidirectional. You need to know why state changed."
+          ),
+          (
+            "Complex shared state and a team that tests first",
+            "A library like TCA pays off, if everyone accepts the ramp-up and the dependency."
           ),
           ("Simple forms and lists", "MVVM. The ceremony doesn't pay back."),
         ],
@@ -1023,6 +1041,97 @@ extension PatternID {
           "Structured concurrency is the point: work that can't outlive its scope can't leak."
         ])
 
+    case .concurrency:
+      PatternLesson(
+        definition:
+          "Swift concurrency replaces queues and locks with isolation. Mutable state belongs to exactly one isolation domain (the main actor, an actor, or a single task), values that cross between domains must be Sendable, and async work forms a tree of tasks that can be cancelled. In Swift 6 language mode the compiler enforces this, so data races become build errors.",
+        scaleTitle: "What still goes wrong after it compiles",
+        scaleBody: [
+          "Reentrancy. An actor runs one job at a time, but every await is a suspension point where other calls can run. Read state, await, then write it back, and you've built a race the compiler can't see. Re-check after each await or keep the critical section synchronous.",
+          "Cancellation is cooperative. Cancelling a task only sets a flag; Task.sleep and many system APIs throw CancellationError, but your own loops and callback bridges must check Task.isCancelled or use withTaskCancellationHandler.",
+          "Out-of-order results. Start one task per keystroke without cancelling the last, and a slow early response overwrites a fast later one. Hold the task handle, cancel it, and check for cancellation before publishing.",
+          "Accidental main-thread work. Task {} inherits the current actor, so work started from the main actor stays on it unless the callee is nonisolated or marked @concurrent.",
+          "Migration noise. Turn on strict checking module by module. Approachable concurrency settings (default main-actor isolation for app targets, nonisolated async functions running on the caller's actor) cut the noise a lot for UI code.",
+          "Escape hatches. @unchecked Sendable, nonisolated(unsafe) and @preconcurrency each need a written invariant and a plan to remove them.",
+        ],
+        comparison: .init(
+          title: "GCD vs Swift concurrency",
+          columns: [
+            Col(name: "GCD", flow: [], note: "Queues, closures, locks."),
+            Col(name: "Swift concurrency", flow: [], note: "Actors, async/await, tasks."),
+          ],
+          rows: [
+            Row(
+              label: "Data races",
+              values: ["Found in testing, maybe", "Compile errors in Swift 6 mode"]),
+            Row(label: "Cancellation", values: ["Manual flags", "Built into the task tree"]),
+            Row(
+              label: "Thread explosion",
+              values: ["Possible with blocking work", "Cooperative pool sized to cores"]),
+            Row(
+              label: "Main-thread UI",
+              values: ["Dispatch to the main queue by hand", "@MainActor, checked by the compiler"]),
+          ]),
+        whenTitle: "How I use it",
+        whenBullets: [
+          ("UI state", "@MainActor view models and models; the default for app targets."),
+          (
+            "Shared mutable state off the main thread",
+            "An actor, with synchronous critical sections."
+          ),
+          (
+            "Parallel work",
+            "async let for a fixed number of calls, a task group for a dynamic number."
+          ),
+          ("Bridging", "Task {} from sync code, with a stored handle you cancel."),
+        ],
+        closing: [
+          "Swift 6 removes data races, not logic races. The interview follow-ups are almost always reentrancy, cancellation and where work actually runs, so have one concrete example of each."
+        ],
+        example: .init(
+          title: "Swift example: cancel stale work, survive reentrancy",
+          intro: "Two bugs that compile fine in Swift 6, and their fixes.",
+          parts: [
+            .init(
+              heading: "Cancel the previous search",
+              note:
+                "The live demo in this app is exactly this. Turn cancellation off to see the bug.",
+              code: #"""
+                @MainActor @Observable
+                final class SearchModel {
+                  private(set) var results: [Item] = []
+                  private var task: Task<Void, Never>?
+
+                  func queryChanged(_ text: String) {
+                    task?.cancel()  // a newer query supersedes the old one
+                    task = Task {
+                      guard let found = try? await api.search(text) else { return }
+                      guard !Task.isCancelled else { return }  // superseded while awaiting
+                      results = found
+                    }
+                  }
+                }
+                """#),
+            .init(
+              heading: "Actor reentrancy",
+              note:
+                "Two calls for the same image both miss the cache, then both download. Store the in-flight task, not just the result.",
+              code: #"""
+                actor ImageCache {
+                  private var cache: [URL: Task<Image, Error>] = [:]
+
+                  func image(for url: URL) async throws -> Image {
+                    if let existing = cache[url] { return try await existing.value }
+                    let task = Task { try await download(url) }
+                    cache[url] = task  // recorded BEFORE the await, so a reentrant call reuses it
+                    return try await task.value
+                  }
+                }
+                """#),
+          ],
+          footnote: "Both snippets assume an api and a download function defined elsewhere."
+        ))
+
     case .declarative:
       PatternLesson(
         definition:
@@ -1051,6 +1160,10 @@ extension PatternID {
         whenTitle: "When I'd go declarative",
         whenBullets: [
           ("New screens on iOS 17+", "SwiftUI with @Observable."),
+          (
+            "A small team and a handful of screens",
+            "Views plus @Observable models, little ceremony. Watch for logic drifting into views as it grows."
+          ),
           (
             "Heavy custom collection layouts or editors",
             "UIKit where it's still stronger, bridged in."

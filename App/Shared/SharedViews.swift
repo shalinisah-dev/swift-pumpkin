@@ -81,17 +81,29 @@ struct InThisAppView<Demo: View>: View {
   let pattern: PatternID
   let demo: Demo
   @State private var showsWiring = true
+  @State private var openFile: SourceFile?
 
   var body: some View {
     VStack(spacing: 0) {
       DisclosureGroup("How it's wired here", isExpanded: $showsWiring) {
         VStack(alignment: .leading, spacing: 8) {
           PatternDiagramView(steps: pattern.diagram)
-          Text(
-            "Open: " + pattern.info.files.map { ($0 as NSString).lastPathComponent }.formatted()
-          )
-          .font(.caption.monospaced())
-          .foregroundStyle(.secondary)
+          ScrollView(.horizontal) {
+            HStack(spacing: 6) {
+              ForEach(pattern.info.files, id: \.self) { path in
+                Button {
+                  openFile = SourceFile(path: path)
+                } label: {
+                  Label((path as NSString).lastPathComponent, systemImage: "doc.text")
+                    .font(.caption.monospaced())
+                }
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .accessibilityIdentifier("source.\((path as NSString).lastPathComponent)")
+              }
+            }
+          }
+          .scrollIndicators(.hidden)
         }
         .padding(.top, 8)
       }
@@ -102,6 +114,7 @@ struct InThisAppView<Demo: View>: View {
       demo
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
+    .sheet(item: $openFile) { SourceViewer(file: $0) }
     // Give the live demo the room when someone starts typing.
     .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification))
     {
