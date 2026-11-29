@@ -83,6 +83,10 @@ echo "✔ all documented"
 step "References resolve: diagrams, file lists, README links (scripts/verify-references.py)"
 python3 scripts/verify-references.py
 
+step "Answers meet the staff rubric (scripts/audit-answers.py, ratchet)"
+python3 scripts/audit-answers.py --ratchet --quiet
+
+
 if [[ $QUICK == 1 ]]; then
   if grep -q '^Packages/' <<< "$changed"; then
     step "Package tests (package changed)"

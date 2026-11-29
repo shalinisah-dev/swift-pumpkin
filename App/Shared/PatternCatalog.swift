@@ -43,7 +43,7 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
         tradeoff:
           "UIViewController also owns the view lifecycle, so logic drifts into it. Without a real model layer and a single source of truth, screens drift out of sync.",
         interviewLine:
-          "In UIKit MVC the controller mediates between model and view, and UIViewController also owns the lifecycle, so responsibilities pile up there. A massive view controller means the model layer is missing. I move state and rules into model objects that screens observe and pull navigation into a router. At scale, that's MVVM with a router.",
+          "In UIKit MVC the controller mediates between model and view, and UIViewController also owns the lifecycle, so responsibilities pile up there. A massive view controller means the model layer is missing. I keep MVC for simple screens with little state; once a screen has real logic, I move state and rules into model objects that screens observe and pull navigation into a router. At scale, that's MVVM with a router.",
         files: ["App/Patterns/UI/MVC/MVCNoteViewController.swift"])
     case .mvvm:
       PatternInfo(
@@ -75,7 +75,7 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
         tradeoff:
           "Chatty view protocols that grow with every label. MVVM binds state instead of pushing commands.",
         interviewLine:
-          "MVP makes the view passive: it forwards events and executes commands like setSaveEnabled, while a Presenter holds all presentation logic behind a view protocol. You test the presenter with a fake view, no UIKit. The difference from MVVM: MVP pushes commands, MVVM exposes state the view binds to. The cost is a view protocol that grows with every label, and commands that drift out of sync on rotation or cell reuse.",
+          "MVP makes the view passive: it forwards events and executes commands like setSaveEnabled, while a Presenter holds all presentation logic behind a view protocol. You test the presenter with a fake view, no UIKit. The difference from MVVM: MVP pushes commands, MVVM exposes state the view binds to. I'd pick it for UIKit without a binding layer; the cost is a view protocol that grows with every label.",
         files: ["App/Patterns/UI/MVP/MVPNote.swift"])
     case .viper:
       PatternInfo(
@@ -101,7 +101,7 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
           "Teams wanting VIPER-level boundaries with a one-way flow that's easy to test hop by hop.",
         tradeoff: "Three structs and three protocols per use case. Heavy for small screens.",
         interviewLine:
-          "Clean Swift's VIP runs one direction: the View sends a Request to the Interactor, which sends a Response to the Presenter, which displays a ViewModel back on the View. Each hop is a plain struct, so every stage is a pure input-to-output test, and the flow is easier to trace than VIPER's two-way view and presenter. The cost is three structs per use case, which adds up fast.",
+          "Clean Swift's VIP runs one direction: the View sends a Request to the Interactor, which sends a Response to the Presenter, which displays a ViewModel back on the View. Each hop is a plain struct, so every stage is a pure input-to-output test. I'd use it when a team wants VIPER's boundaries with a flow that's easier to trace; the cost is three structs per use case.",
         files: ["App/Patterns/UI/VIP/NoteVIP.swift"])
     case .coordinator:
       PatternInfo(
@@ -200,7 +200,7 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
         tradeoff:
           "In Swift, default arguments often replace a builder. A factory with a giant switch becomes a dumping ground.",
         interviewLine:
-          "A factory centralizes construction: callers ask for a kind of screen or object and never name the concrete type or its dependencies, so adding a dependency touches one place. Returning a fresh instance avoids state shared by accident. A builder assembles a value step by step and validates once at the end. In Swift, default arguments replace most builders, so I keep them for multi-step input.",
+          "A factory centralizes construction: callers ask for a kind of screen or object and never name the concrete type or its dependencies, so adding a dependency touches one place. Returning a fresh instance avoids state shared by accident. The risk is one giant switch that every feature edits, so I keep a factory per feature. Builders I keep for multi-step input, since default arguments cover the rest.",
         files: ["App/Patterns/System/FactoryBuilderDemo.swift"])
     case .serviceVsSingleton:
       PatternInfo(
@@ -226,7 +226,7 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
           "Apps that will outlive their first backend, persistence choice or UI framework.",
         tradeoff: "More modules and protocols up front. Don't layer a weekend prototype.",
         interviewLine:
-          "Decoupled layers point every dependency inward: the UI and data layers depend on the domain, and the domain (models, rules and protocols) depends on nothing. Adapters convert DTOs and database objects into domain types at the boundary. My test: could I swap disk storage for CloudKit without touching a view? I enforce layers with modules, and I don't formalize them for a two-screen app.",
+          "Decoupled layers point every dependency inward: the UI and data layers depend on the domain, and the domain (models, rules and protocols) depends on nothing. Adapters convert DTOs and database objects into domain types at the boundary. My test: could I swap disk storage for CloudKit without touching a view? The cost is mapping code at every boundary, so I don't formalize layers for a two-screen app.",
         files: [
           "Packages/PumpkinKit/Package.swift",
           "Packages/PumpkinKit/Sources/PumpkinDomain/Domain.swift",

@@ -34,7 +34,7 @@ extension PatternID {
     case .decoupledLayers:
       "Convert at the boundary. The storage layer maps managed objects or DTOs into plain domain structs, so the domain never imports a framework. If a Core Data type shows up in a view model, the layer already leaked."
     case .featureModules:
-      "Split each feature into an interface module and an implementation module, and import implementations only at the composition root. You get faster incremental builds, stable previews and preview apps per feature. You pay in `Package.swift` plumbing and cross-module changes."
+      "Split each feature into an interface module and an implementation module, and import implementations only at the composition root. Because other features compile against the small interface, changing an implementation rebuilds only that module, which is where the faster builds and per-feature preview apps come from. You pay in `Package.swift` plumbing and cross-module refactors."
     case .delegate:
       "If an answer is required, take a closure in `init` instead of an optional delegate, which allows a silent \"nobody's listening\". Name methods like UIKit does: `picker(_ picker: PumpkinPicker, didPick pumpkin: Pumpkin)`. Always declare `weak var delegate`."
     case .pubSub:
