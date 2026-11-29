@@ -40,7 +40,7 @@ struct ContentTests {
   func interviewPrep() {
     let ids = PrepQuestion.all.map(\.id)
     #expect(Set(ids).count == ids.count)
-    #expect(PrepQuestion.all.filter { $0.priority == .p0 }.count == 8)
+    #expect(PrepQuestion.all.filter { $0.priority == .p0 }.count == 9)
     #expect(PrepQuestion.all.filter { $0.priority == .patterns }.allSatisfy { $0.topic != nil })
     #expect(PrepQuestion.all.allSatisfy { !$0.study.isEmpty && $0.answer.count > 200 })
   }

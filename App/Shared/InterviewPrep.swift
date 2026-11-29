@@ -73,8 +73,15 @@ extension PrepQuestion {
       question: "How would you architect a large iOS application from scratch?",
       expected: "Feature modules, layering, dependency graph",
       answer:
-        "Start from team topology and how the product changes, not from a pattern. One or two engineers can ship SwiftUI with @Observable models and little ceremony; a single team with many screens wants MVVM with injected dependencies and navigation outside the views; several teams need feature packages behind interfaces. At that scale, a domain layer holds models and ports (protocols). A data layer holds repositories, networking and persistence behind those ports. Feature modules each have an interface and an implementation, using MVVM with a router inside and VIPER where complexity warrants. One composition root builds the graph with scopes for app, user session and screen. Add a design-system module, and treat logging, metrics and crash reporting as first-class. Enforce the rules with the module graph, not wiki pages, and keep it as simple as current scale needs, with seams where change is likely.",
+        "Separate the kinds of scale first: domain complexity, runtime scale, team structure and how the product will evolve. MVVM versus VIPER only answers how presentation is organized. Then size the structure to the team: one or two engineers can ship SwiftUI with @Observable models and little ceremony; a single team with many screens wants MVVM with injected dependencies and navigation outside the views; several teams need feature packages behind interfaces. At that scale, a domain layer holds models and ports (protocols). A data layer holds repositories, networking and persistence behind those ports. Feature modules each have an interface and an implementation, using MVVM with a router inside and VIPER where complexity warrants. One composition root builds the graph with scopes for app, user session and screen. Add a design-system module, and treat logging, metrics and crash reporting as first-class. Enforce the rules with the module graph, not wiki pages, and keep it as simple as current scale needs, with seams where change is likely.",
       study: [.featureModules, .decoupledLayers, .dependencyInjection]),
+    .init(
+      id: 15, priority: .p0,
+      question: "Three engineers are building a chat app. What architecture do you choose?",
+      expected: "Essential vs accidental complexity, team size vs domain",
+      answer:
+        "Team size isn't the whole story: chat has real domain complexity (offline sends, ordering, persistence, delivery guarantees, live updates) no matter how small the team. I'd use MVVM for presentation, keep messaging and sync logic out of the UI, and put protocols around storage, networking and any vendor SDK. What I wouldn't add without a concrete reason: VIPER everywhere, dozens of packages, a use-case type per operation. Start with logical boundaries and promote them to physical modules when ownership, build times or enforcement demand it. A small team is a reason to cut accidental complexity, not to ignore essential complexity.",
+      study: [.mvvm, .repository, .decoupledLayers]),
     .init(
       id: 6, priority: .p0,
       question: "How would you migrate a legacy MVC application to MVVM?",

@@ -54,7 +54,7 @@ struct PatternLesson {
 extension PatternLesson.Comparison {
   /// Architecture follows the team: a starting default per situation, and its price.
   static let byTeamShape = PatternLesson.Comparison(
-    title: "Start from team size and app shape",
+    title: "Team size: one input, not the answer",
     columns: [
       .init(name: "Sensible default", flow: [], note: ""),
       .init(name: "What you pay", flow: [], note: ""),
@@ -83,6 +83,52 @@ extension PatternLesson.Comparison {
         values: [
           "Unidirectional flow (reducer and effects), such as TCA",
           "Ramp-up time, a third-party dependency, more code per feature",
+        ]),
+    ])
+
+  /// What actually drives architecture. Team size is only one row.
+  static let drivers = PatternLesson.Comparison(
+    title: "What should drive the architecture",
+    columns: [
+      .init(name: "Ask", flow: [], note: ""),
+      .init(name: "It pushes you toward", flow: [], note: ""),
+    ],
+    rows: [
+      .init(
+        label: "Domain complexity",
+        values: [
+          "CRUD screens, or chat, payments, sync?",
+          "Domain boundaries, state machines, isolated rules",
+        ]),
+      .init(
+        label: "Runtime scale",
+        values: [
+          "Huge histories, big groups, heavy media?",
+          "Pagination, caching, storage design, concurrency",
+        ]),
+      .init(
+        label: "Correctness",
+        values: [
+          "Offline sends, ordering, retries?", "Durable queues, idempotency, sync protocols",
+        ]),
+      .init(
+        label: "Team stability",
+        values: [
+          "Stable team, or rotating contractors?",
+          "Explicit contracts, narrow APIs, enforced boundaries",
+        ]),
+      .init(
+        label: "Evolution",
+        values: ["Many features coming?", "Feature modules, extension points"]),
+      .init(
+        label: "Dependency volatility",
+        values: [
+          "Could storage, networking or a vendor change?", "Protocols and adapters at those seams",
+        ]),
+      .init(
+        label: "Longevity",
+        values: [
+          "Six-month MVP or ten-year product?", "How much to invest in migration-friendly seams",
         ]),
     ])
 

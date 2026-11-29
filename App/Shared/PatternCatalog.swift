@@ -418,7 +418,7 @@ struct PatternCatalogView: View {
           case .dailyDrill: DailyDrillScreen()
           case .interviewPrep: InterviewPrepScreen()
           case .uiComparison:
-            ComparisonScreen(comparisons: [.uiPatterns, .byTeamShape, .progression])
+            ComparisonScreen(comparisons: [.uiPatterns, .drivers, .byTeamShape, .progression])
           case .savedNotes: SavedNotesView()
           }
         }
