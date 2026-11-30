@@ -1,6 +1,6 @@
 # SwiftPumpkin privacy policy
 
-SwiftPumpkin does not collect, transmit or share any personal data.
+SwiftPumpkin is provided by Swadharma Labs LLC. It does not collect, transmit or share any personal data.
 
 - **Notes you write stay on your device.** They're saved to the app's own storage and are deleted when you delete the app.
 - **No network access.** The "server" in the RPC demos runs inside the app. Nothing is sent over the internet.
@@ -9,4 +9,4 @@ SwiftPumpkin does not collect, transmit or share any personal data.
 
 App Store privacy label: **Data Not Collected**.
 
-Questions: open an issue at https://github.com/shalinisah-dev/swift-pumpkin/issues.
+Questions: email shalini@swadharmalabs.com or open an issue at https://github.com/shalinisah-dev/swift-pumpkin/issues.

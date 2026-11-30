@@ -5,7 +5,7 @@ SwiftPumpkin has two licenses:
 - **Code: MIT** (see [LICENSE](LICENSE)). Copy the patterns, the app structure and the scripts into anything, including commercial work.
 - **Educational content: [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)** (this file). The lessons, interview questions and answers, system design walkthroughs and explanatory text are free to read, share and adapt for non-commercial use, with attribution.
 
-Copyright (c) 2026 Shalini Sah.
+Copyright (c) 2026 Swadharma Labs LLC.
 
 ## What counts as content
 
@@ -22,7 +22,7 @@ The Swift code around that text (types, views, logic) is code, under MIT.
 You can, for free:
 
 - Study with it, alone or in a study group.
-- Share it, translate it, or adapt it, crediting "SwiftPumpkin by Shalini Sah" with a link to this repository.
+- Share it, translate it, or adapt it, crediting "SwiftPumpkin by Swadharma Labs" with a link to this repository.
 - Use it in non-commercial teaching, such as a free meetup or a university course you aren't paid extra to run.
 
 You need permission first to:
