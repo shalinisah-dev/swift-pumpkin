@@ -122,7 +122,7 @@ extension PatternID {
           "－ One more object per flow, and its lifetime to manage.",
           "Massive ViewModel symptoms: tests needing five or more mocks (DB, network, analytics, flags), merge conflicts between unrelated edits, or backend rule changes forcing UI re-tests. It matters only on actively changing screens; leave a stable ViewModel alone.",
           "An interactor (also called a use case or domain service) is a plain, UI-free type that owns business rules and data orchestration, such as eligibility checks or multi-step saves. The ViewModel calls it and maps results to UI state.",
-          "How `@Observable` works: it is a Swift compiler macro (not SwiftUI-only) that tracks reads and writes on stored `var`s at runtime. Only properties whose getters actually execute during a render trigger updates; mark internal mutable state (like a `Task` handle) `@ObservationIgnored`.",
+          "How `@Observable` works: it is a Swift compiler macro that tracks reads and writes on stored `var`s at runtime. Only properties whose getters actually execute during a render trigger updates; mark internal mutable state (like a `Task` handle) `@ObservationIgnored`.",
           "UIKit bindings: view controllers observe `@Observable` ViewModels with `withObservationTracking` on iOS 17–18, or automatically inside `updateProperties()` on iOS 26 (both shown below), replacing Combine and hand-rolled closures.",
           "Keep ViewModels `@MainActor` and their outputs value types. Async work lives in services; the ViewModel awaits and updates state.",
         ],
