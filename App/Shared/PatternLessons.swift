@@ -19,7 +19,7 @@ extension PatternID {
           "The infamous Massive View Controller problem.",
           "UIKit already gives the controller a full job: lifecycle, its view hierarchy, layout, user input, and presenting other screens.",
           "As a feature grows, more piles on: networking, persistence, business rules, formatting, loading and error states, navigation decisions, analytics.",
-          "This leads to tightly coupled dependencies, slow code reviews, difficult unit testing, poor reusability, expensive migrations, and AI edits you can't verify without running the app.",
+          "This leads to tightly coupled dependencies, slow code reviews, difficult unit testing, poor reusability, expensive migrations, and AI edits with no unit tests to catch mistakes before you run the app.",
           "However, Massive View Controller is not an inherent requirement of MVC. It's a consequence of poor responsibility boundaries.",
           "Good dependency boundaries (protocol-oriented dependencies, facades, dependency injection, feature modularization) keep an MVC codebase healthier, but they don't stop responsibilities piling into the controller. That's what MVVM and routers are for.",
         ],
@@ -694,7 +694,7 @@ extension PatternID {
             .init(
               heading: "Runtime, keyed: swift-dependencies",
               note:
-                "Dependencies are looked up by key with a live default, and overridden per test or per scope with task-local values. Great ergonomics; the trade is that what a type depends on isn't in its initializer.",
+                "Dependencies are looked up by key with a live default. No passing them through every initializer: a type deep in the tree reads what it needs, and tests or previews override it in one place. The trade is that what a type depends on isn't in its initializer.",
               code: #"""
                 import Dependencies
 
