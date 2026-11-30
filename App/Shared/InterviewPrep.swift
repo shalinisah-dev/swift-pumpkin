@@ -57,35 +57,35 @@ extension PrepQuestion {
       question: "Why does UIKit MVC struggle at scale?",
       expected: "Massive ViewControllers, lifecycle coupling, testability",
       answer:
-        "UIViewController already owns lifecycle, the view hierarchy, layout and interaction handling. MVC adds presentation logic, business orchestration and navigation to the same class, so it becomes the bottleneck everything flows through. The symptoms are 2,000-line controllers, logic that depends on viewDidLoad and viewWillAppear timing, code you can't test without UIKit, merge conflicts between engineers, and navigation hard-wired through prepare(for:). The fix is to pull presentation into a ViewModel, navigation into a router, and business rules into services or interactors behind protocols. The cost of extracting is more types and wiring, so I start with the screens that change most.",
+        "UIViewController already owns lifecycle, the view hierarchy, layout and interaction handling. MVC adds presentation logic, business orchestration and navigation to the same class, so it becomes the bottleneck everything flows through. The symptoms are 1,500-line controllers, logic tied to viewDidLoad and viewWillAppear timing, code you can't test without UIKit, merge conflicts and navigation wired through prepare(for:). Still, a 1,500-line controller is a signal to investigate rather than proof that a specific architecture is needed. Before converting to MVVM, isolate pure logic, side effects and cohesive UI components, then add a ViewModel or router where churn and risk justify the extra indirection.",
       study: [.mvc]),
     .init(
       id: 2, priority: .p0,
       question: "Compare MVC, MVVM and VIPER. When would you choose each?",
       expected: "Responsibility boundaries, data flow, complexity",
       answer:
-        "In MVC the controller mediates between model and view and tends to own everything. In MVVM the view binds to state a ViewModel exposes, so presentation logic is testable without UIKit. VIPER adds explicit view contracts and splits business orchestration (Interactor) from presentation (Presenter), with a Router for navigation. MVVM with a router is my production default; MVC is the exception, for simple static screens like Settings; VIPER is for components with several independent reasons to change, such as a contact picker. The trade is boilerplate against isolation. I ask about domain, lifespan and team before picking, and I don't put VIPER on a settings screen.",
+        "In MVC the controller mediates between model and view and tends to own everything. In MVVM the view binds to state a ViewModel exposes, so presentation logic is testable without UIKit. VIPER adds explicit view contracts and splits business orchestration (Interactor) from presentation (Presenter), with a Router for navigation. MVVM with a router is my production default; MVC is the exception, for thin static screens like Settings. Reach for VIPER when business rules and UI change on independent axes (pricing, eligibility, privacy rules), multiple data sources need orchestration, or a complex UIKit flow like a contact picker or checkout needs strict independent testing. On a CRUD or display screen, VIPER is pure ceremony, so skip it.",
       study: [.mvc, .mvvm, .viper]),
     .init(
       id: 3, priority: .p0,
       question: "How do you prevent Massive ViewModels?",
       expected: "Interactors, use cases, service abstractions",
       answer:
-        "Keep the ViewModel to presentation: state, intents, formatting. Business rules move into interactors or use cases, data access into repositories behind protocols, navigation into a router, and reusable formatting into small pure types. Large screens get child ViewModels per region. The warning sign isn't line count, it's multiple independent reasons to change, or a ViewModel test that needs stubs for the database, network and analytics. At that point introduce an interactor, or go to VIPER for that component. Each split costs a type and an indirection, so I only extract where the ViewModel has a second reason to change.",
+        "Diagnose why the ViewModel bloated before splitting it, because different causes need different cuts. Domain orchestration and business rules belong in interactors or use cases, data access in repositories behind protocols, navigation in a router, and derived formatting in small pure types. Large multi-region screens need child ViewModels per region rather than one giant model. Slapping VIPER onto a ViewModel bloated by UI formatting just scatters the same mess across five files. The real warning sign is multiple independent reasons to change, or a test requiring database, network and analytics stubs. Each split adds a type and indirection, so extract only along a real axis of change.",
       study: [.mvvm, .viper]),
     .init(
       id: 4, priority: .p0,
       question: "How do you implement navigation independently of screens?",
       expected: "Router, Coordinator, deep linking",
       answer:
-        "Screens report intent through a closure or delegate (\"user picked a contact\") and never construct or push the next screen. A router or coordinator owns construction and transitions. Model destinations as a Route enum: a deep link parses into routes, and the coordinator builds the right stack from them. In SwiftUI the router owns a NavigationStack path. The two things people miss: back-swipe and interactive dismissal bypass your finish callbacks, so child coordinators leak unless you observe the navigation controller; and the router must be injectable so you can test it. The cost is another object per flow and lifecycle bookkeeping; for a single list-to-detail screen I skip it.",
+        "Screens report intent through a closure or delegate (\"user picked a contact\") and never construct or push the next screen. A router or coordinator owns construction and transitions, modeling destinations as a Route enum so deep links build the right stack. In SwiftUI the router owns a NavigationStack path. Back-swipe and interactive dismissal bypass finish callbacks unless you observe the navigation controller delegate. In production, also handle deferred deep links across login, modal collisions where UIKit drops a present over an active sheet, and async route lookups before pushing. Inject the router protocol so tests verify routes without UIKit. The cost is another object per flow and lifecycle bookkeeping, so skip coordinators on a simple list-to-detail screen.",
       study: [.coordinator]),
     .init(
       id: 5, priority: .p0,
       question: "How would you architect a large iOS application from scratch?",
       expected: "Feature modules, layering, dependency graph",
       answer:
-        "Separate the kinds of scale first: domain complexity, runtime scale, team structure and how the product will evolve. MVVM versus VIPER only answers how presentation is organized. Then size the structure to the team: one or two engineers can ship SwiftUI with @Observable models and little ceremony; a single team with many screens wants MVVM with injected dependencies and navigation outside the views; several teams need feature packages behind interfaces. At that scale, a domain layer holds models and ports (protocols). A data layer holds repositories, networking and persistence behind those ports. Feature modules each have an interface and an implementation, using MVVM with a router inside and VIPER where complexity warrants. One composition root builds the graph with scopes for app, user session and screen. Enforce the rules with the module graph, not wiki pages. What I'd skip on day one: physical modules before there's ownership or build pain to justify them.",
+        "Separate domain complexity, runtime scale, team structure and evolution first; MVVM versus VIPER only settles presentation. Size the graph to the team: a pair can ship SwiftUI with @Observable models; a single team wants MVVM with injected dependencies and routers; several teams need feature packages split into interface and implementation modules wired at a composition root. Enforce boundaries with the module graph rather than wiki pages. Watch the year-two failure modes: a shared CoreInterfaces module can bloat into a monolith that triggers full rebuilds on every PR, and one giant composition root becomes a merge bottleneck. Split interfaces by domain, decentralize screen creation through feature factories, and skip physical modules until ownership or build pain earns the setup cost.",
       study: [.featureModules, .decoupledLayers, .dependencyInjection]),
     .init(
       id: 15, priority: .p0,
@@ -99,21 +99,21 @@ extension PrepQuestion {
       question: "How would you migrate a legacy MVC application to MVVM?",
       expected: "Incremental migration, regression prevention",
       answer:
-        "Incrementally, never as a big-bang rewrite. Start where churn and bugs are highest. Write characterization tests around current behavior first. Extract a ViewModel behind the same view controller, one responsibility per PR, so behavior stays identical. Introduce routers at flow boundaries. Put risky flows behind feature flags and watch crash and engagement metrics. Leave stable, rarely touched screens alone. The goal is lower cost of change where the team actually works, not architectural uniformity.",
+        "Don't mechanically convert view controllers into MVVM. First add characterization tests around critical journeys and map churn, async races and shared mutable state. Extract in lowest-risk order: pure computation and validation, then networking and persistence side effects, then cohesive UI components, then presentation state into a ViewModel, and finally navigation into a coordinator if justified. Treat that sequence as a default: if database queries stall the main thread, isolate persistence first; if five engineers collide on one controller, split feature boundaries first; if async callbacks race, fix state ownership first. Leave stable screens alone and ship risky cuts behind feature flags. The cost is mixed patterns mid-migration, which beats a risky rewrite.",
       study: [.mvc, .mvvm]),
     .init(
       id: 7, priority: .p0,
       question: "How do you manage shared state across multiple screens?",
       expected: "Source of truth, observation, consistency",
       answer:
-        "One source of truth per piece of data, owned at the right scope: a store or repository for the user session, not a copy per screen. Screens observe it (@Observable, Combine or notifications) and render value snapshots. Writes go through one API so invariants live in one place. With a database, the database is the truth and the UI observes change notifications. Never pass mutable models between view controllers; that's how two tabs end up disagreeing. The cost is an observation layer and discipline about writes; the alternative is screens that quietly disagree.",
+        "Separate persisted domain truth from ephemeral cross-screen UI state such as drafts, selection or optimistic writes in flight. Give each piece one owner at the right scope: a database or session store, never mutable copies passed between view controllers. Writes go through one API so invariants stay in one place, and screens observe value snapshots via @Observable, Combine or database change notifications. Watch observation fan-out at scale: five screens observing raw tables can trigger main-thread query storms unless you scope queries and debounce or project reads. The cost is an observation layer and write discipline; the alternative is tabs that quietly disagree.",
       study: [.stateManagement, .repository]),
     .init(
       id: 8, priority: .p0,
       question: "How do you decouple features from databases and networking?",
       expected: "Protocols, repositories, dependency inversion",
       answer:
-        "Features depend on domain protocols, not on Core Data or URLSession. Repositories in a data module implement those protocols and map DTOs and managed objects into plain domain structs at the boundary. The composition root injects the concrete implementations. The payoff: features test with in-memory fakes, and storage or identity migrations happen behind the repository without touching UI code. I'd skip the protocol for a dependency that will never change, since the cost is mapping code at every boundary.",
+        "Features depend on domain protocols rather than Core Data, SQLite or URLSession. Repositories in a data module implement those ports and map DTOs and storage records into plain domain structs at the boundary, while the composition root injects real implementations and tests use in-memory fakes. Separate repositories break atomicity when one action must write domain state and an outbox entry together, so share a transaction boundary or Unit of Work. On large result sets, paginate or window queries instead of eagerly mapping thousands of rows into value structs. Skip the protocol for a dependency that will never change, since boundary mapping has a real maintenance cost.",
       study: [.repository, .decoupledLayers, .protocolOriented]),
     .init(
       id: 9, priority: .p1,
@@ -127,7 +127,7 @@ extension PrepQuestion {
       question: "How do you structure SwiftUI versus UIKit applications?",
       expected: "State ownership, lifecycle, observation",
       answer:
-        "In SwiftUI, views are values and the question is state ownership: @State for local state, @Observable models owned once and passed down, @Environment for dependencies, and navigation as data in a path owned by a router. In UIKit, the view controller lifecycle is the center, so MVVM with a router and explicit bindings keeps it thin. Share the domain and data layers between both, and bridge with representables where needed. I don't force a ViewModel onto every SwiftUI view; small views with local @State stay simple. The cost of mixing both is two ways to bind and navigate, so I keep the bridge thin and owned by one team.",
+        "In SwiftUI, views are values and the core question is state ownership: @State for local state, @Observable models owned once (or ObservableObject when supporting iOS 16), @Environment for dependencies, and a router owning NavigationStack path. In UIKit, MVVM with a router keeps view controllers thin. Share domain and data layers between both. In hybrid apps, keep UINavigationController hosting UIHostingController as the root navigation shell when you need deterministic transitions and deep-link control, and test UIHostingController self-sizing carefully inside collection cells. Skip ViewModels on tiny SwiftUI views. Mixing both costs two binding and navigation models, so keep the bridge thin and owned by one team.",
       study: [.declarative, .stateManagement]),
     .init(
       id: 11, priority: .p1,
@@ -225,7 +225,7 @@ extension PrepQuestion {
       question: "What problems do singletons introduce?",
       expected: "Shared services, hidden dependencies",
       answer:
-        "Hidden dependencies that aren't in any signature. Global mutable state shared between tests, which makes them order-dependent and breaks parallel runs. Process-long lifetime: logout can race a background save and leak data across accounts, and multiple accounts become impossible. One instance is fine; global access is the problem. Migrate with a protocol and default-argument injection, call site by call site, and scope user data to a session.",
+        "Hidden dependencies that aren't in any signature. Global mutable state shared between tests, which makes them order-dependent and breaks parallel runs. Process-long lifetime: logout can race a background save and leak data across accounts, and multiple accounts become impossible. One instance is fine; global access is the problem. Migrate with a protocol and default-argument injection, call site by call site, and scope user data to a session. Pair default arguments with a CI ratchet—a SwiftLint rule, allowlist, or deprecation warning on `.shared`—otherwise new callers quietly reintroduce the singleton and the migration stalls forever.",
       study: [.serviceVsSingleton]),
     .init(
       id: 31, priority: .patterns, topic: "State machine",

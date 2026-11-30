@@ -130,7 +130,7 @@ extension PatternLesson.Comparison {
       .init(
         label: "MVVM + Router",
         values: [
-          "Production default, and as soon as there are collections or complex elements. With @Observable it needs no binding framework, so it stays light"
+          "Production default: isolates presentation logic (testable without UIKit) and navigation (reusable screens) from view lifecycle without VIPER's ceremony, and @Observable avoids RxSwift/Combine binding overhead"
         ]),
       .init(label: "VIPER", values: ["Adopt selectively, for complex features"]),
       .init(
@@ -240,7 +240,7 @@ extension PatternLesson.Comparison {
         label: "Consistent conventions", values: ["Predictable code generation across features"]),
       .init(
         label: "The limit",
-        values: ["Needless indirection confuses AI too. Meaningful boundaries, not more classes"]),
+        values: ["Extra pass-through layers fragment context and cause partial edits. Meaningful boundaries, not more classes"]),
     ])
 
   /// Where one AI change ("change contact selection behavior") lands in each architecture.

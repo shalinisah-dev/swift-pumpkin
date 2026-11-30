@@ -61,7 +61,8 @@ extension DesignWalkthrough {
       .init(
         title: "What makes it staff-level",
         points: [
-          "Name the metrics you'd ship with: time to first content, hitch rate, pagination error rate, image cache hit rate.",
+          "Name the metrics you'd ship with: time to first content, hitch rate, pagination error rate, image cache hit rate, and OOM-free sessions.",
+          "Instrument scroll hitches and main-thread hangs with MetricKit and OSSignposter so regressions show up in telemetry before users complain.",
           "Discuss server-driven layout versus client templates, and what that does to release velocity and experimentation.",
           "Decide what may be cached on disk and for how long, and how that interacts with privacy and logout.",
         ]),
@@ -109,6 +110,8 @@ extension DesignWalkthrough {
           "Out-of-order delivery: solved by sequence numbers and gap detection.",
           "Edits and deletes racing: the server is the authority; deletes are tombstones so they propagate.",
           "Attachments: upload first with a resumable background session, then send a message that references the uploaded media id.",
+          "SQLite WAL contention and Data Protection: enable WAL mode with a busy timeout, and use AfterFirstUnlock (not Complete) on the outbox database so background wakes while locked don't crash.",
+          "Background expiration and Jetsam: wrap outbox drains in beginBackgroundTask or BGTaskScheduler with an expiration handler, and bound batch size so iOS doesn't kill the process for memory.",
         ]),
       .init(
         title: "What makes it staff-level",
@@ -129,17 +132,17 @@ extension DesignWalkthrough {
       .init(
         title: "The numbers that drive the design",
         points: [
-          "A decoded bitmap costs width × height × 4 bytes. A 4000 × 3000 photo is about 48 MB decoded.",
-          "Downsampled to a 300 × 300 pt thumbnail at 3x (900 × 900 px), it's about 3.2 MB. Downsampling is the single biggest win.",
+          "A decoded sRGB bitmap costs width × height × 4 bytes (about 48 MB for a 4000 × 3000 photo). Wide Color (Display P3) and 16-bit HDR images can double that to 8 bytes per pixel.",
+          "Downsampled to a 300 × 300 pt thumbnail at 3x (900 × 900 px), sRGB drops to about 3.2 MB. Downsampling is the single biggest win.",
         ]),
       .init(
         title: "Pipeline",
         points: [
           "Request: URL plus target size.",
           "Memory cache of decoded, downsampled images keyed by URL and size, cleared on memory warnings.",
-          "Disk cache of the original bytes with a size cap and LRU eviction, honoring HTTP cache headers.",
+          "Disk cache of the original bytes in Caches with a size cap and LRU eviction, honoring HTTP cache headers and tolerating iOS purging storage under pressure.",
           "Network via URLSession, coalescing duplicate in-flight requests for the same URL.",
-          "Decode and downsample off the main thread with ImageIO thumbnails, then deliver on the main actor.",
+          "Decode and downsample off the main thread with ImageIO thumbnails or UIImage.preparingForDisplay(), then deliver on the main actor.",
         ]),
       .init(
         title: "Cell reuse and cancellation",
@@ -195,6 +198,7 @@ extension DesignWalkthrough {
         points: [
           "On launch and on returning to the foreground, after local edits (debounced), on a silent push, and opportunistically in background refresh.",
           "Deletes propagate as tombstones, garbage-collected only after every device has synced past them.",
+          "Handle iOS background constraints: checkpoint change tokens per page inside BGTaskScheduler expiration handlers, bound batch memory against Jetsam kills, and avoid NSFileProtectionComplete on databases accessed during locked background sync.",
         ]),
       .init(
         title: "What makes it staff-level",

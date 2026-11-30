@@ -486,7 +486,7 @@ extension PatternID {
             "@MainActor", "UI state and anything touching UIKit or SwiftUI",
             "@MainActor @Observable"),
           role("actor", "Shared mutable state off the main thread", "actor ThanksRepository"),
-          role("Sendable", "Values safe to share across domains", "structs, enums, final classes"),
+          role("Sendable", "Values safe to share across domains", "value types, immutable final classes"),
           role(
             "Structured tasks", "Child work that's cancelled with its parent",
             "async let, TaskGroup, .task"),
