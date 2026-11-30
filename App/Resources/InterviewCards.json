@@ -86,25 +86,25 @@
    "kind": "indirect",
    "round": "systemDesign",
    "question": "Your VIPER app has grown deeply nested business flows like login, onboarding and checkout, and many teams build on it. What starts to hurt next?",
-   "answer": "App state still follows the view tree. VIPER fixes separation and testing, but there's no place for logic without a screen, so flow decisions leak into presenters. I'd route on business state instead of screens, starting with one workflow such as login rather than the whole app. A deep logic tree can then sit over a shallow view hierarchy, which keeps transitions simple and lets teams own whole subtrees. If regressions clustered in rendering instead of workflow transitions, I'd stay on VIPER."
+   "answer": "VIPER is screen-scoped, so three things start to hurt: cross-screen workflow state (auth, onboarding, checkout) leaks into presenters, five-file boilerplate taxes simple screens, and one composition root plus shared interfaces become build and merge bottlenecks. You don't need RIBs to fix this: pull flow state into session-scoped state machines and coordinators, split teams into feature interface and implementation modules, and use compile-time DI. Reach for RIBs only when many hierarchical business subtrees share one canvas, because its framework ceremony costs a steep ramp-up."
   },
   {
    "kind": "direct",
    "round": "systemDesign",
-   "question": "In RIBs, the architecture very large apps grew out of VIPER, why would a node have no view at all?",
-   "answer": "Some states are pure business logic, like logged in versus logged out, and only decide which child to show. A viewless node owns that decision and presents its children through the parent's view controller. The gotcha is cleanup. Nothing removes those views for you, so its detach hook, like `willResignActive()`, must dismiss its children's screens or stale screens stay on the stack."
+   "question": "Why would a flow or business-logic node have no view controller at all, and what's the cleanup gotcha?",
+   "answer": "Some states are pure session logic with no screen of their own, like LoggedIn deciding between Onboarding, Home or Force-Update while owning user-scoped services. Borrowing the parent's view controller avoids piling up empty container VCs. The gotcha is teardown: UIKit automatically removes child views when a view controller pops, but detaching a viewless node (or session coordinator on logout) does not. Its teardown hook must explicitly dismiss any screens it presented, or stale logged-in screens stay stuck on the stack."
   },
   {
    "kind": "indirect",
    "round": "coding",
-   "question": "In a RIBs-style tree, a child node needs the signed-in player's name. A teammate wants an optional on a shared object. What do you do instead?",
+   "question": "A child feature module needs the signed-in user's name. A teammate wants an optional property on a shared object. What do you do instead?",
    "answer": "Pass it into the child's builder at build time, like `build(withListener: self, playerName: name)`. The value is fixed for the module's lifetime, and the child never handles nil for a problem it doesn't own. Resolve values as early as you can. The child declares a dependency protocol and the parent's component satisfies it, so the compiler checks the wiring instead of a runtime lookup."
   },
   {
    "kind": "indirect",
    "round": "systemDesign",
-   "question": "Beyond VIPER (RIBs-style): about 40 teams ship into one app, and one feature's failure must not block the core flow. How do you structure the modules?",
-   "answer": "I'd split core from optional, because a feature failure should only reach the core through one door. A small core, like login, session and the main job flow, stays under strict review. Every other feature is a plugin that implements a core plugin-point protocol behind a feature flag. In an incident I switch off one feature, say the map, and the core flow still works. The cost is more boilerplate and slower core reviews, which I accept because the core must never block."
+   "question": "About 40 teams ship into one iOS app, and a broken optional feature must never block the core flow. How do you isolate it?",
+   "answer": "Three options. Core plus plugin protocols behind feature flags enforces one-way dependencies so switching off a broken feature can't break core, at the cost of plugin boilerplate and shared process crashes. Server-driven UI enables instant rollback without a release, but struggles with offline or rich native flows. Separate extensions give true crash isolation, with UX and IPC friction. Assuming one native app, I'd pick core-plus-plugins with crash-loop kill switches and strict core review, reserving server-driven UI for high-churn promo surfaces."
   }
  ],
  "coordinator": [
