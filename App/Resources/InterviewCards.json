@@ -22,7 +22,7 @@
    "kind": "indirect",
    "round": "systemDesign",
    "question": "When would you move a team off plain MVC, and how?",
-   "answer": "When the pain is structural, not cosmetic. Signals: navigation decisions scattered across view controllers, business rules duplicated between screens, several engineers colliding in the same files. Address each signal directly. Use coordinators for flow, shared model objects for rules, and feature modules for ownership. Migrate screen by screen behind the same interfaces. A big-bang rewrite to a new architecture rarely pays back."
+   "answer": "When keeping it consistent costs more than adding structure, and before view controllers get massive. The signals: business logic tied to UIKit or the lifecycle, complex state transitions, tests that must load view controllers, navigation coupled across screens, and repeated regressions. Team size multiplies these; it doesn't decide. Then I name the real pain points, set principles like state ownership and dependency direction before picking a pattern, pilot one representative feature, and migrate incrementally while MVC coexists, with templates and test utilities as a paved road. I standardize boundaries more than patterns."
   }
  ],
  "mvvm": [

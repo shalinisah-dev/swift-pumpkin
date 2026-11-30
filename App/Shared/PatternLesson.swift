@@ -155,6 +155,37 @@ extension PatternLesson.Comparison {
         label: "Static informational sheet", values: ["Data is passed in and rendered directly"]),
     ])
 
+  /// When a team should move off plain MVC: signals and the structural response to each.
+  static let moveOffMVC = PatternLesson.Comparison(
+    title: "When to move a team off plain MVC",
+    columns: [.init(name: "Architectural response", flow: [], note: "")],
+    rows: [
+      .init(
+        label: "Business logic depends on UIKit or the view lifecycle",
+        values: ["Extract headless services and domain logic"]),
+      .init(
+        label: "Presentation logic has complex state transitions",
+        values: ["Introduce MVVM or a dedicated state machine"]),
+      .init(
+        label: "Testing business behavior requires loading view controllers",
+        values: ["Separate the logic and inject dependencies"]),
+      .init(
+        label: "Navigation is tightly coupled across screens",
+        values: ["Introduce coordinators or routers"]),
+      .init(
+        label: "Several engineers or teams keep modifying the same components",
+        values: ["Establish feature and module boundaries"]),
+      .init(
+        label: "Features have independent lifecycles or dependency scopes",
+        values: ["Introduce feature-scoped architecture"]),
+      .init(
+        label: "Changes keep causing unintended regressions",
+        values: ["Explicit state ownership, contracts and testable boundaries"]),
+      .init(
+        label: "The roadmap brings substantial complexity",
+        values: ["Add the right boundaries before coupling accumulates"]),
+    ])
+
   /// Refactoring a massive view controller: a default order by risk, not a rule.
   static let extractionOrder = PatternLesson.Comparison(
     title: "Untangling a massive view controller",

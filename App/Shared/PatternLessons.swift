@@ -39,6 +39,9 @@ extension PatternID {
           "Why: injection makes its dependencies swappable, but the class still does every job. It still changes for every reason, and its logic still only runs inside UIKit.",
           "Use MVVM from day one, even on your own, for messaging, social feeds, sign-in and onboarding, search, checkout, offline support, or any screen fed by several async sources. Their state is complex and keeps changing.",
           "A few simple screens can stay MVC inside an MVVM app, as long as they get their dependencies and navigate the same way as every other screen. Just don't make MVC the default for a large UIKit app.",
+          "Team size is a multiplier, not the deciding factor. Two people building encrypted messaging may need stronger boundaries than twenty people maintaining simple CRUD screens.",
+          "Don't add a ViewModel that only forwards calls between a view controller and a service. That's indirection without a real separation of responsibilities.",
+          "Standardize boundaries more than patterns. One app can have MVC screens, MVVM features and state machines for complex flows. What must stay consistent is where business logic lives, who owns state, how dependencies are resolved and how behavior is tested.",
           "MVVM is cheap to adopt: no binding framework, just a class the view reads from. MVC costs even less, which is why it only wins on screens with no logic to move.",
         ],
         example: .init(
@@ -62,7 +65,37 @@ extension PatternID {
                 """#)
           ],
           footnote: "MVC is reasonable when the controller is genuinely thin."),
-        moreComparisons: [.mvcIsEnough, .extractionOrder]
+        executionFlows: [
+          .init(
+            title: "Moving a team off plain MVC",
+            steps: [
+              (
+                "Find the pain",
+                "Use regression history, testing friction, dependency graphs and upcoming product work."
+              ),
+              (
+                "Set principles",
+                "State ownership, dependency direction, lifecycle and module responsibilities, before choosing a pattern."
+              ),
+              (
+                "Pilot",
+                "One representative feature: complex enough to prove the approach, contained enough to limit risk."
+              ),
+              (
+                "Migrate gradually",
+                "MVC and the new structure coexist. Extract services, inject dependencies, move presentation logic where it pays."
+              ),
+              (
+                "Pave the road",
+                "Reference implementations, templates, test utilities and clear guidelines, so nobody has to be an architecture expert."
+              ),
+              (
+                "Measure",
+                "Regression rate, testability, onboarding friction, implementation effort and build time."
+              ),
+            ])
+        ],
+        moreComparisons: [.mvcIsEnough, .moveOffMVC, .extractionOrder]
       )
     case .mvvm:
       PatternLesson(
