@@ -16,7 +16,7 @@
    "kind": "indirect",
    "round": "coding",
    "question": "You inherit a 1,500-line view controller. What do you extract first, and why in that order?",
-   "answer": "Extract by value, not by line count. First, business logic and networking go into model-layer objects, because that's what you most need to test. Second, `UITableViewDataSource` goes into its own type. Third, independent regions of the screen become child view controllers via `addChild(_:)`. Do it one slice per PR, with characterization tests first, so behavior never changes during the move."
+   "answer": "I wouldn't start by converting it to MVVM. First I cover the critical user journeys with tests and map async work, lifecycle dependencies and shared state. Then I extract by risk: pure validation and transformation logic, networking and persistence behind boundaries, self-contained subviews, presentation state into a ViewModel, and navigation last, only if it's complex. That order is a default: if database work stalls the main thread, isolate persistence first. 1,500 lines is a signal to investigate, not proof you need a new architecture."
   },
   {
    "kind": "indirect",

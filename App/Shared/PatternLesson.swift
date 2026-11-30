@@ -155,6 +155,38 @@ extension PatternLesson.Comparison {
         label: "Static informational sheet", values: ["Data is passed in and rendered directly"]),
     ])
 
+  /// Refactoring a massive view controller: a default order by risk, not a rule.
+  static let extractionOrder = PatternLesson.Comparison(
+    title: "Untangling a massive view controller",
+    columns: [.init(name: "Why this order", flow: [], note: "")],
+    rows: [
+      .init(
+        label: "First: cover critical user journeys with tests",
+        values: [
+          "Map async work, lifecycle dependencies and shared mutable state before moving anything"
+        ]),
+      .init(
+        label: "1. Pure computation, validation and transformation",
+        values: ["Low risk. Easy to characterize and unit test without UIKit"]),
+      .init(
+        label: "2. Networking, persistence and other side effects",
+        values: ["Establishes dependency boundaries and makes tests deterministic"]),
+      .init(
+        label: "3. Independent UI components",
+        values: ["Cohesive views with clear inputs and callbacks; screen behavior stays the same"]),
+      .init(
+        label: "4. Presentation logic and state transitions",
+        values: ["With dependencies isolated, a testable ViewModel or presenter where warranted"]),
+      .init(
+        label: "5. Navigation and feature orchestration",
+        values: ["A coordinator, if navigation complexity or reuse justifies it"]),
+      .init(
+        label: "The order is a default",
+        values: [
+          "Main-thread stalls from the database: isolate persistence first. Five engineers in one file: split by feature first. Inconsistent UI from async callbacks: fix state ownership first. Stable, rarely touched: extract as features land"
+        ]),
+    ])
+
   /// Why AI-assisted development strengthens the case for structure and tests.
   static let aiReadyArchitecture = PatternLesson.Comparison(
     title: "Architecture when AI edits the code",

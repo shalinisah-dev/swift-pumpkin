@@ -62,7 +62,7 @@ extension PatternID {
                 """#)
           ],
           footnote: "MVC is reasonable when the controller is genuinely thin."),
-        moreComparisons: [.mvcIsEnough]
+        moreComparisons: [.mvcIsEnough, .extractionOrder]
       )
     case .mvvm:
       PatternLesson(
