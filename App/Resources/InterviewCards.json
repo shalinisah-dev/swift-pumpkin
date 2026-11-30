@@ -10,7 +10,7 @@
    "kind": "indirect",
    "round": "systemDesign",
    "question": "Two tabs show the same notes. You edit in one and the other shows stale data. What's wrong with the design?",
-   "answer": "Each screen got its own copy of the data, so there's no single source of truth. In MVC this is the real scaling problem, more than file size. Make one model object own the notes and have both screens observe it, through a delegate, a notification or `@Observable`. One writer, many readers. View controllers render state they don't own and never push data into each other."
+   "answer": "Each screen holds its own copy of the notes, so there's no single source of truth and every edit has to be pushed by hand. I'd first check who writes the notes today, because two copies also mean two writes that can diverge. Then I'd make one store object own the notes and have both screens observe it through `@Observable`, a delegate or a notification. View controllers render state they don't own and never push data into each other. I'd fix ownership before touching file size."
   },
   {
    "kind": "indirect",
@@ -36,7 +36,7 @@
    "kind": "indirect",
    "round": "coding",
    "question": "The model changes from network updates while the screen is visible. How does your view model keep the view in sync?",
-   "answer": "Observe it, and update on the main actor. Network updates arrive off-main, so the view model hops to `@MainActor` before mutating state. In SwiftUI, an `@Observable` view model re-renders exactly the views that read the changed properties. In UIKit, use `withObservationTracking` to re-run your render function, or Combine `@Published` on older targets. MVVM itself doesn't require any binding framework."
+   "answer": "Network updates arrive off the main actor, so the view model applies them on `@MainActor` and the view never renders a half-updated state. In SwiftUI, an `@Observable` view model invalidates only the views that read the changed properties. In UIKit I'd use the same `@Observable` model: iOS 26 tracks reads in `updateProperties()` and layout methods automatically, and on earlier targets I'd use `withObservationTracking` or a closure. I wouldn't let the network layer mutate view state directly, because then ordering bugs have no single owner."
   },
   {
    "kind": "indirect",
@@ -48,13 +48,13 @@
    "kind": "indirect",
    "round": "systemDesign",
    "question": "Your team wants MVVM but refuses to adopt a reactive framework. Is that viable?",
-   "answer": "Yes. Observation ships with Swift: `@Observable` needs no third-party framework, and a plain `onChange` closure works on any deployment target. Immutable models handed in through `init` need no binding at all. The real decision is how state reaches the view on your minimum OS version, not whether to adopt a reactive library you'll carry for years."
+   "answer": "Yes, because observation ships with the platform. On iOS 17 and later an `@Observable` view model needs no third-party framework, and a plain `onChange` closure works on any target. Immutable models passed through `init` need no binding at all. The real decision is how state reaches the view on our minimum OS version. A reactive library is a long-term dependency the whole team must learn, so I'd only adopt one for stream-shaped work like debounced search."
   },
   {
    "kind": "indirect",
    "round": "systemDesign",
    "question": "A year after moving to MVVM, view models are 800 lines. What went wrong?",
-   "answer": "The view model became the new massive view controller: networking, persistence and business rules moved in. Keep it to presentation state and user intents on the main actor. Move resource access, business rules and state machines into domain services or interactors behind protocols, so each concern has one owner. In review, a view model that touches `URLSession` or the database directly is the red flag."
+   "answer": "The line count alone doesn't tell me much, so I'd look at what keeps changing the file. If networking, persistence or business rules moved in, the view model became the new massive view controller. I'd keep it to presentation state and user intents on the main actor, and move rules and resource access into services behind protocols, so each concern has one owner. I wouldn't split it into smaller view models mechanically. In review, a view model touching `URLSession` or the database directly is my signal to act."
   },
   {
    "kind": "indirect",
@@ -68,19 +68,19 @@
    "kind": "direct",
    "round": "coding",
    "question": "What is Passive View, and how does it differ from Supervising Controller?",
-   "answer": "In Passive View the view has zero logic. It forwards input, and the presenter updates the model and sets every widget, like `view.setTitle(_:)`. Supervising Controller lets the view do simple declarative bindings itself, which leaves that code untested. Passive View is more explicit and easier to debug because nothing happens through observers. The cost is a chattier presenter and a fake view in every test."
+   "answer": "In Passive View the view has no logic: it forwards input, and the presenter sets every widget through calls like `view.setTitle(_:)`. Supervising Controller lets the view handle simple declarative bindings itself, which leaves that binding code untested. I'd pick Passive View when display rules are where bugs come from, because everything goes through the presenter and shows up in tests. The cost is a chattier presenter and a fake view in every test."
   },
   {
    "kind": "indirect",
    "round": "coding",
    "question": "You need to unit-test form validation and error display without instantiating UIKit. How do you structure the screen?",
-   "answer": "Use a Humble View. Put validation and display decisions in a presenter and hide the view behind a protocol, like `protocol SignUpView: AnyObject { func showError(_ message: String) }`. In tests a fake view records what the presenter set, so you test the logic with no UIKit. The rule is that anything hard to test gets minimal behavior. The cost is a protocol and a fake per screen."
+   "answer": "I'd put validation and display decisions in a presenter and hide the view behind a protocol, like `protocol SignUpView: AnyObject { func showError(_ message: String) }`. In tests a fake view records what the presenter set, so the logic runs with no UIKit. The view keeps only behavior that's hard to test. If validation rules are shared across screens, I'd pull them into a plain validator, so the presenter only maps results to messages. The cost is a protocol and a fake per screen."
   },
   {
    "kind": "indirect",
    "round": "systemDesign",
    "question": "Two screens show the same model and must both update when it changes. Observer synchronization or explicit flow synchronization?",
-   "answer": "Use observer synchronization when several screens show the same model. Each one just reacts to the model and ignores the others, so adding a third screen costs nothing. The catch is that implicit observer chains are hard to trace and debug. Flow synchronization updates controls explicitly and reads top to bottom, but the code has to know every dependent widget, which breaks down as screens multiply."
+   "answer": "My default is observer synchronization: one model owns the data and each screen reacts to it, so adding a third screen touches nothing else. The risk is implicit chains that are hard to trace when an update fires twice or out of order. Flow synchronization updates controls explicitly and reads top to bottom, but the code must know every dependent widget. I'd only choose it inside a single screen with a few tightly linked controls, where tracing matters more than extension."
   }
  ],
  "viper": [
@@ -88,25 +88,25 @@
    "kind": "direct",
    "round": "systemDesign",
    "question": "Walk through VIPER's roles. Who owns business logic, who decides to navigate, and who performs the transition?",
-   "answer": "The Interactor holds one use case's business logic as a plain object with no UIKit import. The Presenter formats results, handles input and decides when to navigate. The Wireframe, or Router, owns the view controllers and performs the transition. The View is a passive, protocol-backed screen. Entities are plain data that only the Interactor touches. Splitting decide from perform makes navigation logic testable."
+   "answer": "The Interactor holds one use case's business rules with no UIKit import. The Presenter formats results, handles input and decides when to navigate. The Router performs the transition because it owns the view controllers. The View is passive behind a protocol, and Entities are plain data only the Interactor touches. Separating the decision from the transition makes navigation testable without UIKit. The cost is five types per screen, so I'd use it only where a feature has several independent reasons to change."
   },
   {
    "kind": "indirect",
    "round": "systemDesign",
    "question": "The team might replace Core Data next year. How do you keep business logic from depending on the persistence technology?",
-   "answer": "Put a data manager between the Interactor and the store. The Interactor talks to a protocol, like `protocol OrderStore { func fetch() async throws -> [Order] }`, and Core Data stays behind it, so you can swap the store. Never hand managed objects up to the Presenter. Map them into plain structs and let the type system stop persistence types from leaking across boundaries."
+   "answer": "I'd put a seam exactly here, because storage is a likely change and wrapping everything isn't worth it. The Interactor talks to a protocol like `protocol OrderStore { func fetch() async throws -> [Order] }`, and Core Data stays behind it. I'd never hand managed objects up to the Presenter, since they're tied to their context and aren't `Sendable`. I'd map them into plain structs at the boundary, so the compiler stops persistence types from leaking. The cost is mapping code, which I accept only at seams like this."
   },
   {
    "kind": "indirect",
    "round": "systemDesign",
    "question": "Adopting VIPER produced many tiny files per screen and the team is frustrated. How do you adopt it pragmatically?",
-   "answer": "Adopt it incrementally and bend it where it hurts. VIPER does create many small objects, and deviating is fine as long as each piece keeps a single responsibility. Use it for new features instead of rewriting old ones. Build the Interactor first, then the Presenter, then the View, so tested logic exists before any UI. Merging a trivial Presenter into a static screen's View is fine."
+   "answer": "First I'd check whether every screen needed VIPER at all. I use it for features with several independent reasons to change, so simple screens go back to MVVM with a Router. Where VIPER stays, I'd let a trivial Presenter merge into its View, as long as each piece keeps one responsibility. New features adopt it, but I wouldn't rewrite old ones. What must stay consistent is where business logic lives and who owns state, not the file count per screen."
   },
   {
    "kind": "indirect",
    "round": "systemDesign",
-   "question": "You moved a 3,000-line view controller to VIPER, and a few hundred engineers now build on it. What starts to hurt next?",
-   "answer": "App state still follows the view tree. VIPER fixes separation and testing, but business logic leaks into presenters, and there's no way to have a node with logic and no screen. At that scale, route on business state instead of screens. A deep logic tree can then sit over a shallow view hierarchy, which keeps transitions simple and lets teams own whole subtrees."
+   "question": "Your VIPER app has grown deeply nested business flows like login, onboarding and checkout, and many teams build on it. What starts to hurt next?",
+   "answer": "App state still follows the view tree. VIPER fixes separation and testing, but there's no place for logic without a screen, so flow decisions leak into presenters. I'd route on business state instead of screens, starting with one workflow such as login rather than the whole app. A deep logic tree can then sit over a shallow view hierarchy, which keeps transitions simple and lets teams own whole subtrees. If regressions clustered in rendering instead of workflow transitions, I'd stay on VIPER."
   },
   {
    "kind": "direct",
@@ -124,7 +124,7 @@
    "kind": "indirect",
    "round": "systemDesign",
    "question": "Beyond VIPER (RIBs-style): about 40 teams ship into one app, and one feature's failure must not block the core flow. How do you structure the modules?",
-   "answer": "Split core from optional. Keep a small core, like login, session and the main job flow, under strict review. Everything else is a plugin. Core exposes a plugin-point protocol and each feature implements it behind a feature flag. In an incident you switch off one feature, say the map, and the core flow still works. The cost is more boilerplate and slower core reviews. It works because features reach the core only through the plugin protocol, so switching one off can't break core code."
+   "answer": "I'd split core from optional, because a feature failure should only reach the core through one door. A small core, like login, session and the main job flow, stays under strict review. Every other feature is a plugin that implements a core plugin-point protocol behind a feature flag. In an incident I switch off one feature, say the map, and the core flow still works. The cost is more boilerplate and slower core reviews, which I accept because the core must never block."
   }
  ],
  "vip": [
@@ -132,13 +132,13 @@
    "kind": "direct",
    "round": "systemDesign",
    "question": "Trace one user action through the VIP cycle. What types cross each boundary?",
-   "answer": "The view controller calls the Interactor through a `BusinessLogic` protocol, passing a `Request`. The Interactor gets data from a worker, keeps it in its `DataStore`, and sends a `Response` to the Presenter through `PresentationLogic`. The Presenter turns that into a `ViewModel` and calls the view's `DisplayLogic`. Data only flows forward, so each layer is testable with a spy on the next."
+   "answer": "The view controller calls the Interactor through a `BusinessLogic` protocol with a `Request`. The Interactor uses a worker, keeps results in its `DataStore`, and sends a `Response` to the Presenter through `PresentationLogic`. The Presenter maps that to a `ViewModel` and calls the view's `DisplayLogic`. Data only flows forward, so each layer is testable with a spy on the next. The cost is three protocols and three structs per action, so I'd use it only where that traceability is worth the ceremony."
   },
   {
    "kind": "indirect",
    "round": "coding",
    "question": "A selected order must reach the detail scene without the detail screen reaching back into the list. How?",
-   "answer": "Let the Router pass the data. It adopts a `DataPassing` protocol that exposes the scene's `DataStore`. On navigation it reads the source store and writes into the destination's, like `destination.order = source.orders?[selectedRow]`. The detail scene never reaches back to the list. The same code path works whether you navigate by segue or by instantiating the destination and calling `show`."
+   "answer": "I'd let the Router pass the data. It adopts `DataPassing`, which exposes the scene's `DataStore`, and on navigation it copies from source to destination, like `destination.order = source.orders?[selectedRow]`. The detail scene never reaches back to the list, and the same path works for segues or a programmatic `show`. The risk is that a writable `DataStore` becomes shared mutable state, so I'd pass the smallest value the destination needs, often just an identifier."
   },
   {
    "kind": "indirect",
@@ -152,7 +152,7 @@
    "kind": "direct",
    "round": "coding",
    "question": "What problem does the Coordinator pattern solve, and how do child coordinators stay alive and get cleaned up?",
-   "answer": "It stops view controllers from building and presenting the next screen, which welds them to one flow. A coordinator is a plain object that owns the flow instead. Parents keep children in `var childCoordinators: [Coordinator]` so they stay alive. When a child finishes, it tells its parent through a delegate, and the parent removes it. Forget that removal and you leak whole flows."
+   "answer": "It stops view controllers from building and presenting the next screen, which welds each one to a single flow. A coordinator is a plain object that owns the flow instead. Parents keep children in `var childCoordinators: [Coordinator]` so they stay alive, and remove them when the child reports it's done. Forget that removal and you leak whole flows. I'd add coordinators when navigation is reused or conditional; for a linear two-screen flow, a closure from the parent is cheaper."
   },
   {
    "kind": "indirect",
@@ -164,7 +164,7 @@
    "kind": "indirect",
    "round": "systemDesign",
    "question": "An edit-profile screen needs to save via an API call. Does the POST belong in the view controller?",
-   "answer": "No, and not in the coordinator either. The view controller reports \"save tapped\" with the edited values. The view model or an interactor performs the save through a repository. The coordinator only decides what happens next: dismiss, or show login if the session expired. Keeping \"who changes data\" apart from \"who navigates\" stops the coordinator becoming a god object."
+   "answer": "No, and not in the coordinator either. The view controller reports “save tapped” with the edited values. The view model or an interactor performs the save through an injected API client. The coordinator only decides what happens next: dismiss, or show login if the session expired. I keep “who changes data” apart from “who navigates”, because a coordinator that also saves can't be tested without a network and grows with every feature."
   }
  ],
  "unidirectional": [
@@ -172,7 +172,7 @@
    "kind": "direct",
    "round": "systemDesign",
    "question": "Explain TCA's State, Action, Reducer, Store and Effects. What do you gain, and what does it cost?",
-   "answer": "`State` is a value type, `Action` is an enum of everything that can happen, and the `Reducer` mutates state and returns `Effect`s, like network calls, that feed actions back in. The `Store` runs the loop. You get one consistent way to change state, exhaustive tests and features that compose. The cost is more setup than plain SwiftUI and a framework the whole team must learn. It works because state changes only inside the reducer, so every change is an action you can log, replay and test."
+   "answer": "`State` is a value type, `Action` is an enum of everything that can happen, and the `Reducer` mutates state and returns `Effect`s that feed actions back in, while the `Store` runs the loop. Because state only changes inside the reducer, every change is an action you can log, replay and test. The cost is more setup than plain SwiftUI and a dependency the whole team must learn. I'd adopt it for event-heavy async features, not as an app-wide default."
   },
   {
    "kind": "indirect",
@@ -190,7 +190,7 @@
    "kind": "indirect",
    "round": "systemDesign",
    "question": "Do you need a Redux-style framework to get one-way data flow in UIKit?",
-   "answer": "No. You can enforce one-way flow with a library like TCA, get it through discipline, or let bindings produce it. Discipline, such as MVC plus a ViewState struct the controller renders, costs extra observation code. Bindings route input into the model and state back out automatically. Pick by how much enforcement your team needs. The Elm and Redux ideas are the same either way."
+   "answer": "No. One-way flow means state changes in one place and the view only renders it. In UIKit I'd keep a `ViewState` struct owned by the view model, send user input in as intents, and have the controller render the whole struct on each change. That gives traceable updates without a dependency. The cost is that nothing enforces it, so I'd back it with review rules and tests. I'd only bring in TCA when many features need composition, effect cancellation and exhaustive tests."
   }
  ],
  "dependencyInjection": [
@@ -204,7 +204,7 @@
    "kind": "indirect",
    "round": "systemDesign",
    "question": "A teammate proposes a global service locator so any class can fetch its dependencies. What's your concern?",
-   "answer": "A locator hides dependencies. Every class depends on the locator itself, and its real needs are scattered across lookup calls instead of visible in `init`. A missing registration only shows up at runtime. It's acceptable for app code you fully control. For shared components other teams reuse, prefer injection. Separating configuration from use matters more than which one you pick."
+   "answer": "My concern is the cost of change. A locator hides each class's real needs behind lookup calls, so reading `init` no longer tells you what a type touches. A missing registration fails at runtime instead of at build, and every test shares one global registry. So I'd say no to the global locator and inject through `init`. If the team wants a container like Swinject, I'd allow it only at the composition root, which keeps the convenience in one file and the dependencies visible everywhere else."
   },
   {
    "kind": "indirect",
@@ -218,7 +218,7 @@
    "kind": "direct",
    "round": "swift",
    "question": "some versus any: what's the real difference, and which should be your default?",
-   "answer": "Default to generics or `some P`, and use `any P` only when you need to mix concrete types at runtime. An `any P` is an existential box. It may heap-allocate, its calls can't be specialized, and protocols with associated types get awkward. The explicit `any` keyword exists to make that cost visible. Use `some` when one concrete type is fixed at compile time. `some` is fast because the compiler knows the concrete type, so it can specialize and inline calls."
+   "answer": "I default to `some P` or generics, and use `any P` when the concrete type really varies at runtime. An `any P` is an existential box, which may heap-allocate and keeps calls from being specialized. The explicit `any` keyword exists to make that cost visible. `some P` keeps the concrete type known to the compiler, so it can specialize and inline. For an injected service doing I/O, I'd still accept `any`, because the box costs little next to the work behind it."
   },
   {
    "kind": "indirect",
@@ -238,19 +238,19 @@
    "kind": "direct",
    "round": "systemDesign",
    "question": "Facade versus Gateway: what's the difference, and who writes each?",
-   "answer": "A Facade simplifies a complex API, and the provider usually writes it for every consumer. A Gateway is written by the client for its own needs. It wraps an external system behind an interface in your app's terms, like `protocol PaymentsGateway`, and translates calls both ways. Wrapping any foreign API this way pays off, because swapping vendors then touches one type. Use a gateway for any API you don't control; the cost is a translation layer you keep in sync with the vendor."
+   "answer": "A facade simplifies a complex subsystem for every caller, and whoever owns that subsystem usually writes it. A gateway is written by the consumer for its own needs: `protocol PaymentsGateway` speaks my app's terms and translates to the vendor's. I'd write gateways for volatile vendor SDKs, like payments or analytics, where swapping later is plausible. For a stable system API like `FileManager`, the translation layer is cost with no change to absorb."
   },
   {
    "kind": "indirect",
    "round": "systemDesign",
    "question": "A third-party analytics SDK is imported in forty files and now must be replaced. How do you prevent that next time?",
-   "answer": "Wrap it behind a protocol, like `protocol Analytics { func track(_ event: Event) }`, so only one file imports the SDK, and keep the concrete type private behind a factory. Count how many files import each dependency to find where encapsulation is weak. The gotcha is over-wrapping every library, which makes the design rigid. Wrap volatile third-party code first."
+   "answer": "I'd wrap it behind a protocol in my app's terms, like `protocol Analytics { func track(_ event: Event) }`, so only one file imports the SDK. Then I'd migrate the forty call sites incrementally while the old and new paths coexist, and swap vendors once nothing imports the SDK directly. To prevent a repeat, I'd watch how many files import each third-party module. I wouldn't wrap every library, only volatile vendor code, because each wrapper is API you maintain."
   },
   {
    "kind": "indirect",
    "round": "systemDesign",
    "question": "Sibling modules in your Swift package need shared helper APIs, but app clients shouldn't use them. How do you expose them?",
-   "answer": "Mark them `package`. It shares the API across modules in the same package without making it public. Before it, cross-module use meant `public`, so app clients could build unwanted dependencies on internals. Public symbols are also exported from the binary, which adds code size. With `package`, the external surface stays small and you can refactor internals freely."
+   "answer": "I'd mark them `package`, which Swift 5.9 added. Modules in the same package can call them, but code importing the package can't, so app code never builds a dependency on internals you meant to change. Before `package`, sharing across modules meant `public`, which turned helpers into API. I'd still keep the `package` surface small, because sibling modules can couple to it just as tightly as clients would."
   }
  ],
  "repository": [
@@ -258,25 +258,25 @@
    "kind": "direct",
    "round": "systemDesign",
    "question": "What is the Repository pattern, and what does it centralize?",
-   "answer": "A Repository sits between the domain and the data-mapping layer and makes stored objects look like an in-memory collection, like `repo.users(matching: criteria)`. Callers describe what they want declaratively, and the repository's mapping code does the real fetch. Query construction lives in one place, and dependencies point one way. It earns its keep with many entities or heavy querying. Skip it for a single endpoint with no caching, since it's one more layer to maintain."
+   "answer": "In iOS code it's usually a store or client: one type that owns access to a kind of data, like `NoteStore.notes(matching:)`, so features ask for what they want and never see Core Data, files or endpoints. It centralizes query construction and data policy, meaning caching, source of truth and mapping into plain structs. I'd add one once several features read the same data or storage may change. For one endpoint with no caching, I'd skip it, because it's a layer with nothing to hide."
   },
   {
    "kind": "indirect",
    "round": "coding",
    "question": "You must ship a feature before the storage choice is decided. How do you avoid rewriting the view model later?",
-   "answer": "Start with a protocol, like `protocol UserRepository { func find(id: User.ID) async throws -> User? }`, plus create and delete. Inject it into the view model's `init`. Ship with an in-memory actor, then swap in UserDefaults or Core Data later without touching the view model. The in-memory version doubles as your test fake."
+   "answer": "I'd define the protocol in the feature's terms, like `protocol UserStore { func user(id: User.ID) async throws -> User? }`, and inject it into the view model's `init`. Making it `async throws` from day one matters, because an in-memory version that can't fail would let callers skip error handling the real store needs. I'd ship with an in-memory actor, which doubles as the test fake, then swap in SwiftData or Core Data without touching the view model."
   },
   {
    "kind": "indirect",
    "round": "systemDesign",
    "question": "Similar query logic for the same entities is duplicated across many view models. Where should it live, and why?",
-   "answer": "Move it into a Repository. Concentrating query construction in one place stops duplicates from drifting apart, and it pays off most with many entities or heavy querying. Callers pass declarative criteria and never touch data mapping, so storage details stay behind a one-way dependency. For a small app with three simple fetches, it's overkill."
+   "answer": "I'd diff the copies first, because duplicated queries usually drift, and settle which behavior is correct before moving anything. Then I'd give each entity one store, like `OrderStore.orders(status:)`, so view models pass criteria and the store owns fetching and mapping. I'd migrate one view model at a time behind tests. If the copies are trivial one-line fetches, I'd leave them, because the layer would cost more than the duplication."
   },
   {
    "kind": "indirect",
    "round": "systemDesign",
    "question": "Five view models each call the network singleton directly. How do you restructure access to remote and disk data?",
-   "answer": "Give each resource, like network, disk or sensors, one model controller and inject it. Don't let view models reach `NetworkManager.shared`. View controllers or coordinators hand the controller down, so access paths are visible and mockable. The honest trade-off is that it's still one shared object. You've traded global reachability for one injected owner you can replace in tests."
+   "answer": "I'd move network and disk access behind injected stores, like `ProfileStore`, and stop view models reaching `NetworkManager.shared`. The coordinator or composition root passes the store in, so each view model's dependencies show in its `init` and tests pass fakes. I'd migrate one view model at a time, keeping the singleton behind the store until nothing else calls it. It's still one shared object, but now it has one owner and a lifetime I can replace."
   }
  ],
  "factoryBuilder": [
@@ -284,7 +284,7 @@
    "kind": "direct",
    "round": "swift",
    "question": "When is the Builder pattern still worth it in Swift, given structs and value types?",
-   "answer": "Rarely in app code, because structs with default values cover most cases. It still pays off with Objective-C APIs where a value type isn't practical, and in public frameworks where you want customization without exposing mutable properties. Chained calls collect settings privately and `build()` returns an immutable result. The cost is an extra type to keep in sync."
+   "answer": "In app code I default to a struct with default values, because memberwise init plus defaults already lets callers set only what they care about. A builder still pays off when construction has steps or validation, when wrapping Objective-C APIs built on mutable objects, and in public frameworks that allow customization without exposing mutable properties. Chained calls collect settings privately and `build()` returns an immutable result. The cost is a second type to keep in sync."
   },
   {
    "kind": "indirect",
@@ -296,7 +296,7 @@
    "kind": "indirect",
    "round": "swift",
    "question": "A mutable attributed string is handed to the database while still being modified, causing crashes. What design prevents this?",
-   "answer": "Accumulate into a builder that keeps the `NSMutableAttributedString` private, and have `build()` return an immutable `NSAttributedString` copy. Callers never hold the mutable object, so nothing can change after handoff. The principle is to never let mutable state cross a boundary. For a public API, builders also let you close off a lot of mutable surface."
+   "answer": "The root cause is a reference type crossing a boundary while someone still mutates it. On iOS 15 and later I'd prefer Swift's `AttributedString`, a value type, so the database gets its own copy. Where APIs still need `NSAttributedString`, I'd build into a private `NSMutableAttributedString` and have `build()` return an immutable copy. Either way the caller can't change what it already handed off."
   },
   {
    "kind": "indirect",
@@ -322,7 +322,7 @@
    "kind": "direct",
    "round": "systemDesign",
    "question": "Singletons versus injected services: what goes wrong with UserManager.shared, and how do you migrate?",
-   "answer": "Turn `UserManager.shared` into an injected dependency. Singletons are global mutable state, they hide dependencies, and they live for the whole run, which often forces optionals. Define a protocol, make the singleton conform with no changes, and inject it, like `init(users: UserManaging = UserManager.shared)`. Then migrate one view controller at a time with no big-bang rewrite."
+   "answer": "`UserManager.shared` hides who depends on it, carries state between tests, and lives for the whole run, so logout has to reset it by hand. I'd first list its callers and what each uses, because that shows the small protocols to extract. Then I'd make the singleton conform unchanged, inject it with `init(users: UserManaging = UserManager.shared)`, and migrate one flow at a time, starting where tests hurt most. The singleton becomes an implementation detail I can retire later."
   },
   {
    "kind": "indirect",
@@ -334,7 +334,7 @@
    "kind": "indirect",
    "round": "systemDesign",
    "question": "Some resources should be shared, like an image cache. How do you share them without a singleton's downsides?",
-   "answer": "Inject a factory that owns the shared pieces, like the image cache and `URLSession`, and have it create fresh objects for per-consumer state. Every screen then shares the cache but gets its own request queue. You keep the benefit of sharing without global access. The cost is more types, and someone has to own each instance's lifetime. That works because the factory is injected, so each consumer's dependencies stay visible and replaceable in tests."
+   "answer": "I'd share through injection rather than global access. A factory or session object owns the shared pieces, like the image cache and `URLSession`, and creates fresh objects for anything per consumer, like request queues. Every screen shares the cache, yet its dependencies stay visible in `init` and replaceable in tests. The cost is that someone must own each lifetime. For anything holding user data, I'd make that owner the user session, so logout drops it."
   },
   {
    "kind": "indirect",
@@ -346,13 +346,13 @@
    "kind": "indirect",
    "round": "systemDesign",
    "question": "Product now wants two accounts signed in at once, and SessionManager.shared is used everywhere. How do you plan the migration?",
-   "answer": "Scope it to the user. The real bug is giving session state app lifetime. Introduce a `UserSession` object that owns the session, caches and services, and inject it one flow at a time, starting where `SessionManager.shared` is read. When you're done, each signed-in account has its own object graph. Truly app-wide things, like a shared memory cache, can stay global. Because each account's services hang off its own session object, signing one out drops exactly its state."
+   "answer": "I'd scope session state to the user, because the real bug is giving it app lifetime. I'd introduce a `UserSession` that owns the session, caches and user services, then migrate one flow at a time, starting where `SessionManager.shared` is read most. During migration the singleton can forward to the active session, so old and new code coexist. Truly app-wide pieces, like a cache of public assets, can stay global. Signing one account out then drops exactly its graph."
   },
   {
    "kind": "direct",
    "round": "systemDesign",
    "question": "The AppDelegate holds the API client, the cache and the current user. What test decides what may stay global?",
-   "answer": "Apply a three-part test. Nothing else owns it, there's exactly one, and it isn't a constant. Most data fails, because it has a natural parent like the screen or flow that manages it. The API client and current user usually belong to a session object. Anything that passes should be self-contained. Hide it behind an accessor anyway, so you can swap the implementation later."
+   "answer": "I'd ask three questions of each object: does something else naturally own it, must there be exactly one, and is it mutable state rather than a constant? My call here is that the current user and the API client move into a session object, because the session owns them and auth changes with the user. Only the cache could stay app-wide, reached through an injected protocol. If the cache holds user data, it moves into the session too."
   }
  ],
  "decoupledLayers": [
@@ -360,7 +360,7 @@
    "kind": "direct",
    "round": "systemDesign",
    "question": "State the dependency rule. How does a use case call out to a presenter without breaking it?",
-   "answer": "Source dependencies point only inward. Inner layers never name anything in outer ones, including framework types. When control must flow outward, the use case calls a protocol it defines, like `protocol OrderOutput { func present(_ orders: [Order]) }`, and the outer presenter implements it. Control flows out while the source dependency still points in. That's dependency inversion."
+   "answer": "Source dependencies point inward only, so inner layers never name outer types, including UIKit or Core Data. When a use case must push results out, it calls a protocol it owns, like `protocol OrderOutput { func present(_ orders: [Order]) }`, and the presenter conforms. Control flows out while the import still points in. In an MVVM feature I'd usually skip the output protocol, because the use case can return values and the view model publishes the state."
   },
   {
    "kind": "indirect",
@@ -372,13 +372,13 @@
    "kind": "indirect",
    "round": "systemDesign",
    "question": "The same business rules must power iPhone, iPad and Mac apps. How do you layer the code?",
-   "answer": "Keep business logic in plain objects with no UIKit or AppKit import, like VIPER Interactors or use-case types, and share them in a module. Give each platform its own presenters and views, since layouts differ. Put persistence behind a data manager, so the store can change too. Reuse across iPhone, iPad and Mac is exactly what this layering buys you."
+   "answer": "I'd keep business rules in plain Swift types with no UIKit or AppKit import, in a shared module, so all three apps compile the same logic and test it once. View models can often be shared too, since SwiftUI runs on all three. I'd split views where layout and input differ, like sidebars and menu commands on Mac, and keep persistence behind a store protocol. The risk is forcing one view hierarchy onto every platform, which makes the Mac app feel like a port."
   },
   {
    "kind": "indirect",
    "round": "systemDesign",
    "question": "Rules like whether a user can comment are copied across view controllers and a global helper. Where should they live?",
-   "answer": "Put it in a model controller. Models should stay plain data, and a singleton brings shared mutable state. A model controller is a viewless object that keeps one model private and exposes purpose-built APIs, like `var canComment: Bool`. Each rule gets one testable code path, and views observe the controller instead of the raw model. The cost is a new API per use case."
+   "answer": "I'd give the rule one home: a small viewless type that owns the model and exposes purpose-built answers, like `var canComment: Bool`. View controllers ask it instead of recomputing, and the global helper goes away, so the rule has one tested code path. I wouldn't put it on the plain model struct if it needs services or the session. I'd avoid a global too, because that drags in shared mutable state. The cost is an API per use case."
   }
  ],
  "featureModules": [
@@ -386,13 +386,13 @@
    "kind": "direct",
    "round": "systemDesign",
    "question": "Why split an app into dozens of SPM feature modules? What do you actually gain?",
-   "answer": "Faster builds and isolation. With fine-grained modules you build one feature without compiling the whole app, so iteration speeds up and SwiftUI previews stay stable. Picking only the modules you need also keeps size-constrained targets like App Clips and extensions small. The costs are real: more `Package.swift` wiring and dependency hygiene, so weigh them for your team."
+   "answer": "What I gain is cheaper change. A feature builds and previews without compiling the whole app, the compiler enforces which features can see each other, and ownership maps to modules. App Clips and extensions can link only what they need. The cost is `Package.swift` wiring, cross-module refactors and access control everywhere. I wouldn't start with dozens; I'd split when build times hurt, teams collide in the same code, or boundaries keep getting bypassed."
   },
   {
    "kind": "indirect",
    "round": "systemDesign",
    "question": "Onboarding only appears on first launch, so QA keeps reinstalling the app to test it. How would you restructure the code?",
-   "answer": "Move onboarding into its own module and build a small preview app from just the modules it needs. Then the flow launches on its own, with no reinstalling to reset first-launch state. QA and developers get a one-tap loop. It only works if the feature module has no dependency on the app target, so it rewards modularization discipline."
+   "answer": "Before restructuring, I'd add a debug launch argument that resets first-launch state, because that fixes QA's loop today at almost no cost. If onboarding changes often, I'd move it into its own module and build a small preview app from only the modules it needs, so the flow runs standalone with injected fake state. That only works if the module doesn't depend on the app target, which is exactly the discipline it enforces."
   },
   {
    "kind": "indirect",
@@ -404,7 +404,7 @@
    "kind": "indirect",
    "round": "systemDesign",
    "question": "Leadership wants a strict modular, plugin-based architecture for a 10-person team. What does it actually cost?",
-   "answer": "Name the costs. A plugin architecture has more pieces than MVC or MVP and needs more upfront planning. A small reviewer group must approve every core change, which slows everyone. That process makes sense with dozens of parallel teams and weekly releases. For 10 engineers it's mostly overhead. Match the ceremony to your team count and adopt only the parts that solve real pain."
+   "answer": "I'd weigh it by what changes and who collides, with headcount only as a multiplier. A plugin architecture adds interface modules, registration and upfront contract design, and a central group approving core changes becomes a queue. Those costs pay off when features have independent lifecycles, ship in parallel, or the domain needs hard boundaries. I'd start with logical boundaries, add physical modules where builds or ownership hurt, and use plugins only where runtime swapping is real."
   }
  ],
  "delegate": [
@@ -412,25 +412,25 @@
    "kind": "direct",
    "round": "swift",
    "question": "Delegate protocol or closures: how do you choose for a component's callbacks in Swift?",
-   "answer": "Use a closure for a single callback, ideally passed in `init`, so there's no ambiguous nil delegate when a decision is needed. Use a delegate for many related events, since it groups them in one type. The gotcha with closures is retain cycles when they capture the owner, so use `[weak self]`. For several closures, group them in a configuration struct."
+   "answer": "I choose by the shape of the conversation. One event, or one required answer, gets a closure in `init`, so the dependency can't be forgotten. Several related events for one owner get a delegate protocol, because it groups them in one documented type and default extensions let conformers implement only what they need. Closures cost a deliberate capture list each, while a delegate is a single `weak` reference. I'd standardize the convention per layer, so reviewers and AI agents don't have to guess."
   },
   {
    "kind": "indirect",
    "round": "coding",
    "question": "After adding a delegate to your custom component, neither the component nor its owning screen ever deallocates. What happened?",
-   "answer": "It's a retain cycle. The owner holds the component, and the component holds the owner as its delegate. Declare `weak var delegate: ComponentDelegate?` and constrain the protocol to `AnyObject`. Also follow the conventions. Methods start with the delegating type's name and pass the delegating object first, like `func picker(_ picker: Picker, didSelect item: Item)`."
+   "answer": "It's a retain cycle. The screen owns the component strongly, and the component holds the screen as a strong delegate, so neither reference count reaches zero. I'd declare `weak var delegate: PickerDelegate?` and constrain the protocol to `AnyObject`, because `weak` only applies to class references. Then I'd confirm it in Xcode's Memory Graph Debugger, rather than trusting a `deinit` print. To stop the next one, I'd add a test that releases the owner and asserts the component deallocated too."
   },
   {
    "kind": "indirect",
    "round": "coding",
    "question": "A tap inside a deeply nested child view controller must trigger navigation owned several levels up. How do you route it?",
-   "answer": "Relay it up the delegate chain. The child calls its delegate, each parent forwards the intent until it reaches the controller that owns the navigation controller, and that one navigates. Children never reach sideways or walk up the hierarchy, so each stays reusable anywhere. The cost is relay boilerplate at each level, and coordinators exist partly to shorten that chain."
+   "answer": "I'd have the child report intent, like `didSelect(item)`, and leave the navigating to someone else. Each parent forwards it up until it reaches whoever owns navigation. In my default that's a router, so the relay chain stays short and screens never import each other. Children never walk the parent hierarchy, which keeps them reusable and testable in isolation. The cost is forwarding boilerplate at every level. If intent hops through several layers that don't care about it, the navigation owner is in the wrong place."
   },
   {
    "kind": "indirect",
    "round": "coding",
    "question": "Two reusable components on one screen both need to be the scroll view's delegate. UIKit allows only one. What do you do?",
-   "answer": "Put a multiplexing proxy in the delegate slot that forwards each call to several targets. The gotcha is `responds(to:)`. If the proxy only checks the first target, UIKit may skip callbacks that another target implements, so check every target. Also decide who wins for callbacks that return values, like `scrollViewShouldScrollToTop(_:)`."
+   "answer": "I'd keep the screen as the single delegate and have it forward what each component needs, because ownership stays obvious and nothing has to multiplex. What would change my mind is components that must work on any screen without wiring. Then I'd install a proxy that forwards each call to every target and answers `responds(to:)` for any of them, because UIKit only calls methods the delegate says it implements. Value-returning methods, like `scrollViewShouldScrollToTop(_:)`, need an explicit winner."
   }
  ],
  "pubSub": [
@@ -438,31 +438,31 @@
    "kind": "direct",
    "round": "swift",
    "question": "Compare delegation, NotificationCenter and KVO by coupling and fan-out. When does each fit?",
-   "answer": "Delegates and callbacks are one-to-one and loosely coupled, so use them when one owner needs to respond. NotificationCenter broadcasts to any number of observers and the poster doesn't know who's listening, so use it for app-wide events. KVO is one-to-many but tightly coupled to key paths on a specific object. Choose by who needs to know and how many."
+   "answer": "I'd sort them by who needs to know. A delegate is one listener behind a typed protocol, so the sender can ask questions and get answers. `NotificationCenter` reaches any number of listeners the poster can't see, which suits app-wide events but hides who reacts. KVO watches one property on one object, and it only works on `NSObject` subclasses with `@objc dynamic`. In Swift models I'd reach for `@Observable` instead. The cost rises with fan-out, because every extra listener makes a change harder to trace."
   },
   {
    "kind": "indirect",
    "round": "coding",
    "question": "A notification handler updates a label and sometimes misbehaves or crashes. What do you check?",
-   "answer": "Check the thread first. Notifications arrive on the posting thread, so UI updates need to hop to the main queue. Then check lifetime. With the block API, keep the token from `addObserver(forName:object:queue:using:)`, remove it when you're done, and capture `[weak self]` in the block. Passing `queue: .main` handles the threading for you."
+   "answer": "I'd check the thread first. Observers run synchronously on the posting thread, so a post from a background queue updates UIKit off the main thread, which the Main Thread Checker flags. Passing `queue: .main` moves delivery to the main queue. Next I'd check lifetime, because the center keeps the block alive until its token is removed. A block capturing `self` strongly keeps the screen alive and still reacting. I'd capture `[weak self]` and remove the token in `deinit`. In Swift 6 code I'd iterate `notifications(named:)` in a task the screen owns instead."
   },
   {
    "kind": "indirect",
    "round": "systemDesign",
    "question": "NotificationCenter is used everywhere and nobody knows who reacts to what. How do you make observation safer and clearer?",
-   "answer": "Replace stringly-typed broadcasts with typed observer protocols, one method per event, with empty default implementations. Store observers as weak wrappers keyed by `ObjectIdentifier`, so there are no retain cycles and insert and remove are constant time. You regain type safety and can see who listens to what. The trade-off is more code and more protocols."
+   "answer": "I'd start with an inventory of every notification name, who posts it and who observes it. Some turn out to be one-to-one calls in disguise, and those become a delegate, a closure or a direct call. The real broadcasts get typed channels, either observer protocols or, on iOS 26, `NotificationCenter` message types with a typed payload. Old and new coexist while I migrate one name at a time. The cost is more declared types, and that's deliberate. A reader, or an AI agent, can find every listener by searching for one type."
   },
   {
    "kind": "indirect",
    "round": "coding",
    "question": "Your custom observer list keeps observers alive long after their screens close. How do you fix the storage?",
-   "answer": "Store observers weakly. Wrap each in a struct holding `weak var observer: AnyObject?`, key it by `ObjectIdentifier` for easy removal, and prune entries whose observer is nil whenever you notify. Typed observer protocols with empty defaults let each observer pick events, and the compiler checks arguments. The cost is more internal code in an observation-heavy codebase."
+   "answer": "The list holds observers strongly, so it keeps alive screens it should only notify. I'd store a box with `weak var observer: AnyObject?` and prune empty boxes on every notify. Keying by `ObjectIdentifier` makes removal cheap, but an identifier can be reused once its object deallocates, so stale entries must go before a new object registers. I'd also make the list `@MainActor` or an actor, since adds and notifies come from different places. On Apple platforms `NSHashTable.weakObjects()` gives you the weak storage."
   },
   {
    "kind": "indirect",
    "round": "coding",
    "question": "A shared player takes observation closures, and old screens keep reacting after they're gone. What's the design flaw?",
-   "answer": "Closures with no removal path outlive their screens. Tokens help. Store closures in a `[UUID: Handler]` dictionary and return a token whose `cancel()` removes the entry. But people forget to cancel. The sturdier fix is capturing the observer weakly and passing it into the closure, so observation ends when it deallocates. Match the technique to the observer's lifetime."
+   "answer": "The player stores closures with no removal path, so each one keeps its captures alive and keeps running after its screen is gone. A cancel token helps, but people forget to cancel, which is the bug you already have. I'd make the token cancel in its own `deinit`, the way Combine's `AnyCancellable` does. Then storing it on the screen ties observation to the screen's lifetime automatically. I'd only take the observer weakly instead when callers can't hold a token, like fire-and-forget registrations from Objective-C."
   }
  ],
  "completionHandler": [
@@ -476,7 +476,7 @@
    "kind": "indirect",
    "round": "swift",
    "question": "Code review finds a function with several early returns that sometimes never calls its completion. How do you prevent this bug class?",
-   "answer": "Move to async/await. Forgetting to call the completion on an early return, or forgetting to return after calling it, is a whole bug class the compiler can't catch with callbacks. An `async throws` function must return a value or throw on every path, so the compiler enforces it. Nesting and verbose error paths go away too."
+   "answer": "Short term, I'd make each function single-exit. It computes one `Result` and calls `completion` from a `defer`, so every path calls it exactly once. Then I'd remove the bug class with `async throws`, where the compiler requires a return or a throw on every path. In a large codebase I'd add an async wrapper with a checked continuation, migrate callers, then invert it so the async version is the real implementation. I wouldn't convert everything in one pass, because each caller's threading assumptions need checking."
   },
   {
    "kind": "indirect",
@@ -508,7 +508,7 @@
    "kind": "indirect",
    "round": "coding",
    "question": "A UIKit button handler must call an async method and show errors. How do you bridge sync and async?",
-   "answer": "Start a `Task` in the handler: `Task { do { try await save() } catch { show(error) } }`. Inside, you get normal do/try/catch and main-actor UI updates. The catch: the `Task` keeps `self` alive until it finishes. That's fine for a short save, but for long work keep a handle and cancel it when the screen goes away. Wrap old callback APIs once with `withCheckedThrowingContinuation`."
+   "answer": "I'd start a `Task` in the handler. Because the handler is on the main actor, the task inherits it, so after each `await` I can update UI directly and catch errors in a normal `do`/`catch`. The task captures `self` until it finishes, which is fine for a quick save. For longer work I'd store the handle and cancel it when the screen goes away or the work is superseded. I'd also disable the button, so a double tap can't start two saves. When several handlers need this, the task belongs in the view model."
   }
  ],
  "declarative": [
@@ -554,7 +554,7 @@
    "kind": "indirect",
    "round": "systemDesign",
    "question": "Two architecture proposals both handle model data fine. How do you compare them fairly?",
-   "answer": "Compare them on the three problems every architecture must solve. How are components constructed and connected? How do view and model communicate? Where does non-model state, like selection and navigation, live? Model data is the easy part, so proposals rarely differ there. Ask each side to sketch the same feature and compare how they handle non-model state."
+   "answer": "I'd compare them on four boundaries: where business logic lives, who owns non-model state like selection, loading and navigation, how dependencies are injected, and how behavior is tested without the UI. Then both sides build the same representative feature, one with async loading and navigation, and I compare the diffs and the tests. I'd pick whichever makes the next change easier to get right, even if it's more code today. Without contrary evidence, I'd expect MVVM with a router to win, because state ownership and navigation each get one home."
   }
  ],
  "concurrency": [
@@ -562,7 +562,7 @@
    "kind": "direct",
    "round": "swift",
    "question": "Swift 6 makes data races compile errors. What concurrency bugs can you still ship?",
-   "answer": "Logic races. Actor reentrancy: state changes across an `await`, so read-await-write sequences break. Missing cancellation: superseded work still finishes and publishes stale results. Work on the wrong executor: a `Task {}` from the main actor inherits it. And deadlock-like stalls from blocking calls inside the cooperative pool. The compiler checks isolation, not intent."
+   "answer": "Logic races are still possible, because the compiler checks isolation rather than intent. Actor reentrancy breaks read-await-write sequences, since state can change at any suspension point. Missing cancellation lets superseded work finish and publish stale results. Heavy synchronous work can land on the main actor, because a `Task {}` inherits its caller's actor, and with approachable concurrency so do nonisolated async functions. Blocking a cooperative-pool thread on a semaphore can stall unrelated tasks. I'd look for all four in code review."
   },
   {
    "kind": "indirect",
@@ -574,7 +574,7 @@
    "kind": "indirect",
    "round": "systemDesign",
    "question": "You're migrating a large UIKit app to Swift 6 strict concurrency. How do you plan it?",
-   "answer": "Module by module, leaves first, with the Swift 6 language mode on per module. Make UI types `@MainActor` explicitly, or adopt default main-actor isolation for app targets. Convert shared mutable singletons into actors or main-actor types. Allow `@preconcurrency` and `@unchecked Sendable` only with a written invariant and an owner, tracked so they get removed. Keep each step shippable."
+   "answer": "I'd run it as shippable steps. First I turn on complete concurrency checking as warnings, module by module, leaves first, and track the count per module. That map shows where shared mutable state really lives. Then UI types get `@MainActor`, or default main-actor isolation in app targets, and singletons become actors or main-actor types. Callback SDKs get wrapped once at the boundary. `@preconcurrency` and `@unchecked Sendable` need a written invariant and an owner. A module flips to Swift 6 mode once it's clean."
   }
  ]
 }

@@ -120,7 +120,7 @@ extension PrepQuestion {
       question: "Compare MVVM, Redux, MVI and TCA.",
       expected: "Unidirectional data flow, reducers, observable state",
       answer:
-        "MVVM mutates state inside ViewModel methods and binds the view to it. Redux keeps state in a store changed only by reducers handling actions. MVI does the same per screen: intents become immutable state through a reducer. TCA is the Swift take on it, adding effects as values, child-store scoping, dependency management and exhaustive testing. Unidirectional designs buy traceability and replayable bugs at the cost of ceremony, and they need scoping or observation becomes a performance problem.",
+        "I'd compare them by how state changes. In MVVM, ViewModel methods mutate state the view observes, which is cheap and familiar. Redux routes every change through actions and reducers on one store, and MVI applies the same idea per screen. TCA is the Swift version, adding effects as values, store scoping, dependency control and exhaustive tests. Unidirectional flow buys traceability and reproducible bugs, at the cost of ceremony, onboarding time and a third-party dependency at the core of the app. My default stays MVVM with a router. I'd reach for a reducer, usually as a state machine inside one ViewModel, when a feature has complex transitions or ordering bugs. I'd adopt TCA app-wide only if the team already knows it and wants its testing model. What should stay consistent is who owns state and where side effects run.",
       study: [.unidirectional, .mvvm]),
     .init(
       id: 10, priority: .p1,
@@ -134,7 +134,7 @@ extension PrepQuestion {
       question: "How would you prevent circular dependencies between feature modules?",
       expected: "Dependency graph, interface modules, DI",
       answer:
-        "Features depend on each other's interface modules, never implementations. Only the composition root imports implementations and wires them together. If A needs B and B needs A, extract the shared contract into an interface module, or invert one direction with an injected protocol or event. SwiftPM rejects package cycles, so a module graph check in CI turns architecture rules into build errors. The cost is an extra interface module per feature; I only split once two features genuinely depend on each other.",
+        "I'd prevent cycles structurally, because a rule on a wiki erodes as people rotate. Features depend only on each other's interface modules, and only the composition root imports implementations. SwiftPM already refuses to build a target cycle, but that doesn't stop layering drift, like a feature importing another feature's implementation. So I'd add a dependency check in CI that fails the build when the graph breaks those rules. When A and B genuinely need each other, I'd extract the shared contract into an interface module, or invert one direction with an injected protocol or event. The cost is an extra module per feature and more setup, so I'd only split once a real two-way dependency appears. Contracts enforced by the build outlast conventions.",
       study: [.featureModules]),
     .init(
       id: 12, priority: .p1,
@@ -155,7 +155,7 @@ extension PrepQuestion {
       question: "When does architectural abstraction become overengineering?",
       expected: "Cost of abstraction, actual change patterns",
       answer:
-        "When the abstraction doesn't match how the code actually changes: a protocol with one implementation and no test seam, five layers for a two-screen app, VIPER for a static settings page. Every abstraction costs indirection, onboarding time and build time. My heuristic: abstract at the second real use or when a team or test boundary needs a seam, and delete abstractions that never vary.",
+        "I'd call an abstraction overengineering when it costs more than the change it was meant to absorb. To judge that, I'd look at history: which seams ever got a second implementation, which layers every PR has to touch, and where tests are still hard to write. Typical signs are a protocol with one implementation and no test seam, a ViewModel that only forwards calls, or VIPER on a static settings screen. My default is to add a seam where change is likely, like storage, networking and vendor SDKs, or at the second real use. A team or test boundary that needs one also counts. I'd also delete abstractions that never varied in practice. What I wouldn't do is strip essential structure, like sync ordering, because it looks heavy. I optimize for changing it correctly tomorrow.",
       study: [.protocolOriented, .serviceVsSingleton]),
     .init(
       id: 21, priority: .patterns, topic: "Delegation",
@@ -176,7 +176,7 @@ extension PrepQuestion {
       question: "How would you hide a complex subsystem behind a stable API?",
       expected: "Contacts, privacy, networking",
       answer:
-        "Move the subsystem into its own module and export one small, protocol-shaped API: search, resolve, request permission. SQL, caches, permission prompts and privacy rules stay internal. Return domain errors, not the underlying framework's. Split facades by capability so none becomes a god object. Because consumers only see the facade, you can migrate the implementation behind it without touching them.",
+        "I'd put the subsystem behind one small facade, because consumers should depend only on what they need, like search, resolve and request permission. SQL, caches, permission prompts and privacy rules stay internal to its module. It returns domain errors instead of framework errors, so a Contacts or networking change doesn't leak into features. If the API grows past one capability, I'd split facades by capability before it becomes a god object. The payoff is that I can migrate the implementation without touching consumers. The cost is mapping code and a facade that can hide expensive work, so I'd expose async APIs and document what's slow. I'd skip the facade for a subsystem with one caller and no planned change.",
       study: [.facadeModules]),
     .init(
       id: 24, priority: .patterns, topic: "Adapter",
@@ -239,7 +239,7 @@ extension PrepQuestion {
       question: "How would you model operations that can be queued, retried or undone?",
       expected: "Offline operations, message sending",
       answer:
-        "Make each operation a value: SendMessage(id, payload), DeleteNote(id). Values can be persisted in a durable outbox, executed when online, retried with backoff, deduplicated by id and undone with an inverse command. For offline sending: write to the outbox first, process in order per conversation, and attach an idempotency key so the server drops duplicate retries.",
+        "I'd model each operation as a value, like `SendMessage(id, payload)` or `DeleteNote(id)`, because values can be persisted, retried and inspected. For offline sending, the app writes the command to a durable outbox first, so it survives termination. A worker processes the outbox in order per conversation, retries with backoff and attaches an idempotency key, which lets the server drop duplicate retries. Undo then becomes an inverse command the app enqueues. The real risk is correctness: commands must be safe to replay, and undoing a change the server already applied needs a server-side inverse. I'd skip the outbox for actions that only matter while the screen is open. Anything the user expects to survive a relaunch belongs in it.",
       study: [.unidirectional, .repository]),
     .init(
       id: 33, priority: .patterns, topic: "Composite",

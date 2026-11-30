@@ -43,7 +43,7 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
         tradeoff:
           "UIViewController also owns the view lifecycle, so logic drifts into it. Without a real model layer and a single source of truth, screens drift out of sync.",
         interviewLine:
-          "In UIKit MVC the controller mediates between model and view, and UIViewController also owns the lifecycle, so responsibilities pile up there. A massive view controller means business logic has no home outside it. I keep MVC for simple screens with little state; once a screen has real logic, I move state and rules into model objects that screens observe and pull navigation into a router, which at scale is MVVM with a router.",
+          "In UIKit MVC the controller mediates between model and view, and `UIViewController` also owns the lifecycle, so responsibilities pile up there. MVC costs almost nothing to write, which is why I use it only where there's no logic to move: About, legal or debug screens. For a substantial app I default to MVVM with a Router, because the risk is business logic with no home outside the controller. A screen that stays thin is what would keep me on MVC.",
         files: ["App/Patterns/UI/MVC/MVCNoteViewController.swift"])
     case .mvvm:
       PatternInfo(
@@ -57,7 +57,7 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
         tradeoff:
           "In UIKit, bind with withObservationTracking (iOS 17+); on iOS 26 UIKit tracks @Observable automatically. Overkill for simple static screens like Settings.",
         interviewLine:
-          "MVVM with a Router splits a screen three ways. The ViewModel holds presentation state and decisions and never imports UIKit. The Router owns navigation and building the next screen. The view controller only binds and forwards. That makes presentation logic unit-testable and lets flows change without touching screens. The cost is a ViewModel even on simple screens, and when one ViewModel gets a second reason to change, I pull out an interactor.",
+          "MVVM with a Router splits a screen three ways. The ViewModel holds presentation state and decisions without importing UIKit, the Router owns navigation and builds the next screen, and the view only renders and forwards intent. That makes presentation logic testable without a view and lets flows change without touching screens. It's my production default once a screen has collections or several async sources. The risk is a ViewModel that only forwards calls to a service, which adds indirection without separation.",
         files: [
           "App/Patterns/UI/MVVM/NoteViewModel.swift",
           "App/Patterns/UI/MVVM/MVVMNoteViewController.swift",
@@ -75,7 +75,7 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
         tradeoff:
           "Chatty view protocols that grow with every label. MVVM binds state instead of pushing commands.",
         interviewLine:
-          "MVP makes the view passive: it forwards events and executes commands like setSaveEnabled, while a Presenter holds all presentation logic behind a view protocol. You test the presenter with a fake view, no UIKit. The difference from MVVM: MVP pushes commands, MVVM exposes state the view binds to. I'd pick it for UIKit without a binding layer; the cost is a view protocol that grows with every label.",
+          "MVP makes the view passive: it forwards events and executes commands like `setSaveEnabled(_:)`, while a Presenter holds presentation logic behind a view protocol. I can test the presenter with a fake view and no UIKit. MVP pushes commands where MVVM exposes state, so every UI change is an explicit, traceable call. The cost is a view protocol that grows with every label, so I'd still default to MVVM with a Router and use MVP where display rules are the main source of bugs.",
         files: ["App/Patterns/UI/MVP/MVPNote.swift"])
     case .viper:
       PatternInfo(
@@ -115,7 +115,7 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
         tradeoff:
           "More objects to keep alive. You must manage child coordinators and their lifetimes.",
         interviewLine:
-          "A coordinator owns navigation for a flow. Screens report intent, like “user picked a pumpkin”, and the coordinator decides what's next, builds it and pushes it. Screens never know what comes after them, so one screen works in two flows and deep links become “build this stack”. The cost is lifetime management: parents retain child coordinators and must release them, including on back-swipe.",
+          "A coordinator owns navigation for a flow. Screens report intent, like “user picked a pumpkin”, and the coordinator decides what's next, builds it and pushes it. Because screens never know what follows them, one screen can serve two flows and a deep link becomes building a stack. I add one when a screen is reused across flows or navigation depends on state. The cost is lifetime management: parents retain child coordinators and must release them, including on back-swipe.",
         files: ["App/Patterns/UI/Coordinator/ThanksFlowCoordinator.swift"])
     case .unidirectional:
       PatternInfo(
@@ -141,7 +141,7 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
         tradeoff:
           "Long initializers and plumbing. Solve that with a composition root, not a global.",
         interviewLine:
-          "Dependency injection means an object receives what it needs, usually through its initializer, instead of creating or looking it up. Concrete types are chosen in one composition root, so tests pass fakes and features swap implementations. I prefer static injection, where a missing dependency is a build error, over runtime containers that fail while the app runs. The real design work is scoping: app, user session and screen.",
+          "I use dependency injection to make change cheap. An object receives what it needs through its initializer instead of reaching for `.shared`, so its real dependencies are visible and tests can pass fakes. Concrete types are chosen once, in a composition root. I add protocols only at seams likely to change, like storage, networking and vendor SDKs, because a protocol per class is indirection with nothing behind it. The hard part, and the main risk, is scoping lifetimes: app, user session and screen.",
         files: [
           "App/Patterns/System/DependencyInjectionDemo.swift", "App/Shared/AppContainer.swift",
         ])
@@ -157,7 +157,7 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
         tradeoff:
           "Protocols with associated types and existentials (any P) add complexity and some runtime cost.",
         interviewLine:
-          "Protocol-oriented programming puts shared behavior in protocols with default implementations in extensions, so value types gain behavior without a base class. Both sides depend on the abstraction, which creates seams for testing and swapping. The nuances: some P is one concrete type and fast, any P boxes it and dispatches dynamically, and a method only in an extension dispatches statically. I add protocols only where something actually varies.",
+          "Protocol-oriented programming puts shared behavior in protocols with default implementations, so structs and enums gain behavior without a base class. The value I care about is the seam: a feature depends on a small protocol, which lets storage or a vendor SDK change behind it and lets tests pass fakes. The cost is indirection, since readers jump through more files to find what runs. I add a protocol only where something actually varies, and never one per class by reflex.",
         files: ["App/Patterns/System/ProtocolOrientedDemo.swift"])
     case .facadeModules:
       PatternInfo(
@@ -186,7 +186,7 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
         tradeoff:
           "Easy to grow into a god object. Cache invalidation and conflict rules still need explicit design.",
         interviewLine:
-          "A repository gives features a collection-like API, such as notes() and save(_:), and hides whether data comes from memory, disk or network. Its real job is policy: which source is the truth, when caches go stale, and how conflicts resolve. For offline-first, local is the truth and the network is sync. I'd skip it for a single endpoint with no caching.",
+          "A repository, which iOS code usually calls a store or client, gives features a small API like `notes()` and `save(_:)` and hides whether data comes from memory, disk or the network. Its real job is policy: which source is the truth, when cached data goes stale, and how conflicts resolve. For offline-first, local is the truth and the network is sync. The cost is one more layer, so I skip it for a single endpoint with no caching.",
         files: ["App/Patterns/System/RepositoryDemo.swift"])
     case .factoryBuilder:
       PatternInfo(
@@ -213,7 +213,7 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
           "Singletons are OK for system-owned services at the app's edges. Inject services everywhere logic lives.",
         tradeoff: "Hidden global state leaks between tests and makes order-dependent bugs.",
         interviewLine:
-          "A singleton is one instance reachable everywhere through .shared. A service is a capability behind a protocol that gets passed in. One instance is fine; global access is the problem: hidden dependencies, state leaking between tests, and a lifetime that never ends, so logout can leak one user's data to the next. I keep singletons at the edges and inject anything holding logic or user data.",
+          "A singleton is one instance reachable everywhere through `.shared`. A service is a capability behind a protocol that gets passed in. Having one instance is fine; the damage comes from global access: hidden dependencies, state leaking between tests, and a lifetime that never ends, so logout can leak one user's data to the next. I keep singletons at the edges, like logging, and inject anything holding logic or user data.",
         files: ["App/Patterns/System/ServiceVsSingletonDemo.swift"])
     case .decoupledLayers:
       PatternInfo(
@@ -259,7 +259,7 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
         whenToUse: "One listener with a few well-named events (UITableViewDelegate style).",
         tradeoff: "Boilerplate protocol. Only one listener. Forgetting weak causes a retain cycle.",
         interviewLine:
-          "Delegation hands decisions or events from one object to exactly one owner through a protocol, like a table view asking its data source. The delegate is held weakly to avoid a retain cycle. It fits a component with several related callbacks and one listener. For a single callback I use a closure, for many listeners pub/sub, and if an answer is required I take it in init instead.",
+          "A delegate is one owner answering a component's questions and events through a protocol, the way a table view asks its data source. The component holds it `weak`, which breaks the ownership cycle. I'd use it when there are several related callbacks and exactly one listener. A single callback gets a closure, and broadcasts get pub/sub. The risk is silence, because an optional delegate nobody set just does nothing. So when an answer is required, I take a closure in `init`.",
         files: ["App/Patterns/Callbacks/DelegateDemo.swift"])
     case .pubSub:
       PatternInfo(
@@ -273,7 +273,7 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
         tradeoff:
           "You can't tell who's listening by reading code. Debugging and ordering get harder.",
         interviewLine:
-          "Pub/sub lets a publisher emit events that any number of subscribers receive without knowing who they are: NotificationCenter, Combine subjects or AsyncStream. It's right for broadcasts like sign-out or a settings change. The cost is invisible coupling, since you can't see listeners in the code, plus threading and subscription lifetimes to manage. For one-to-one conversations I use a delegate or a closure.",
+          "Pub/sub lets one publisher reach any number of subscribers without knowing them. On iOS that's `NotificationCenter`, Combine subjects, or state observed through `@Observable`. I use it for broadcasts, like sign-out or a settings change, and never for something that needs an answer. The cost is invisible coupling, because you can't find the listeners by reading the sender. Delivery happens on whatever thread posted, and every subscription has a lifetime someone must own. For one owner, I'd use a delegate or a closure.",
         files: ["App/Patterns/Callbacks/PubSubDemo.swift"])
     case .completionHandler:
       PatternInfo(
@@ -299,7 +299,7 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
         tradeoff:
           "Continuations must resume exactly once. Checked ones trap on a double resume, and Unsafe ones are undefined behavior.",
         interviewLine:
-          "Futures turned a callback into a value, and async/await made it part of the language: an async function suspends, then returns or throws exactly once. I bridge legacy callback APIs once with withCheckedThrowingContinuation, so a double resume traps in development instead of silently duplicating work. The things to watch are cooperative cancellation and unstructured Task {} work that outlives its screen.",
+          "Promises turned a callback into a value you could chain. async/await moved that into the language: an async function suspends, then returns or throws exactly once, and the compiler checks every path. I bridge each legacy callback API once, at the boundary, with `withCheckedThrowingContinuation`. A double resume then traps in any build, instead of silently doing the work twice. The risks that remain are cancellation, which is cooperative, and unstructured `Task {}` work that outlives its screen.",
         files: ["App/Patterns/Callbacks/PromisesAsyncDemo.swift"])
     case .concurrency:
       PatternInfo(
@@ -313,7 +313,7 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
         tradeoff:
           "Strict checking makes migrations noisy. Actor reentrancy means state can change across any await, and cancellation is cooperative, so you must check for it.",
         interviewLine:
-          "Swift 6 turns data races into compile errors: state lives in one isolation domain, and only Sendable values cross. The bugs that remain are logical: reentrancy across awaits and forgotten cancellation. So I keep UI state on the main actor, cancel superseded work, and re-check invariants after every await.",
+          "Swift 6 turns data races into compile errors. Every piece of mutable state belongs to one isolation domain, an actor or the main actor, and only `Sendable` values cross between domains. What it can't catch are logic races. An actor is reentrant, so its state can change across any `await`. Cancellation is cooperative, so superseded work still finishes unless it checks. I keep UI state on the main actor, re-check invariants after every `await`, and cancel work when its input changes.",
         files: ["App/Patterns/Callbacks/ConcurrencyDemo.swift"])
     case .declarative:
       PatternInfo(
@@ -326,7 +326,7 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
         tradeoff:
           "Less control over exact update timing. Identity and state ownership mistakes cause subtle bugs.",
         interviewLine:
-          "Declarative UI describes what the screen looks like for a given state, and the framework works out the updates. In SwiftUI a view is a cheap value whose body is a function of state, so I update state, never views. The nuances are identity, which decides whether state survives, and dependencies: a view re-renders when anything it reads changes, so body must stay pure and cheap.",
+          "Declarative UI describes the screen for a given state, and the framework works out the updates. In SwiftUI a view is a cheap value whose `body` is a function of state, so I change state and let SwiftUI diff the result. The bugs move to identity and dependencies. Identity decides whether state survives, so swapping branches in an `if` resets it. Dependencies decide what re-evaluates, because anything `body` reads can trigger it. That's why I keep `body` pure and cheap.",
         files: ["App/Patterns/SwiftUI/DeclarativeDemo.swift"])
     case .stateManagement:
       PatternInfo(
@@ -339,7 +339,7 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
         tradeoff:
           "Duplicated sources of truth drift. Big global stores re-render too much without fine-grained observation.",
         interviewLine:
-          "SwiftUI state is about ownership. @State is owned by the view, @Binding borrows a parent's value, @Environment hands dependencies down the tree, and @Observable models hold shared data with per-property tracking. My first question is who owns this state: one source of truth, everyone else borrows it. The common bugs are duplicated state that drifts and initializing @State from a parameter.",
+          "SwiftUI state is about ownership and lifetime. `@State` storage belongs to the view's identity, which is why it survives `body` re-running. `@Binding` borrows a parent's value, `@Environment` passes dependencies down the tree, and an `@Observable` model tracks which properties each view reads. My default is one `@Observable` view model per screen, owned with `@State`, with navigation in a router. The common bugs are duplicated state that drifts, and `@State` seeded from a parameter, which ignores later updates.",
         files: ["App/Patterns/SwiftUI/StateManagementDemo.swift"])
     }
   }

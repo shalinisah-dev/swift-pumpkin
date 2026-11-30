@@ -58,7 +58,8 @@ while IFS= read -r line; do
   [[ -z "$line" || "$line" == \#* ]] && continue
   pattern="${line%% ||| *}"; rest="${line#* ||| }"; why="${rest%% ||| *}"; source="${rest#* ||| }"
   [[ ${#existing[@]} -gt 0 ]] || continue
-  hits=$(grep -rnE --include='*.swift' "$pattern" "${existing[@]}" | grep -vE '^[^:]+:[0-9]+: *//' || true)
+  # Skip comments, and lines that are string literals (lesson text that teaches about an API).
+  hits=$(grep -rnE --include='*.swift' "$pattern" "${existing[@]}" | grep -vE '^[^:]+:[0-9]+: *(//|#*")' || true)
   if [[ -n "$hits" ]]; then
     printf '✘ %s  (%s)\n%s\n' "$why" "$source" "$hits"
     failures=$((failures + 1))
