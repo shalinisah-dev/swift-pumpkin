@@ -17,7 +17,8 @@ extension PatternID {
         scaleBody: [
           "MVC is the starting pattern. Every other UI pattern here is a refinement of it: MVVM pulls presentation out of the controller, a router pulls out navigation, and VIPER splits business orchestration from presentation.",
           "The infamous Massive View Controller problem.",
-          "As a feature grows, developers tend to put everything into the controller: too many responsibilities concentrated in a single controller.",
+          "UIKit already gives the controller a full job: lifecycle, its view hierarchy, layout, user input, and presenting other screens.",
+          "As a feature grows, more piles on: networking, persistence, business rules, formatting, loading and error states, navigation decisions, analytics.",
           "This leads to tightly coupled dependencies, difficult unit testing, poor reusability, and expensive migrations.",
           "However, Massive View Controller is not an inherent requirement of MVC. It's a consequence of poor responsibility boundaries.",
           "Good dependency boundaries (protocol-oriented dependencies, facades, dependency injection, feature modularization) keep an MVC codebase healthier, but they don't stop responsibilities piling into the controller. That's what MVVM and routers are for.",
@@ -821,7 +822,7 @@ extension PatternID {
     case .repository:
       PatternLesson(
         definition:
-          "A repository gives the rest of the app a collection-like API for domain objects, such as notes() and save(_:), and hides where the data comes from: memory, disk or network.",
+          "A repository gives the rest of the app a collection-like API for domain objects, such as notes() and save(_:), and hides where the data comes from: memory, disk or network. iOS code often calls it a store, service or client.",
         scaleTitle: "The questions it has to answer",
         scaleBody: [
           "Source of truth. Offline-first: local is truth and the network is sync. Online-first: the server is truth and local is a cache. Mixing both without a stated policy produces conflicting writes.",

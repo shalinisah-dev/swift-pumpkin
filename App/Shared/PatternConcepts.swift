@@ -50,7 +50,9 @@ extension PatternID {
         forbidden: [("m", "v")],
         caption: "In UIKit MVC, the Model and View don't communicate directly.",
         roles: [
-          role("Model", "Data, state, domain logic", "Structs, entities, repositories"),
+          role(
+            "Model", "Data, state, domain logic",
+            "Structs, plus stores or services that load and save them"),
           role(
             "View", "Display information and capture interactions", "UIView, UILabel, UIButton"),
           role("Controller", "Handle events, coordinate model and view", "UIViewController"),
