@@ -2,6 +2,8 @@
 
 # SwiftPumpkin 🎃
 
+**Learn it on the web:** [swiftpumpkin.swadharma.ai](https://swiftpumpkin.swadharma.ai) · A [Swadharma Labs](https://swadharmalabs.ai) project.
+
 **A Swift design-patterns refresher you can run.** One tiny Thanksgiving feature, *write a thank-you note and pick a pumpkin*, is built 21 ways: MVC, MVVM, MVP, VIPER, Clean Swift VIP, Coordinator, unidirectional (TCA-style), DI, protocols, facades, repository, factory and builder, services vs singletons, layers, feature modules, delegates, pub/sub, completion handlers, async/await, and SwiftUI state.
 
 Every screen opens with a **diagram of how that pattern is wired in this app**, using real type names and files you can jump to. One tap opens a **self-playing deck of interview cards**: your 30-second answer, questions asked *directly* and *indirectly* in Swift, iOS coding and mobile system design rounds, and the staff-level follow-up. Answers are written the way you'd say them in the room.
