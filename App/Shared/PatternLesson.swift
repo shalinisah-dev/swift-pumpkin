@@ -475,7 +475,9 @@ struct CodeExampleView: View {
           CodeBlock(code: part.code)
         }
       }
-      Text(example.footnote).font(.caption).foregroundStyle(.secondary)
+      if !example.footnote.isEmpty {
+        Text(example.footnote).font(.caption).foregroundStyle(.secondary)
+      }
     }
   }
 }

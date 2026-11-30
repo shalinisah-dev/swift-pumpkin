@@ -290,7 +290,7 @@ extension PatternID {
                 }
                 """#),
           ],
-          footnote: "Initializers and outlets for the view controller are omitted."
+          footnote: ""
         ))
 
     case .viper:
@@ -331,7 +331,7 @@ extension PatternID {
         example: .init(
           title: "Swift example: contact picker",
           intro:
-            "Consider a simplified messaging app's contact picker. A user searches for contacts and selects someone to open a conversation.",
+            "A messaging app's contact picker: a user searches for contacts and selects someone to open a conversation.",
           parts: [
             .init(
               heading: "Entity",
@@ -484,7 +484,7 @@ extension PatternID {
                 """#),
           ],
           footnote:
-            "Search cancellation is shown because it's the classic follow-up: without it, a slow early response lands after a fast later one and the list shows the wrong results. Module assembly, table rendering and the destination screen are omitted."
+            "Cancel the previous search before starting the next one. Otherwise a slow early response lands after a fast later one and the list shows the wrong results."
         ),
         executionFlows: [
           .init(
@@ -849,7 +849,7 @@ extension PatternID {
                 """#),
           ],
           footnote:
-            "Library snippets show the shape of each API; check the current docs for exact signatures before copying."
+            ""
         ),
         moreComparisons: [
           .init(
@@ -1428,7 +1428,7 @@ extension PatternID {
                 }
                 """#),
           ],
-          footnote: "Both snippets assume an api and a download function defined elsewhere."
+          footnote: ""
         ))
 
     case .declarative:
