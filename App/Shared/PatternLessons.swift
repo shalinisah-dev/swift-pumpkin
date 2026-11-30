@@ -19,7 +19,7 @@ extension PatternID {
           "The infamous Massive View Controller problem.",
           "UIKit already gives the controller a full job: lifecycle, its view hierarchy, layout, user input, and presenting other screens.",
           "As a feature grows, more piles on: networking, persistence, business rules, formatting, loading and error states, navigation decisions, analytics.",
-          "This leads to tightly coupled dependencies, slow code reviews, difficult unit testing, poor reusability, expensive migrations, and AI edits with no unit tests to catch mistakes before you run the app.",
+          "This leads to tightly coupled dependencies, slow code reviews, difficult unit testing, poor reusability, expensive migrations, and more wrong AI edits: with every concern in one class, changing one thing easily breaks another, and the more complex the feature, the worse it gets.",
           "However, Massive View Controller is not an inherent requirement of MVC. It's a consequence of poor responsibility boundaries.",
           "Good dependency boundaries (protocol-oriented dependencies, facades, dependency injection, feature modularization) keep an MVC codebase healthier, but they don't stop responsibilities piling into the controller. That's what MVVM and routers are for.",
         ],
