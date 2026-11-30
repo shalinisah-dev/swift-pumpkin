@@ -55,7 +55,6 @@ struct SystemPatternTests {
     switch kind {
     case .mvc: #expect(screen is MVCNoteViewController)
     case .mvvm: #expect(screen is MVVMNoteViewController)
-    case .mvp: #expect(screen is MVPNoteViewController)
     }
   }
 

@@ -63,26 +63,6 @@
    "answer": "Yes, it strengthens the case for structure. I now also optimize for safe, localized changes by AI agents. Two questions: can an agent change one responsibility without understanding unrelated ones, and can we verify it without running the whole app? With MVVM + Router, a selection change lands in the ViewModel and its tests, not navigation or rendering. AI makes boilerplate cheaper, not coupling or regressions. The limit: extra pass-through layers fragment context and cause partial edits. So I favor MVVM + Router and unit tests even for small production apps."
   }
  ],
- "mvp": [
-  {
-   "kind": "direct",
-   "round": "coding",
-   "question": "What is Passive View, and how does it differ from Supervising Controller?",
-   "answer": "In Passive View the view has no logic: it forwards input, and the presenter sets every widget through calls like `view.setTitle(_:)`. Supervising Controller lets the view handle simple declarative bindings itself, which leaves that binding code untested. I'd pick Passive View when display rules are where bugs come from, because everything goes through the presenter and shows up in tests. The cost is a chattier presenter and a fake view in every test."
-  },
-  {
-   "kind": "indirect",
-   "round": "coding",
-   "question": "You need to unit-test form validation and error display without instantiating UIKit. How do you structure the screen?",
-   "answer": "I'd put validation and display decisions in a presenter and hide the view behind a protocol, like `protocol SignUpView: AnyObject { func showError(_ message: String) }`. In tests a fake view records what the presenter set, so the logic runs with no UIKit. The view keeps only behavior that's hard to test. If validation rules are shared across screens, I'd pull them into a plain validator, so the presenter only maps results to messages. The cost is a protocol and a fake per screen."
-  },
-  {
-   "kind": "indirect",
-   "round": "systemDesign",
-   "question": "Two screens show the same model and must both update when it changes. Observer synchronization or explicit flow synchronization?",
-   "answer": "My default is observer synchronization: one model owns the data and each screen reacts to it, so adding a third screen touches nothing else. The risk is implicit chains that are hard to trace when an update fires twice or out of order. Flow synchronization updates controls explicitly and reads top to bottom, but the code must know every dependent widget. I'd only choose it inside a single screen with a few tightly linked controls, where tracing matters more than extension."
-  }
- ],
  "viper": [
   {
    "kind": "direct",
@@ -125,26 +105,6 @@
    "round": "systemDesign",
    "question": "Beyond VIPER (RIBs-style): about 40 teams ship into one app, and one feature's failure must not block the core flow. How do you structure the modules?",
    "answer": "I'd split core from optional, because a feature failure should only reach the core through one door. A small core, like login, session and the main job flow, stays under strict review. Every other feature is a plugin that implements a core plugin-point protocol behind a feature flag. In an incident I switch off one feature, say the map, and the core flow still works. The cost is more boilerplate and slower core reviews, which I accept because the core must never block."
-  }
- ],
- "vip": [
-  {
-   "kind": "direct",
-   "round": "systemDesign",
-   "question": "Trace one user action through the VIP cycle. What types cross each boundary?",
-   "answer": "The view controller calls the Interactor through a `BusinessLogic` protocol with a `Request`. The Interactor uses a worker, keeps results in its `DataStore`, and sends a `Response` to the Presenter through `PresentationLogic`. The Presenter maps that to a `ViewModel` and calls the view's `DisplayLogic`. Data only flows forward, so each layer is testable with a spy on the next. The cost is three protocols and three structs per action, so I'd use it only where that traceability is worth the ceremony."
-  },
-  {
-   "kind": "indirect",
-   "round": "coding",
-   "question": "A selected order must reach the detail scene without the detail screen reaching back into the list. How?",
-   "answer": "I'd let the Router pass the data. It adopts `DataPassing`, which exposes the scene's `DataStore`, and on navigation it copies from source to destination, like `destination.order = source.orders?[selectedRow]`. The detail scene never reaches back to the list, and the same path works for segues or a programmatic `show`. The risk is that a writable `DataStore` becomes shared mutable state, so I'd pass the smallest value the destination needs, often just an identifier."
-  },
-  {
-   "kind": "indirect",
-   "round": "coding",
-   "question": "Your presenter calls back into the view controller. How do you avoid a retain cycle and keep formatting testable?",
-   "answer": "Hold the view weakly through a protocol, like `weak var viewController: DisplayLogic?`. The presenter never retains the controller, and calls become no-ops once it's gone. Do date and currency formatting in the presenter as it maps a `Response` to a `ViewModel`. Then a test passes any spy conforming to `DisplayLogic` and asserts the formatted strings, with no UIKit involved."
   }
  ],
  "coordinator": [

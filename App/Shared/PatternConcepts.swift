@@ -92,30 +92,6 @@ extension PatternID {
             "Holds weak view controller"),
         ])
 
-    case .mvp:
-      ConceptDiagram(
-        nodes: [
-          node("v", "View (passive)", "Displays, forwards events", 0.5, 0.14, .green),
-          node("p", "Presenter", "All presentation logic", 0.5, 0.5, .orange),
-          node("m", "Model", "Data + domain logic", 0.5, 0.86, .blue),
-        ],
-        edges: [
-          reply("v", "p", "Events", at: (0.2, 0.32), offset: 10),
-          call("p", "v", "Display commands", at: (0.81, 0.32), offset: 10),
-          call("p", "m", "Calls", at: (0.27, 0.68), offset: 10),
-          reply("m", "p", "Results", at: (0.73, 0.68), offset: 10),
-        ],
-        caption:
-          "The presenter pushes commands through a view protocol. The view holds no state of its own.",
-        roles: [
-          role(
-            "View", "Forward events, execute display commands",
-            "UIViewController: NoteView protocol"),
-          role(
-            "Presenter", "Decide what to show, hold weak view", "Plain class, no UIKit"),
-          role("Model", "Domain data, rules, services", "Structs, services"),
-        ])
-
     case .viper:
       ConceptDiagram(
         nodes: [
@@ -145,27 +121,6 @@ extension PatternID {
           role("Entity", "Domain models independent of presentation", "Structs"),
           role(
             "Router", "Navigation, transitions, screen construction", "Weak navigation controller"),
-        ])
-
-    case .vip:
-      ConceptDiagram(
-        nodes: [
-          node("v", "View", "Sends Request", 0.5, 0.14, .green),
-          node("i", "Interactor", "Business logic", 0.79, 0.86, .blue),
-          node("p", "Presenter", "Formats output", 0.21, 0.86, .orange),
-        ],
-        edges: [
-          call("v", "i", "Request", at: (0.85, 0.45)),
-          call("i", "p", "Response", at: (0.5, 0.78)),
-          call("p", "v", "ViewModel", at: (0.13, 0.45)),
-        ],
-        caption:
-          "Data travels one way round the cycle, as plain structs. A Router handles navigation separately.",
-        roles: [
-          role("View", "Build Request from input, display ViewModel", "UIViewController"),
-          role("Interactor", "Run business logic, emit Response", "Class + worker objects"),
-          role("Presenter", "Turn Response into display-ready ViewModel", "Class"),
-          role("Models", "One struct per hop", "Request, Response, ViewModel"),
         ])
 
     case .coordinator:
@@ -486,7 +441,9 @@ extension PatternID {
             "@MainActor", "UI state and anything touching UIKit or SwiftUI",
             "@MainActor @Observable"),
           role("actor", "Shared mutable state off the main thread", "actor ThanksRepository"),
-          role("Sendable", "Values safe to share across domains", "value types, immutable final classes"),
+          role(
+            "Sendable", "Values safe to share across domains",
+            "value types, immutable final classes"),
           role(
             "Structured tasks", "Child work that's cancelled with its parent",
             "async let, TaskGroup, .task"),

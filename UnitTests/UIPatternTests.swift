@@ -36,60 +36,6 @@ struct UIPatternTests {
     #expect(viewModel.statusText.hasPrefix("Saved"))
   }
 
-  // MARK: MVP
-
-  final class FakeMVPView: MVPNoteView {
-    var saveEnabled: [Bool] = []
-    var statuses: [String] = []
-    var cleared = 0
-    func setSaveEnabled(_ enabled: Bool) { saveEnabled.append(enabled) }
-    func show(status: String) { statuses.append(status) }
-    func clearInputs() { cleared += 1 }
-  }
-
-  @Test("MVP: the presenter drives a fake view with no UIKit")
-  func mvpPresenter() async throws {
-    let store = freshStore()
-    let presenter = MVPNotePresenter(notes: store)
-    let view = FakeMVPView()
-    presenter.view = view
-    presenter.viewDidLoad()
-    #expect(view.saveEnabled.last == false)
-
-    presenter.userEdited(recipient: "Mom", message: "Thank you for dinner", pumpkin: .jarrahdale)
-    #expect(view.saveEnabled.last == true)
-
-    await presenter.saveTapped()
-    #expect(view.cleared == 1)
-    #expect(try #require(view.statuses.last).hasPrefix("Saved 💙"))
-    #expect(try await store.all().count == 1)
-  }
-
-  // MARK: Clean Swift VIP
-
-  final class FakeDisplay: VIPNoteDisplayLogic {
-    var shown: [SaveNote.ViewModel] = []
-    func display(_ viewModel: SaveNote.ViewModel) { shown.append(viewModel) }
-  }
-
-  @Test("VIP: Request → Interactor → Presenter → ViewModel, one way")
-  func vipCycle() async throws {
-    let store = freshStore()
-    let interactor = VIPNoteInteractor(notes: store, onSaved: {})
-    let presenter = VIPNotePresenter()
-    let display = FakeDisplay()
-    interactor.presenter = presenter
-    presenter.view = display
-
-    await interactor.save(.init(recipient: "", message: "x", pumpkin: .casperWhite))
-    await interactor.save(.init(recipient: "Mom", message: "Thank you", pumpkin: .casperWhite))
-
-    try #require(display.shown.count == 2)
-    #expect(display.shown[0].clearInputs == false)
-    #expect(display.shown[1].clearInputs == true)
-    #expect(try await store.all().count == 1)
-  }
-
   // MARK: Unidirectional
 
   @Test("Unidirectional: actions change state only through the reducer")

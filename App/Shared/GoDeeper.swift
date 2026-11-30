@@ -9,10 +9,6 @@ extension PatternID {
       "How should view controllers talk to each other? The parent configures the child going down, and the child reports intent going up through a delegate or closure. Nobody reaches into another controller's views or state. `prepare(for:sender:)` breaks this because the source has to know its destination's type. That's exactly the coupling that later forces a coordinator."
     case .mvvm:
       "I expose display-ready state from the view model, like `var saveButtonTitle: String`, instead of the raw `Note`, so the view has no formatting decisions left to get wrong. Bindings don't need Combine, because an `@Observable` class or a closure is enough. I'd only bring in Combine when user input chains into debounced, cancellable network calls."
-    case .mvp:
-      "I'd make the view so passive it never updates itself: the presenter calls `view.setSaveEnabled(false)`, and the view only executes. That lets a fake view record every command, so tests cover display decisions without UIKit. The cost is a chatty protocol, so once it keeps growing I'd collapse related commands into one `render(_:)` call that takes a state struct."
-    case .vip:
-      "Each hop gets its own plain struct, `Request`, `Response` and `ViewModel`, which makes every stage a pure input-to-output test. I define them per use case, so each struct carries only what that action needs. The cost is struct count, so for purely visual actions I'd let the view controller handle them locally instead of creating three near-empty types."
     case .unidirectional:
       "I test the reducer directly: send an action and assert the exact new state. TCA's `TestStore` is exhaustive by default, so it fails if any state change or received action goes unasserted. Effects feed results back as actions instead of mutating state, which makes async work testable too. The cost is longer tests, so I'd keep exhaustive mode for feature tests and turn it off for broad integration tests."
     case .viper:

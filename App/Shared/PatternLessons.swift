@@ -27,10 +27,22 @@ extension PatternID {
         comparison: .progression,
         whenTitle: "My decision rule",
         whenBullets: [
-          ("Thin static screens (About, Licenses, simple Settings)", "MVC: no presentation logic worth extracting."),
-          ("Interactive screens with async state or validation (feeds, forms, search, detail views)", "MVVM with a Router: keeps state and formatting testable without UIKit."),
-          ("Complex flows where business rules and UI evolve independently (checkout, pricing, contact picker)", "MVVM + Interactor, or VIPER for that flow."),
-          ("Multi-team hierarchical business trees (ride-hailing states, logged-out vs logged-in graphs)", "Consider RIBs."),
+          (
+            "Thin static screens (About, Licenses, simple Settings)",
+            "MVC: no presentation logic worth extracting."
+          ),
+          (
+            "Interactive screens with async state or validation (feeds, forms, search, detail views)",
+            "MVVM with a Router: keeps state and formatting testable without UIKit."
+          ),
+          (
+            "Complex flows where business rules and UI evolve independently (checkout, pricing, contact picker)",
+            "MVVM + Interactor, or VIPER for that flow."
+          ),
+          (
+            "Multi-team hierarchical business trees (ride-hailing states, logged-out vs logged-in graphs)",
+            "Consider RIBs."
+          ),
         ],
         closing: [
           "UI architecture is not just about organizing UI code. It's about controlling state, responsibility, coupling and the cost of change.",
@@ -104,6 +116,7 @@ extension PatternID {
         scaleTitle: "Trade-offs, and what experts watch for",
         scaleBody: [
           "＋ Presentation logic is testable without UIKit.",
+          "＋ The view renders one state instead of receiving commands like `setSaveEnabled` (the older MVP style), so rotation, restoration and cell reuse never mean replaying calls. Tests assert on state instead of recording calls.",
           "＋ Screens stay reusable across flows because they report intent instead of constructing and pushing the next screen.",
           "－ Every screen gets a ViewModel, even trivial ones.",
           "－ One more object per flow, and its lifetime to manage.",
@@ -190,7 +203,8 @@ extension PatternID {
                 """#),
             .init(
               heading: "Router",
-              note: "If Screen A pushes Screen B directly, Screen A must carry Screen B's dependencies, can't be reused in another flow without flags, and can't be navigation-tested without UIKit. A Router keeps screens flow-agnostic.",
+              note:
+                "If Screen A pushes Screen B directly, Screen A must carry Screen B's dependencies, can't be reused in another flow without flags, and can't be navigation-tested without UIKit. A Router keeps screens flow-agnostic.",
               code: #"""
                 @MainActor
                 final class NoteRouter: NoteRouting {
@@ -203,7 +217,8 @@ extension PatternID {
                 """#),
             .init(
               heading: "View controller (UIKit, iOS 17–18)",
-              note: "UIKit can observe `@Observable` directly via `withObservationTracking`—no Combine or closure boilerplate needed.",
+              note:
+                "UIKit can observe `@Observable` directly via `withObservationTracking`—no Combine or closure boilerplate needed.",
               code: #"""
                 final class NoteViewController: UIViewController {
                   private let viewModel: NoteViewModel
@@ -234,7 +249,8 @@ extension PatternID {
                 """#),
             .init(
               heading: "View controller (UIKit, iOS 26+)",
-              note: "On iOS 26, UIKit tracks `@Observable` reads inside `updateProperties()` automatically—just read the properties and UIKit re-invokes it on change.",
+              note:
+                "On iOS 26, UIKit tracks `@Observable` reads inside `updateProperties()` automatically—just read the properties and UIKit re-invokes it on change.",
               code: #"""
                 final class ModernNoteViewController: UIViewController {
                   private let viewModel: NoteViewModel
@@ -277,50 +293,6 @@ extension PatternID {
           footnote: "Initializers and outlets for the view controller are omitted."
         ))
 
-    case .mvp:
-      PatternLesson(
-        definition:
-          "MVP (Model–View–Presenter) makes the view passive: it forwards events and executes display commands, while a Presenter holds all presentation logic and talks to the view through a protocol.",
-        scaleTitle: "Where MVP breaks down",
-        scaleBody: [
-          "The view protocol grows with every label: setTitle, setSaveEnabled, showError, showSpinner. A 40-method view protocol is a sign the screen should be split.",
-          "Commands drift from state. The presenter pushes deltas, so there's no single snapshot of what the screen shows. Rotation, restoration or cell reuse means replaying commands correctly. MVVM's state-based binding avoids this class of bug.",
-          "Lifecycle bleeds in. Presenters start mirroring viewDidLoad and viewWillAppear. Keep those calls few and named by intent (screenDidAppear, retryTapped).",
-        ],
-        comparison: .init(
-          title: "MVP vs MVVM",
-          columns: [
-            Col(
-              name: "MVP", flow: ["View", "Presenter", "Model"],
-              note: "Presenter pushes commands into a passive view."),
-            Col(
-              name: "MVVM", flow: ["View", "ViewModel", "Model"],
-              note: "View binds to state the ViewModel exposes."),
-          ],
-          rows: [
-            Row(
-              label: "Talks to the view via",
-              values: ["Commands through a protocol", "State the view observes"]),
-            Row(
-              label: "Screen's source of truth",
-              values: ["Spread across commands", "ViewModel state"]),
-            Row(label: "Testing", values: ["Fake view records calls", "Assert on state"]),
-            Row(
-              label: "Fits",
-              values: ["UIKit, no binding framework", "SwiftUI, @Observable, Combine"]),
-          ]),
-        whenTitle: "When I'd use MVP",
-        whenBullets: [
-          (
-            "UIKit codebase, no reactive layer",
-            "MVP gives testable presenters with zero framework."
-          ),
-          ("SwiftUI or @Observable available", "MVVM. State binding beats command replay."),
-        ],
-        closing: [
-          "The crisp distinction interviewers want: MVP pushes commands, MVVM exposes state. Everything else follows from that."
-        ])
-
     case .viper:
       PatternLesson(
         definition:
@@ -335,10 +307,22 @@ extension PatternID {
         comparison: nil,
         whenTitle: "When to choose VIPER",
         whenBullets: [
-          ("Independent business-rule churn (pricing, eligibility, privacy rules)", "VIPER isolates rules in the Interactor so UI tweaks never risk domain regressions."),
-          ("Multi-source orchestration (contacts + blocklist + server lookup)", "Interactor coordinates repositories while Presenter only formats display rows."),
-          ("Long-lived shared flows owned by multiple engineers (contact picker, checkout)", "Explicit protocols let teams work on business rules and UI without merge conflicts."),
-          ("Simple CRUD or display screen", "Skip VIPER: use MVVM + Router so five layers don't tax trivial changes."),
+          (
+            "Independent business-rule churn (pricing, eligibility, privacy rules)",
+            "VIPER isolates rules in the Interactor so UI tweaks never risk domain regressions."
+          ),
+          (
+            "Multi-source orchestration (contacts + blocklist + server lookup)",
+            "Interactor coordinates repositories while Presenter only formats display rows."
+          ),
+          (
+            "Long-lived shared flows owned by multiple engineers (contact picker, checkout)",
+            "Explicit protocols let teams work on business rules and UI without merge conflicts."
+          ),
+          (
+            "Simple CRUD or display screen",
+            "Skip VIPER: use MVVM + Router so five layers don't tax trivial changes."
+          ),
         ],
         closing: [
           "Default to MVVM with a router. Reach for VIPER when a component has several independent reasons to change, not when a class is long.",
@@ -548,48 +532,6 @@ extension PatternID {
             ])
         ])
 
-    case .vip:
-      PatternLesson(
-        definition:
-          "Clean Swift (VIP) arranges a screen as a one-way cycle: View → Interactor → Presenter → View. Each hop passes a plain struct (Request, Response, ViewModel), so every stage is a pure input-to-output transformation.",
-        scaleTitle: "Trade-offs",
-        scaleBody: [
-          "Struct explosion: three models per use case, per screen. Group them by use case in one file, or the ceremony buries the logic.",
-          "Async complicates the clean cycle. Responses arrive later and possibly out of order, so the interactor must own cancellation and drop stale responses.",
-          "Routing and passing data between scenes is the hard part. Keep a router plus a small data store of what the next scene needs, separate from presentation.",
-        ],
-        comparison: .init(
-          title: "VIPER vs VIP",
-          columns: [
-            Col(
-              name: "VIPER", flow: ["View", "Presenter", "Interactor"],
-              note: "View and presenter talk both ways."),
-            Col(
-              name: "VIP", flow: ["View", "Interactor", "Presenter"],
-              note: "One-way cycle back to the view."),
-          ],
-          rows: [
-            Row(label: "Data flow", values: ["Two-way through protocols", "One-way cycle"]),
-            Row(
-              label: "Between layers",
-              values: ["Protocol calls + entities", "Request / Response / ViewModel structs"]),
-            Row(
-              label: "Testing",
-              values: ["Mock each neighbor", "Assert output struct for input struct"]),
-            Row(label: "Boilerplate", values: ["High", "High"]),
-          ]),
-        whenTitle: "When I'd use VIP",
-        whenBullets: [
-          (
-            "Audit-heavy or regulated UIKit flows needing strict input/output traceability",
-            "VIP: every hop is a plain struct, so you can log or unit-test each stage in isolation."
-          ),
-          ("Standard production UIKit or SwiftUI features", "MVVM + Router, adding a reducer only where multi-event state gets hard to trace."),
-        ],
-        closing: [
-          "The idea worth keeping is unidirectional flow. VIP applies it per screen with structs; reducer architectures apply it to state itself."
-        ])
-
     case .coordinator:
       PatternLesson(
         definition:
@@ -624,18 +566,23 @@ extension PatternID {
         whenBullets: [
           ("Multi-step flows", "Onboarding, checkout, this thank-you wizard."),
           ("Screens reused from several places", "A coordinator per flow, the screen unchanged."),
-          ("One list and one detail", "Skip it: child-lifecycle bookkeeping only pays back once flows branch, reuse screens, or restore deep links."),
+          (
+            "One list and one detail",
+            "Skip it: child-lifecycle bookkeeping only pays back once flows branch, reuse screens, or restore deep links."
+          ),
         ],
         closing: [
           "A good interview signal: a screen should be usable from two flows without edits. If it can't be, something is pushing it from the wrong place."
         ],
         example: .init(
           title: "Swift example: back-swipe cleanup and modal collision",
-          intro: "The two UIKit coordinator bugs that ship most often: leaked child coordinators on back-swipe, and dropped modal presentations.",
+          intro:
+            "The two UIKit coordinator bugs that ship most often: leaked child coordinators on back-swipe, and dropped modal presentations.",
           parts: [
             .init(
               heading: "Child lifecycle + safe modal presentation",
-              note: "Observe UINavigationControllerDelegate so a user back-swipe releases the child coordinator, and dismiss or queue when a modal is already presented.",
+              note:
+                "Observe UINavigationControllerDelegate so a user back-swipe releases the child coordinator, and dismiss or queue when a modal is already presented.",
               code: #"""
                 @MainActor
                 final class CheckoutCoordinator: NSObject, UINavigationControllerDelegate {
@@ -673,9 +620,10 @@ extension PatternID {
                     children.removeValue(forKey: ObjectIdentifier(from))
                   }
                 }
-                """#),
+                """#)
           ],
-          footnote: "In production, a parent coordinator typically multiplexes UINavigationControllerDelegate across all active children."
+          footnote:
+            "In production, a parent coordinator typically multiplexes UINavigationControllerDelegate across all active children."
         ))
 
     case .unidirectional:
@@ -723,11 +671,13 @@ extension PatternID {
         ],
         example: .init(
           title: "Swift example: pure reducer with explicit effects",
-          intro: "Keep state transitions pure and return side effects as values so tests assert every state change without real networking.",
+          intro:
+            "Keep state transitions pure and return side effects as values so tests assert every state change without real networking.",
           parts: [
             .init(
               heading: "Scoped state, action and reducer",
-              note: "High-frequency UI events stay local to the child view; only domain transitions enter the reducer.",
+              note:
+                "High-frequency UI events stay local to the child view; only domain transitions enter the reducer.",
               code: #"""
                 struct ComposerState: Equatable, Sendable {
                   var draft = ""
@@ -763,9 +713,10 @@ extension PatternID {
                     return .none
                   }
                 }
-                """#),
+                """#)
           ],
-          footnote: "Every invalid state transition (such as double-sending while in flight) is guarded in one pure function."
+          footnote:
+            "Every invalid state transition (such as double-sending while in flight) is guarded in one pure function."
         ))
 
     case .dependencyInjection:
@@ -968,7 +919,8 @@ extension PatternID {
           parts: [
             .init(
               heading: "Extension-only method trap + some vs any",
-              note: "Methods missing from the protocol declaration dispatch statically through the existential, ignoring the concrete override.",
+              note:
+                "Methods missing from the protocol declaration dispatch statically through the existential, ignoring the concrete override.",
               code: #"""
                 protocol NoteFormatting: Sendable {
                   func title(for note: ThankYouNote) -> String
@@ -992,9 +944,10 @@ extension PatternID {
                 // Use `any` only when you genuinely need heterogeneous storage.
                 let formatters: [any NoteFormatting] = [WarmFormatter()]
                 // formatters[0].badge() returns "default", NOT "warm"!
-                """#),
+                """#)
           ],
-          footnote: "If a method should be customizable by conformers, declare it in the protocol itself."
+          footnote:
+            "If a method should be customizable by conformers, declare it in the protocol itself."
         ))
 
     case .facadeModules:
@@ -1065,11 +1018,13 @@ extension PatternID {
         ],
         example: .init(
           title: "Swift example: atomic local write + durable outbox",
-          intro: "Offline-first repositories must keep the local record and its sync job in one transaction so a crash never leaves them out of sync.",
+          intro:
+            "Offline-first repositories must keep the local record and its sync job in one transaction so a crash never leaves them out of sync.",
           parts: [
             .init(
               heading: "Actor repository with transactional outbox",
-              note: "Separate NoteRepository and OutboxRepository break atomicity unless they share a transaction boundary.",
+              note:
+                "Separate NoteRepository and OutboxRepository break atomicity unless they share a transaction boundary.",
               code: #"""
                 protocol DatabaseTransaction: Sendable {
                   func upsertNote(_ note: ThankYouNote) throws
@@ -1096,9 +1051,10 @@ extension PatternID {
                     }
                   }
                 }
-                """#),
+                """#)
           ],
-          footnote: "A separate background worker drains the outbox with an idempotency key and exponential backoff."
+          footnote:
+            "A separate background worker drains the outbox with an idempotency key and exponential backoff."
         ))
 
     case .factoryBuilder:
@@ -1217,8 +1173,14 @@ extension PatternID {
           ]),
         whenTitle: "When I'd modularize by feature",
         whenBullets: [
-          ("Three or more teams, or slow incremental builds", "Interface plus implementation modules so edits rebuild one feature instead of the whole app."),
-          ("One small team", "Layer modules or folders: Package.swift plumbing and public APIs cost more than they save."),
+          (
+            "Three or more teams, or slow incremental builds",
+            "Interface plus implementation modules so edits rebuild one feature instead of the whole app."
+          ),
+          (
+            "One small team",
+            "Layer modules or folders: Package.swift plumbing and public APIs cost more than they save."
+          ),
         ],
         closing: [
           "Modularize along ownership lines. A module boundary no team owns is just friction."
@@ -1543,7 +1505,10 @@ extension PatternID {
         whenBullets: [
           ("Local UI state (toggles, sheet flags)", "@State, private."),
           ("A child edits a parent's value", "@Binding."),
-          ("Shared app or screen data", "@Observable owned once with @State (cheap init); pass plain let or @Bindable to children."),
+          (
+            "Shared app or screen data",
+            "@Observable owned once with @State (cheap init); pass plain let or @Bindable to children."
+          ),
           ("Dependencies for a subtree", "@Environment, injected at the root and in previews."),
         ],
         closing: [
@@ -1551,7 +1516,8 @@ extension PatternID {
         ],
         example: .init(
           title: "Swift example: one owner, zero eager-init side effects",
-          intro: "Own an @Observable model once with @State, keep its init cheap, and pass plain references or @Bindable to children.",
+          intro:
+            "Own an @Observable model once with @State, keep its init cheap, and pass plain references or @Bindable to children.",
           parts: [
             .init(
               heading: "Owner view vs borrowing child",
@@ -1587,9 +1553,10 @@ extension PatternID {
                     TextField("Thank you", text: $model.message)
                   }
                 }
-                """#),
+                """#)
           ],
-          footnote: "If a child only reads properties and needs no bindings, take a plain `let model: NoteEditorModel` instead of `@Bindable`."
+          footnote:
+            "If a child only reads properties and needs no bindings, take a plain `let model: NoteEditorModel` instead of `@Bindable`."
         ))
     }
   }

@@ -240,7 +240,9 @@ extension PatternLesson.Comparison {
         label: "Consistent conventions", values: ["Predictable code generation across features"]),
       .init(
         label: "The limit",
-        values: ["Extra pass-through layers fragment context and cause partial edits. Meaningful boundaries, not more classes"]),
+        values: [
+          "Extra pass-through layers fragment context and cause partial edits. Meaningful boundaries, not more classes"
+        ]),
     ])
 
   /// Where one AI change ("change contact selection behavior") lands in each architecture.

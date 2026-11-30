@@ -106,7 +106,6 @@ enum AudioScript {
       (/\bMVVM\b/, "M V V M"),
       (/\bMVC\b/, "M V C"),
       (/\bMVP\b/, "M V P"),
-      (/\bVIP\b/, "V I P"),
       (/\bTCA\b/, "T C A"),
       (/\bUIKit\b/, "U I Kit"),
       (/\bUI\b/, "U I"),

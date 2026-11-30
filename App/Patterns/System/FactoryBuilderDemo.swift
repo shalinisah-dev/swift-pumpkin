@@ -12,7 +12,6 @@ struct NoteScreenFactory {
   enum Kind: String, CaseIterable, Identifiable {
     case mvc = "MVC"
     case mvvm = "MVVM"
-    case mvp = "MVP"
     var id: String { rawValue }
   }
 
@@ -23,7 +22,6 @@ struct NoteScreenFactory {
     switch kind {
     case .mvc: MVCNoteViewController(notes: notes, onSaved: onSaved)
     case .mvvm: MVVMNoteViewController(viewModel: NoteViewModel(notes: notes, onSaved: onSaved))
-    case .mvp: MVPNoteViewController(presenter: MVPNotePresenter(notes: notes, onSaved: onSaved))
     }
   }
 }

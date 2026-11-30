@@ -70,7 +70,7 @@ echo "✔ none"
 
 step "@Observable classes are @MainActor (swiftui-pro data.md)"
 missing=$([[ ${#existing[@]} -gt 0 ]] && grep -rn -B2 --include='*.swift' -E '^ *(public |final |private )*(final )?class [A-Za-z]+' "${existing[@]}" \
-  | awk '/@Observable/{obs=1} /@MainActor/{ma=1} /class [A-Za-z]+/{ if (obs && !ma) print; obs=0; ma=0 } /^--$/{obs=0; ma=0}' || true)
+  | awk '/[-:][0-9]+[-:] *(@[A-Za-z]+ +)*@Observable *$|[-:][0-9]+[-:] *(@[A-Za-z]+ +)*@Observable +(final |public |private )*class /{obs=1} /@MainActor/{ma=1} /class [A-Za-z]+/{ if (obs && !ma) print; obs=0; ma=0 } /^--$/{obs=0; ma=0}' || true)
 [[ -z "$missing" ]] || { echo "✘ missing @MainActor:"; echo "$missing"; exit 1; }
 echo "✔ all isolated"
 

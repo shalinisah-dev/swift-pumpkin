@@ -102,14 +102,6 @@ extension PatternID {
         row(("NoteStoring", "Model · store"), ("MVVMNoteRouter", "Router · presents")),
         .arrow("MVVMModule.build wires all three"),
       ]
-    case .mvp:
-      [
-        row(("MVPNoteViewController", "Passive view · MVPNoteView")),
-        .arrow("↓ userEdited / saveTapped    ↑ show(status:) (weak view)"),
-        row(("MVPNotePresenter", "Presenter · all the logic")),
-        .arrow("↓ calls"),
-        row(("NoteRules", "Model · rules"), ("NoteStoring", "Model · store")),
-      ]
     case .viper:
       [
         row(("NoteVIPERViewController", "View")),
@@ -119,15 +111,6 @@ extension PatternID {
         row(("NoteInteractor", "Interactor · saves"), ("NoteRouter", "Router · shows alert")),
         .arrow("↓ creates"),
         row(("ThankYouNote", "Entity")),
-      ]
-    case .vip:
-      [
-        row(("VIPNoteViewController", "View · sends Request")),
-        .arrow("↓ save(SaveNote.Request)"),
-        row(("VIPNoteInteractor", "Interactor · business logic")),
-        .arrow("↓ present(SaveNote.Response)"),
-        row(("VIPNotePresenter", "Presenter · formats")),
-        .arrow("↓ display(SaveNote.ViewModel)  → back to the View (weak)"),
       ]
     case .coordinator:
       [
@@ -185,7 +168,7 @@ extension PatternID {
     case .factoryBuilder:
       [
         row(("FactoryBuilderDemo", "App code")),
-        .arrow("↓ make(.mvc / .mvvm / .mvp)    ↓ builder chain"),
+        .arrow("↓ make(.mvc / .mvvm)    ↓ builder chain"),
         row(
           ("NoteScreenFactory", "Factory · picks concrete VC"),
           ("ThankYouNoteBuilder", "Builder · step by step")),

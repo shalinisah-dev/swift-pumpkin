@@ -10,7 +10,7 @@ enum PatternSection: String, CaseIterable, Identifiable {
 
 /// Every pattern in the app, plus its 30-second interview answer.
 enum PatternID: String, CaseIterable, Identifiable, Hashable {
-  case mvc, mvvm, mvp, viper, vip, coordinator, unidirectional
+  case mvc, mvvm, viper, coordinator, unidirectional
   case dependencyInjection, protocolOriented, facadeModules, repository, factoryBuilder,
     serviceVsSingleton, decoupledLayers, featureModules
   case delegate, pubSub, completionHandler, promisesAsync, concurrency
@@ -20,7 +20,7 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
 
   var section: PatternSection {
     switch self {
-    case .mvc, .mvvm, .mvp, .viper, .vip, .coordinator, .unidirectional: .ui
+    case .mvc, .mvvm, .viper, .coordinator, .unidirectional: .ui
     case .dependencyInjection, .protocolOriented, .facadeModules, .repository, .factoryBuilder,
       .serviceVsSingleton, .decoupledLayers, .featureModules:
       .system
@@ -63,20 +63,6 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
           "App/Patterns/UI/MVVM/MVVMNoteViewController.swift",
           "App/Patterns/UI/MVVM/MVVMNoteRouter.swift",
         ])
-    case .mvp:
-      PatternInfo(
-        title: "MVP (Passive View)", symbol: "rectangle.portrait.and.arrow.right",
-        oneLiner:
-          "The view is passive: it forwards events and obeys commands. The presenter holds all the logic.",
-        whatItIs:
-          "View ↔ Presenter through a protocol (MVPNoteView). The presenter pushes commands like setSaveEnabled into the view.",
-        whenToUse:
-          "UIKit screens where you want presenter tests with a fake view and no binding framework.",
-        tradeoff:
-          "Chatty view protocols that grow with every label. MVVM binds state instead of pushing commands.",
-        interviewLine:
-          "MVP makes the view passive: it forwards events and executes commands like `setSaveEnabled(_:)`, while a Presenter holds presentation logic behind a view protocol. I can test the presenter with a fake view and no UIKit. MVP pushes commands where MVVM exposes state, so every UI change is an explicit, traceable call. The cost is a view protocol that grows with every label, so I'd still default to MVVM with a Router and use MVP where display rules are the main source of bugs.",
-        files: ["App/Patterns/UI/MVP/MVPNote.swift"])
     case .viper:
       PatternInfo(
         title: "VIPER", symbol: "square.grid.3x2",
@@ -90,19 +76,6 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
         interviewLine:
           "VIPER splits a screen into five roles behind protocols: View renders, Presenter formats, Interactor runs business rules, Entity is data, Router navigates. It formalizes what MVVM blurs: presentation versus business orchestration. That pays off on long-lived components with several independent reasons to change, like a contact picker. The cost is five types per screen, so I default to MVVM with a router and use VIPER selectively.",
         files: ["App/Patterns/UI/VIPER/NoteVIPER.swift"])
-    case .vip:
-      PatternInfo(
-        title: "Clean Swift (VIP)", symbol: "arrow.triangle.2.circlepath",
-        oneLiner:
-          "View → Interactor → Presenter → View: data goes one way round a loop, as plain Request/Response/ViewModel structs.",
-        whatItIs:
-          "The View sends a Request to the Interactor (business logic), which passes a Response to the Presenter, which displays a ViewModel back on the View.",
-        whenToUse:
-          "Teams wanting VIPER-level boundaries with a one-way flow that's easy to test hop by hop.",
-        tradeoff: "Three structs and three protocols per use case. Heavy for small screens.",
-        interviewLine:
-          "Clean Swift's VIP runs one direction: the View sends a Request to the Interactor, which sends a Response to the Presenter, which displays a ViewModel back on the View. Each hop is a plain struct, so every stage is a pure input-to-output test. I'd use it when a team wants VIPER's boundaries with a flow that's easier to trace; the cost is three structs per use case.",
-        files: ["App/Patterns/UI/VIP/NoteVIP.swift"])
     case .coordinator:
       PatternInfo(
         title: "Coordinator / Routing", symbol: "arrow.triangle.branch",
@@ -351,17 +324,8 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
       UIKitScreen { MVCNoteViewController(notes: container.notes, onSaved: container.didSave) }
     case .mvvm:
       UIKitScreen { MVVMModule.build(notes: container.notes, onSaved: container.didSave) }
-    case .mvp:
-      UIKitScreen {
-        MVPNoteViewController(
-          presenter: MVPNotePresenter(notes: container.notes, onSaved: container.didSave))
-      }
     case .viper:
       UIKitScreen { NoteModule.build(notes: container.notes, onSaved: container.didSave) }
-    case .vip:
-      UIKitScreen {
-        VIPNoteViewController.build(notes: container.notes, onSaved: container.didSave)
-      }
     case .coordinator: CoordinatorDemoView()
     case .unidirectional: NoteFeatureView()
     case .dependencyInjection: DependencyInjectionDemo()
