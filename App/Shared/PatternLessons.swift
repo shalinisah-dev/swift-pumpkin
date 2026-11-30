@@ -118,7 +118,7 @@ extension PatternID {
           "＋ Presentation logic is testable without UIKit.",
           "＋ The view renders one state instead of receiving commands like `setSaveEnabled` (the older MVP style), so rotation, restoration and cell reuse never mean replaying calls. Tests assert on state instead of recording calls.",
           "＋ Screens stay reusable across flows because they report intent instead of constructing and pushing the next screen.",
-          "－ Every screen gets a ViewModel, even trivial ones.",
+          "－ A ViewModel that only forwards calls to a service is indirection without real separation, so thin screens stay MVC.",
           "－ One more object per flow, and its lifetime to manage.",
           "Massive ViewModel symptoms: tests needing five or more mocks (DB, network, analytics, flags), merge conflicts between unrelated edits, or backend rule changes forcing UI re-tests. It matters only on actively changing screens; leave a stable ViewModel alone.",
           "An interactor (also called a use case or domain service) is a plain, UI-free type that owns business rules and data orchestration, such as eligibility checks or multi-step saves. The ViewModel calls it and maps results to UI state.",
