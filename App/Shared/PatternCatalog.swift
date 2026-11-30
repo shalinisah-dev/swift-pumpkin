@@ -43,7 +43,7 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
         tradeoff:
           "UIViewController also owns the view lifecycle, so logic drifts into it. Without a real model layer and a single source of truth, screens drift out of sync.",
         interviewLine:
-          "In UIKit MVC the controller mediates between model and view, and UIViewController also owns the lifecycle, so responsibilities pile up there. A massive view controller means the model layer is missing. I keep MVC for simple screens with little state; once a screen has real logic, I move state and rules into model objects that screens observe and pull navigation into a router. At scale, that's MVVM with a router.",
+          "In UIKit MVC the controller mediates between model and view, and UIViewController also owns the lifecycle, so responsibilities pile up there. A massive view controller means business logic has no home outside it. I keep MVC for simple screens with little state; once a screen has real logic, I move state and rules into model objects that screens observe and pull navigation into a router, which at scale is MVVM with a router.",
         files: ["App/Patterns/UI/MVC/MVCNoteViewController.swift"])
     case .mvvm:
       PatternInfo(

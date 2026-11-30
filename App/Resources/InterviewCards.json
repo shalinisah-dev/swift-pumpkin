@@ -4,7 +4,7 @@
    "kind": "direct",
    "round": "swift",
    "question": "What is \"Massive View Controller\" actually a symptom of?",
-   "answer": "A missing model layer. Teams treat the model as plain structs, so networking, caching, validation and state all land in the only class left, the view controller. Size is the symptom. The fix is to give the model layer real objects: a `NotesStore` that owns loading, saving and the current state. Then the view controller goes back to being glue, and the logic becomes unit-testable without UIKit."
+   "answer": "A missing model layer. In MVC the model is meant to hold the business logic and data access, not just plain structs. When it holds only structs, networking, caching, validation and state all land in the view controller, the only class left. The size is just the symptom. The fix is giving the model real objects, like a `NotesStore` that owns loading, saving and the current state. The view controller goes back to being glue, and the logic becomes testable without UIKit."
   },
   {
    "kind": "indirect",

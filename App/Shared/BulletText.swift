@@ -110,7 +110,26 @@ enum Bulletize {
       index += 1
     }
     if start < chars.count { sentences.append(trimmed(String(chars[start...])[...])) }
-    return sentences
+    return mergeShortFollowers(sentences)
+  }
+
+  /// A short sentence that follows another ("Size is the symptom.") reads as a stray
+  /// fragment on its own line, so it joins the bullet before it. A short first sentence
+  /// stays alone: it's usually the headline answer.
+  static let shortSentenceWords = 6
+
+  static func mergeShortFollowers(_ sentences: [String]) -> [String] {
+    let isShort = { (text: String) in text.split(separator: " ").count <= shortSentenceWords }
+    var merged: [String] = []
+    for sentence in sentences {
+      // Join the previous bullet, unless that bullet is itself a short headline answer.
+      if isShort(sentence), let last = merged.last, !(merged.count == 1 && isShort(last)) {
+        merged[merged.count - 1] = last + " " + sentence
+      } else {
+        merged.append(sentence)
+      }
+    }
+    return merged
   }
 
   private static func trimmed(_ text: Substring) -> String {

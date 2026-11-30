@@ -45,6 +45,19 @@ struct ContentTests {
     #expect(PrepQuestion.all.allSatisfy { !$0.study.isEmpty && $0.answer.count > 200 })
   }
 
+  @Test("Short follow-on sentences join the bullet before them; a short headline stays alone")
+  func shortSentencesMerge() {
+    let bullets = Bulletize.split(
+      "A missing model layer. Teams treat the model as plain structs, so logic lands elsewhere. Size is the symptom."
+    )
+    #expect(
+      bullets == [
+        "A missing model layer.",
+        "Teams treat the model as plain structs, so logic lands elsewhere. Size is the symptom.",
+      ])
+    #expect(Bulletize.split("Yes. Short too.") == ["Yes.", "Short too."])
+  }
+
   @Test("Numbered rows keep identity when new lines are prepended")
   func numberedIdentity() {
     var log: [LogLine] = []
