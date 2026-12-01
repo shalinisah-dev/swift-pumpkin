@@ -2002,13 +2002,14 @@ extension PatternID {
     case .declarative:
       PatternLesson(
         definition:
-          "Declarative UI describes what the interface should look like for a given state, and the framework works out the changes. In SwiftUI, a view is a cheap value whose body is a function of state, the same idea React popularized.",
+          "Declarative code describes what result you want rather than step-by-step mutations—seen across Swift in collection transforms (filter/map), @resultBuilder (RegexBuilder, Package.swift), and SwiftUI, where a View struct is a cheap description of UI for a given state.",
         scaleTitle: "What matters in real apps",
         scaleBody: [
-          "body runs often. Keep it pure and cheap: no network calls, sorting or formatter allocation inside it.",
+          "Structs vs. UIView classes: a SwiftUI View struct is a tiny stack-allocated description diffed by AttributeGraph to update persistent render nodes—cheaper than heap UIView + CALayer hierarchies. SwiftUI gets expensive on heavy body work, coarse invalidation storms, or full UIHostingController cells.",
           "Identity drives everything. Structural identity (if/else branches) and explicit identity (.id, ForEach ids) decide whether state is kept or reset. Unstable ids reset state and break animations.",
-          "A view re-evaluates when anything it reads changes. With @Observable that's tracked per property, so read narrowly and pass children the smallest values they need.",
-          "Use UIKit through representables for what SwiftUI lacks, and keep that bridge thin.",
+          "Where UIKit still wins: high-throughput custom UICollectionViewLayout feeds, TextKit 2 rich editors, and pixel-exact or gesture-scrubbed animations (UIViewPropertyAnimator, CADisplayLink, CALayer.presentation()). SwiftUI's AttributeGraph hides direct layer and scroll-offset control, making gesture-synchronized 120 Hz animations harder.",
+          "Incremental adoption: keep UINavigationController as the root shell, add new leaf screens with UIHostingController, modernize cells with UIHostingConfiguration, and share @Observable models across both.",
+          "Apple's direction: new surfaces (Widgets, Live Activities, visionOS) land in SwiftUI first, while UIKit remains a first-class foundation—iOS 26 added automatic @Observable tracking in UIViewController.updateProperties() specifically for hybrid apps.",
         ],
         comparison: .init(
           title: "Imperative UIKit vs declarative SwiftUI",
@@ -2023,18 +2024,16 @@ extension PatternID {
             Row(
               label: "Bug class",
               values: ["View out of sync with data", "Identity and state ownership"]),
+            Row(
+              label: "Animations",
+              values: ["Direct CALayer / gesture scrubbing", "Declarative state transitions"]),
           ]),
-        whenTitle: "When I'd go declarative",
+        whenTitle: "When to choose SwiftUI vs. UIKit",
         whenBullets: [
-          ("New screens on iOS 17+", "SwiftUI with @Observable."),
-          (
-            "A small team and a handful of screens",
-            "Views plus @Observable models, little ceremony. Watch for logic drifting into views as it grows."
-          ),
-          (
-            "Heavy custom collection layouts or editors",
-            "UIKit where it's still stronger, bridged in."
-          ),
+          ("Forms, settings, detail views, sheets, onboarding (iOS 17+)", "SwiftUI with @Observable: less code and clean state-driven animations."),
+          ("Widgets, Live Activities, watchOS, visionOS", "SwiftUI: required by Apple's platform APIs."),
+          ("High-throughput feeds, rich editors, gesture-scrubbed 120 Hz animations", "UIKit: direct UICollectionViewLayout, TextKit 2 and CALayer/UIViewPropertyAnimator control."),
+          ("Existing large UIKit app migrating incrementally", "Hybrid: UINavigationController root + UIHostingController leaf screens + UIHostingConfiguration cells."),
         ],
         closing: [
           "In SwiftUI you don't update views. You update state, and identity decides what survives."
