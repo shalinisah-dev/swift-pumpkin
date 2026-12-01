@@ -177,7 +177,7 @@ extension PatternID {
     case .protocolOriented:
       ConceptDiagram(
         nodes: [
-          node("p", "RetryPolicy", "protocol + default delay()", 0.5, 0.14, .blue),
+          node("p", "RetryPolicy", "protocol + default impl", 0.5, 0.14, .blue),
           node("a", "ExponentialBackoff", "struct (uses default)", 0.20, 0.86, .green),
           node("b", "FixedDelay", "struct (overrides)", 0.80, 0.86, .green),
         ],
@@ -222,7 +222,7 @@ extension PatternID {
       ConceptDiagram(
         nodes: [
           node("c", "ChatVM", "Observes messages", 0.5, 0.14, .green),
-          node("r", "MessageRepository", "actor · source-of-truth policy", 0.5, 0.5, .orange),
+          node("r", "MessageRepository", "actor · truth policy", 0.5, 0.5, .orange),
           node("l", "SQLiteStore", "Messages + outbox tx", 0.20, 0.86, .blue),
           node("rm", "ChatAPI", "Remote sync", 0.80, 0.86, .purple),
         ],
@@ -267,7 +267,7 @@ extension PatternID {
       ConceptDiagram(
         nodes: [
           node("a", "CheckoutVM", "Hidden dependency", 0.20, 0.14, .red),
-          node("s", "DraftCache.shared", "Process lifetime (leaks)", 0.20, 0.86, .red),
+          node("s", "DraftCache.shared", "Process-long (leaks)", 0.20, 0.86, .red),
           node("b", "CheckoutVM", "init(drafts:)", 0.80, 0.14, .green),
           node("p", "UserSession", "Owns DraftStoring", 0.80, 0.86, .green),
         ],
@@ -306,10 +306,10 @@ extension PatternID {
     case .featureModules:
       ConceptDiagram(
         nodes: [
-          node("root", "AppCompositionRoot", "Only target seeing Impls", 0.20, 0.14, .purple),
+          node("root", "CompositionRoot", "Wires all Impls", 0.20, 0.14, .purple),
           node("impl", "ProfileImpl", "internal VCs + VM", 0.80, 0.14, .gray),
           node("a", "FeedImpl", "Needs Profile screen", 0.20, 0.86, .green),
-          node("iface", "ProfileInterface", "protocol ProfileBuilding", 0.80, 0.86, .blue),
+          node("iface", "ProfileInterface", "ProfileBuilding only", 0.80, 0.86, .blue),
         ],
         edges: [
           call("root", "impl", "imports, builds", at: (0.5, 0.06)),
@@ -330,7 +330,7 @@ extension PatternID {
         nodes: [
           node("o", "NewChatVC", "Conforms to delegate", 0.5, 0.14, .green),
           node("d", "ContactPickerVC", "weak var delegate", 0.20, 0.86, .orange),
-          node("p", "ContactPickerDelegate", "AnyObject protocol", 0.80, 0.86, .blue),
+          node("p", "PickerDelegate", "AnyObject protocol", 0.80, 0.86, .blue),
         ],
         edges: [
           call("o", "d", "picker.delegate = self", at: (0.14, 0.47), offset: 10),
@@ -351,7 +351,7 @@ extension PatternID {
       ConceptDiagram(
         nodes: [
           node("pub", "AuthSession", "Emits .didLogout", 0.5, 0.14, .orange),
-          node("ch", "AsyncStream / Center", "Typed broadcast", 0.5, 0.5, .gray),
+          node("ch", "AsyncStream", "Typed broadcast", 0.5, 0.5, .gray),
           node("s1", "CacheStore", "Wipes disk cache", 0.20, 0.86, .green),
           node("s2", "RootCoordinator", "Shows LoginVC", 0.80, 0.86, .green),
         ],
@@ -371,7 +371,7 @@ extension PatternID {
     case .completionHandler:
       ConceptDiagram(
         nodes: [
-          node("c", "FeedVM", "Passes @escaping closure", 0.20, 0.5, .green),
+          node("c", "FeedVM", "Passes @escaping", 0.20, 0.5, .green),
           node("api", "LegacyImageAPI", "Calls completion once", 0.80, 0.5, .blue),
         ],
         edges: [
@@ -389,7 +389,7 @@ extension PatternID {
       ConceptDiagram(
         nodes: [
           node("c", "ProfileVM", "try await download()", 0.5, 0.14, .green),
-          node("w", "CheckedContinuation", "withTaskCancellationHandler", 0.5, 0.5, .orange),
+          node("w", "Continuation", "Cancellation bridge", 0.5, 0.5, .orange),
           node("l", "URLSessionDataTask", "Legacy callback API", 0.5, 0.86, .blue),
         ],
         edges: [
@@ -409,7 +409,7 @@ extension PatternID {
     case .concurrency:
       ConceptDiagram(
         nodes: [
-          node("main", "@MainActor SearchVM", "UI state + Task handle", 0.20, 0.14, .green),
+          node("main", "SearchVM", "@MainActor + Task", 0.20, 0.14, .green),
           node("actor", "actor ImageCache", "In-flight [URL: Task]", 0.80, 0.14, .blue),
           node("task", "Search Task", "Cancelled on keystroke", 0.20, 0.86, .orange),
           node("val", "Sendable DTO", "Immutable value type", 0.80, 0.86, .purple),
@@ -441,7 +441,7 @@ extension PatternID {
     case .declarative:
       ConceptDiagram(
         nodes: [
-          node("s", "@Observable FeedModel", "posts, isLoading", 0.5, 0.14, .blue),
+          node("s", "FeedModel", "@Observable state", 0.5, 0.14, .blue),
           node("b", "FeedView.body", "Pure function of state", 0.80, 0.86, .orange),
           node("ui", "Rendered List", "Diffed by item.id", 0.20, 0.86, .green),
         ],
