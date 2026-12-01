@@ -1110,10 +1110,63 @@ extension PatternID {
           "Construction is where coupling hides. Centralize it and the rest of the code stays dumb."
         ],
         example: .init(
-          title: "Swift example: a checkout factory and an order request builder",
+          title: "Swift example: two factories and a builder",
           intro:
-            "The factory builds the checkout screen. The builder builds the network request that screen sends when the user places the order.",
+            "The identifier factory hides which concrete type callers get. The checkout factory hides what a screen depends on. The builder assembles the request that screen sends.",
           parts: [
+            .init(
+              heading: "Factory: callers never name the identifier type",
+              note:
+                "Login, invite and search only need an identifier the account service can look up. If each screen picks the type, each also picks its own parsing, and (415) 555-0100 typed on one screen and +14155550100 on another look up two different accounts. I use a protocol plus factory when only the service cares about the kind, and an enum when callers must branch on it.",
+              code: #"""
+                // ❌ Before: every caller parses input and names the concrete type.
+                // Login, invite and search each copy this, each normalizing a little differently.
+                let id: any UserIdentifier
+                if input.contains("@") {
+                  id = EmailIdentifier(input.lowercased())
+                } else if input.allSatisfy({ $0.isNumber || $0 == "+" }) {
+                  id = PhoneIdentifier(input)  // not E.164, so lookups miss
+                } else {
+                  id = UsernameIdentifier(input)
+                }
+
+                // ✅ After: the Accounts module exposes the protocol and the factory only.
+                public protocol UserIdentifier: Sendable {
+                  var lookupKey: String { get }  // what AccountService sends to the server
+                }
+
+                public struct UserIdentifierFactory {
+                  let region: String  // turns local phone numbers into E.164
+
+                  public func make(from raw: String) throws -> any UserIdentifier {
+                    let input = raw.trimmingCharacters(in: .whitespaces)
+                    if input.contains("@") { return try EmailIdentifier(input) }
+                    if let phone = PhoneIdentifier(input, region: region) { return phone }
+                    return try UsernameIdentifier(input)
+                  }
+                }
+
+                // Internal: no screen can name or construct these.
+                struct EmailIdentifier: UserIdentifier {
+                  let lookupKey: String
+                  init(_ raw: String) throws {
+                    guard raw.contains(".") else { throw IdentifierError.invalid }
+                    lookupKey = "email:" + raw.lowercased()
+                  }
+                }
+
+                // Login, invite and search all read the same:
+                let id = try identifiers.make(from: textField.text ?? "")
+                let account = try await accounts.lookup(id)
+
+                // ＋ A new kind (say, a passkey handle) is one new type plus one factory line; no screen changes.
+                // ＋ Normalization lives in one place, so login and invite can't disagree about a number.
+                // ＋ Tests feed raw strings to the factory; screen tests never need the concrete kinds.
+                // － Kind-specific UI ("we texted you a code" vs "check your email") needs a `kind` on the
+                //    protocol or a downcast, and either one leaks the types back to callers.
+                // － With two or three fixed kinds that callers branch on, an enum is simpler and the
+                //    compiler checks every switch.
+                """#),
             .init(
               heading: "Factory: callers pass only the cart ID",
               note:
