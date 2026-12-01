@@ -1506,7 +1506,9 @@ extension PatternID {
           "Ownership: modules map to teams, and module APIs make cross-team changes explicit and reviewable.",
           "Preview apps: build and run one feature with fakes in seconds, without launching the whole app.",
           "Costs: Package.swift plumbing, cross-module refactors, and \"public\" everywhere. Watch for a Core module everything imports; touching it rebuilds the world.",
-          "Linking matters: many dynamic frameworks slow app launch; prefer static linking for feature modules.",
+          "Linking matters: many dynamic frameworks slow dyld cold launch; prefer static linking or Xcode Mergeable Libraries for feature modules.",
+          "Extensions force early sharing: even a small app with WidgetKit, ShareExtension or AppIntents needs a shared module so models and storage aren't duplicated across targets.",
+          "Right-size granularity: one module per screen (hundreds of tiny targets) slows SwiftPM resolution and adds public boilerplate; aim for one module per owned capability or product surface.",
         ],
         comparison: .init(
           title: "Monolith vs layer modules vs feature modules",
@@ -1569,7 +1571,41 @@ extension PatternID {
           ],
           footnote:
             "Keep Interface modules narrow per domain; one giant CoreInterfaces module imported by everyone rebuilds the whole app on every PR."
-        ))
+        ),
+        moreComparisons: [
+          .init(
+            title: "Realistic Swift module count by team and app scale",
+            columns: [
+              Col(name: "Module count", flow: [], note: ""),
+              Col(name: "Practical structure", flow: [], note: ""),
+            ],
+            rows: [
+              Row(
+                label: "1–3 engineers, early app",
+                values: [
+                  "1–3 modules",
+                  "App target + folders; extract a shared target only for Widgets/Extensions.",
+                ]),
+              Row(
+                label: "5–15 engineers, growing app",
+                values: [
+                  "5–12 modules",
+                  "Core Infra, ProductPlatform (models/UI/ports), plus high-churn features; split Interface only when features call each other.",
+                ]),
+              Row(
+                label: "15–60 engineers, multi-team",
+                values: [
+                  "15–50 modules",
+                  "FeatureInterface + FeatureImpl per owned surface, narrow domain interfaces, static linking or Mergeable Libraries.",
+                ]),
+              Row(
+                label: "100+ engineers, mega-app",
+                values: [
+                  "100+ modules",
+                  "Bazel or Tuist + remote build cache, target visibility rules, standalone feature preview apps.",
+                ]),
+            ])
+        ])
 
     case .delegate:
       PatternLesson(
