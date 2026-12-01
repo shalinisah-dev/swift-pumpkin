@@ -9,8 +9,6 @@ extension PatternID {
       "How should view controllers talk to each other? The parent configures the child going down, and the child reports intent going up through a delegate or closure. Nobody reaches into another controller's views or state. `prepare(for:sender:)` breaks this because the source has to know its destination's type. That's exactly the coupling that later forces a coordinator."
     case .mvvm:
       "I expose display-ready state from the view model, like `var saveButtonTitle: String`, instead of the raw `Note`, so the view has no formatting decisions left to get wrong. Bindings don't need Combine, because an `@Observable` class or a closure is enough. I'd only bring in Combine when user input chains into debounced, cancellable network calls."
-    case .unidirectional:
-      "I test the reducer directly: send an action and assert the exact new state. TCA's `TestStore` is exhaustive by default, so it fails if any state change or received action goes unasserted. Effects feed results back as actions instead of mutating state, which makes async work testable too. The cost is longer tests, so I'd keep exhaustive mode for feature tests and turn it off for broad integration tests."
     case .viper:
       "VIPER's weak spot shows when business workflows nest, because app state still follows the view tree. When login, onboarding and session each need their own scoped lifecycle, I'd route on business state instead: a tree of interactors where the view is optional and dependencies are scoped per node, and children report up through listener protocols. That's the RIBs approach, and I'd only take on its ceremony when those hierarchical workflows actually exist."
     case .coordinator:

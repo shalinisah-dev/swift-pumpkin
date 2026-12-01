@@ -147,31 +147,6 @@ extension PatternID {
           role("Child coordinators", "Sub-flows with their own lifetime", "Array in parent"),
         ])
 
-    case .unidirectional:
-      ConceptDiagram(
-        nodes: [
-          node("v", "View", "Renders State", 0.21, 0.14, .green),
-          node("s", "Store", "Holds State", 0.79, 0.14, .orange),
-          node("e", "Effect", "Async work", 0.21, 0.86, .purple),
-          node("r", "Reducer", "(State, Action) → State", 0.79, 0.86, .blue),
-        ],
-        edges: [
-          call("v", "s", "send(Action)", at: (0.5, 0.05), offset: -9),
-          reply("s", "v", "State", at: (0.5, 0.25), offset: -9),
-          call("s", "r", "reduce", at: (0.89, 0.5)),
-          call("r", "e", "Effect", at: (0.5, 0.78)),
-          reply("e", "s", "Action", at: (0.42, 0.5)),
-        ],
-        caption:
-          "State changes in exactly one place. Side effects come back as actions, so every change is traceable.",
-        roles: [
-          role("State", "Single value describing the screen", "Struct, Equatable"),
-          role("Action", "Everything that can happen", "Enum"),
-          role("Reducer", "Pure function: state + action → new state", "static func reduce"),
-          role("Effect", "Async work that emits actions", "async closure, TCA Effect"),
-          role("Store", "Runs reducer, publishes state", "@Observable class"),
-        ])
-
     case .dependencyInjection:
       ConceptDiagram(
         nodes: [

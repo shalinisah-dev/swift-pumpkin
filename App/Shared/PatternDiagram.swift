@@ -122,15 +122,6 @@ extension PatternID {
         .arrow("↓ coordinator saves"),
         row(("NoteStoring", "store")),
       ]
-    case .unidirectional:
-      [
-        row(("NoteFeatureView", "View · renders State")),
-        .arrow("↓ store.send(Action)"),
-        row(("NoteStore", "Store · the one place state changes")),
-        .arrow("↓ NoteFeature.reduce(&state, action)"),
-        row(("NoteFeature.State", "new State"), ("Effect", "async work → Action")),
-        .arrow("↑ new State re-renders the View"),
-      ]
     case .dependencyInjection:
       [
         row(("AppContainer", "Composition root · builds concrete types")),

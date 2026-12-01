@@ -121,7 +121,7 @@ extension PrepQuestion {
       expected: "Unidirectional data flow, reducers, observable state",
       answer:
         "I'd compare them by how state changes. In MVVM, ViewModel methods mutate state the view observes, which is cheap and familiar. Redux routes every change through actions and reducers on one store, and MVI applies the same idea per screen. TCA is the Swift version, adding effects as values, store scoping, dependency control and exhaustive tests. Unidirectional flow buys traceability and reproducible bugs, at the cost of ceremony, onboarding time and a third-party dependency at the core of the app. My default stays MVVM with a router. I'd reach for a reducer, usually as a state machine inside one ViewModel, when a feature has complex transitions or ordering bugs. I'd adopt TCA app-wide only if the team already knows it and wants its testing model. What should stay consistent is who owns state and where side effects run.",
-      study: [.unidirectional, .mvvm]),
+      study: [.mvvm, .pubSub]),
     .init(
       id: 10, priority: .p1,
       question: "How do you structure SwiftUI versus UIKit applications?",
@@ -233,14 +233,14 @@ extension PrepQuestion {
       expected: "Message delivery, uploads, authentication",
       answer:
         "An enum of states with associated data and one transition function: idle → uploading(progress) → retrying(attempt) → sent, or failed(error). Invalid transitions become impossible or explicit errors. The UI renders from the current state, and side effects fire on transitions. For delivery and uploads, persist the state so it survives termination, and make transitions idempotent so retries and duplicate events are safe. The cost is spelling out every state up front, which is exactly the point for delivery and auth flows. I reach for one when a flow has more than a few states or must survive relaunch; a simple loading flag doesn't need it.",
-      study: [.unidirectional, .coordinator]),
+      study: [.coordinator, .concurrency]),
     .init(
       id: 32, priority: .patterns, topic: "Command",
       question: "How would you model operations that can be queued, retried or undone?",
       expected: "Offline operations, message sending",
       answer:
         "I'd model each operation as a value, like `SendMessage(id, payload)` or `DeleteNote(id)`, because values can be persisted, retried and inspected. For offline sending, the app writes the command to a durable outbox first, so it survives termination. A worker processes the outbox in order per conversation, retries with backoff and attaches an idempotency key, which lets the server drop duplicate retries. Undo then becomes an inverse command the app enqueues. The real risk is correctness: commands must be safe to replay, and undoing a change the server already applied needs a server-side inverse. I'd skip the outbox for actions that only matter while the screen is open. Anything the user expects to survive a relaunch belongs in it.",
-      study: [.unidirectional, .repository]),
+      study: [.repository, .pubSub]),
     .init(
       id: 33, priority: .patterns, topic: "Composite",
       question: "How would you represent nested UI components or hierarchical data?",

@@ -122,7 +122,7 @@ extension DesignWalkthrough {
           "Even with three engineers, keep sockets, the database and vendor models out of view models, and make ordering and retries one component's job. If contractors rotate through, back that with narrow APIs, written invariants and contract tests. What not to build yet: a package per feature or a use-case type per call.",
         ]),
     ],
-    study: [.repository, .unidirectional, .promisesAsync])
+    study: [.repository, .pubSub, .promisesAsync])
 
   static let images = DesignWalkthrough(
     id: "images", title: "Image loading pipeline",

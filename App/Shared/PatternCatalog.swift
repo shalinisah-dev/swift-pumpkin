@@ -10,7 +10,7 @@ enum PatternSection: String, CaseIterable, Identifiable {
 
 /// Every pattern in the app, plus its 30-second interview answer.
 enum PatternID: String, CaseIterable, Identifiable, Hashable {
-  case mvc, mvvm, viper, coordinator, unidirectional
+  case mvc, mvvm, viper, coordinator
   case dependencyInjection, protocolOriented, facadeModules, repository, factoryBuilder,
     serviceVsSingleton, decoupledLayers, featureModules
   case delegate, pubSub, completionHandler, promisesAsync, concurrency
@@ -20,7 +20,7 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
 
   var section: PatternSection {
     switch self {
-    case .mvc, .mvvm, .viper, .coordinator, .unidirectional: .ui
+    case .mvc, .mvvm, .viper, .coordinator: .ui
     case .dependencyInjection, .protocolOriented, .facadeModules, .repository, .factoryBuilder,
       .serviceVsSingleton, .decoupledLayers, .featureModules:
       .system
@@ -90,20 +90,6 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
         interviewLine:
           "A coordinator owns navigation for a flow. Screens report intent, like “user picked a pumpkin”, and the coordinator decides what's next, builds it and pushes it. Because screens never know what follows them, one screen can serve two flows and a deep link becomes building a stack. I add one when a screen is reused across flows or navigation depends on state. The cost is lifetime management: parents retain child coordinators and must release them, including on back-swipe.",
         files: ["App/Patterns/UI/Coordinator/ThanksFlowCoordinator.swift"])
-    case .unidirectional:
-      PatternInfo(
-        title: "Unidirectional (TCA / Redux)", symbol: "arrow.right.circle",
-        oneLiner:
-          "State changes in exactly one place: a reducer that takes the current state and an action.",
-        whatItIs:
-          "The View sends Actions to a Store, which runs reduce(&state, action). Async work comes back as Effects that emit more Actions.",
-        whenToUse:
-          "Complex screens with many events and async work, where you want every state change traceable and testable.",
-        tradeoff:
-          "Ceremony for every event. Large app-wide stores need scoping, or every change re-renders too much.",
-        interviewLine:
-          "Unidirectional flow keeps a screen's state in one value that only a reducer can change. The view sends actions, the reducer computes the next state, and side effects come back as new actions. Every change is traceable and replayable, and tests assert the exact state after each action. The cost is ceremony per event, so I use it for screens with many events and async flows, not simple forms.",
-        files: ["App/Patterns/UI/Unidirectional/NoteFeature.swift"])
     case .dependencyInjection:
       PatternInfo(
         title: "Dependency Injection", symbol: "syringe",
@@ -327,7 +313,6 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
     case .viper:
       UIKitScreen { NoteModule.build(notes: container.notes, onSaved: container.didSave) }
     case .coordinator: CoordinatorDemoView()
-    case .unidirectional: NoteFeatureView()
     case .dependencyInjection: DependencyInjectionDemo()
     case .protocolOriented: ProtocolOrientedDemo()
     case .facadeModules: FacadeDemo()

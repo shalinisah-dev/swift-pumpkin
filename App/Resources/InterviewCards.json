@@ -127,32 +127,6 @@
    "answer": "No, and not in the coordinator either. The view controller reports “save tapped” with the edited values. The view model or an interactor performs the save through an injected API client. The coordinator only decides what happens next: dismiss, or show login if the session expired. I keep “who changes data” apart from “who navigates”, because a coordinator that also saves can't be tested without a network and grows with every feature."
   }
  ],
- "unidirectional": [
-  {
-   "kind": "direct",
-   "round": "systemDesign",
-   "question": "Explain TCA's State, Action, Reducer, Store and Effects. What do you gain, and what does it cost?",
-   "answer": "`State` is a value type, `Action` is an enum of everything that can happen, and the `Reducer` mutates state and returns `Effect`s that feed actions back in, while the `Store` runs the loop. Because state only changes inside the reducer, every change is an action you can log, replay and test. The cost is more setup than plain SwiftUI and a dependency the whole team must learn. I'd adopt it for event-heavy async features, not as an app-wide default."
-  },
-  {
-   "kind": "indirect",
-   "round": "coding",
-   "question": "Async responses mutate the same screen state from three places, and bugs depend on arrival order. How do you make updates predictable?",
-   "answer": "Make state read-only and change it only through actions like `.searchResponse(requestID, results)`. A reducer applies them one at a time on the main actor, so transitions are serialized and logged. That alone doesn't fix arrival order: a slow old response can still land after a newer one. Tag requests with an id or cancel the previous effect, and have the reducer drop stale responses."
-  },
-  {
-   "kind": "indirect",
-   "round": "coding",
-   "question": "How do you test a feature where a tap fires a network request that later updates state?",
-   "answer": "Use TCA's `TestStore`. Send the tap, assert the exact state change, then assert the effect's response with `await store.receive(\\.response)`. Inject the network client through `@Dependency` so each test swaps in a deterministic mock. Unasserted actions fail the test, which catches surprise effects. The trade-off is longer tests, because every step needs an assertion."
-  },
-  {
-   "kind": "indirect",
-   "round": "systemDesign",
-   "question": "Do you need a Redux-style framework to get one-way data flow in UIKit?",
-   "answer": "No. One-way flow means state changes in one place and the view only renders it. In UIKit I'd keep a `ViewState` struct owned by the view model, send user input in as intents, and have the controller render the whole struct on each change. That gives traceable updates without a dependency. The cost is that nothing enforces it, so I'd back it with review rules and tests. I'd only bring in TCA when many features need composition, effect cancellation and exhaustive tests."
-  }
- ],
  "dependencyInjection": [
   {
    "kind": "direct",

@@ -12,7 +12,6 @@
 		0BAC7097C9C75C91172F692F /* CallbackAndContentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62DCD6084550757304BFA291 /* CallbackAndContentTests.swift */; };
 		0EDDD170BD5C497F3E5DEBB5 /* ProtocolOrientedDemo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 078C4C485A5430C94FEE8A36 /* ProtocolOrientedDemo.swift */; };
 		0F368BC6C229C94A61F0C051 /* AudioScript.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB5236A19826A1602DB56315 /* AudioScript.swift */; };
-		15530F6116C6D79421E9B0A6 /* NoteFeature.swift in Sources */ = {isa = PBXBuildFile; fileRef = C099AE70F4263433A5C09011 /* NoteFeature.swift */; };
 		1A5B31D223BF27D1E9E85D48 /* MVVMNoteRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9764B457BE6C804DE117867D /* MVVMNoteRouter.swift */; };
 		1D5F21310CE3912470A0AE02 /* AppContainer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D5EE24AAB22A66B59F361AE /* AppContainer.swift */; };
 		1E88E31533348675527AB6AA /* DelegateDemo.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4CC40CDBC93C1C531680022 /* DelegateDemo.swift */; };
@@ -136,7 +135,6 @@
 		B39147C9BC0D081A5C615A2F /* NoteViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteViewModel.swift; sourceTree = "<group>"; };
 		B62978BC7F52191D12149E48 /* SwiftOutlineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwiftOutlineTests.swift; sourceTree = "<group>"; };
 		BB5236A19826A1602DB56315 /* AudioScript.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioScript.swift; sourceTree = "<group>"; };
-		C099AE70F4263433A5C09011 /* NoteFeature.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteFeature.swift; sourceTree = "<group>"; };
 		C0DDF21582950D5DB52904B7 /* ConcurrencyDemo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConcurrencyDemo.swift; sourceTree = "<group>"; };
 		C8445C60483E520B11ADF79A /* PumpkinKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = PumpkinKit; path = Packages/PumpkinKit; sourceTree = SOURCE_ROOT; };
 		C8FF026F01727E749169E722 /* SystemDesign.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemDesign.swift; sourceTree = "<group>"; };
@@ -182,14 +180,6 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		0671A42D92CBB7732D9FC4D9 /* Unidirectional */ = {
-			isa = PBXGroup;
-			children = (
-				C099AE70F4263433A5C09011 /* NoteFeature.swift */,
-			);
-			path = Unidirectional;
-			sourceTree = "<group>";
-		};
 		29B5A0897744770F1458FA83 /* App */ = {
 			isa = PBXGroup;
 			children = (
@@ -294,7 +284,6 @@
 				8D40A77B70FC612C24E4BE76 /* Coordinator */,
 				F1995CF4A4271BF562A28232 /* MVC */,
 				408C49DD1B07A95257FE52F8 /* MVVM */,
-				0671A42D92CBB7732D9FC4D9 /* Unidirectional */,
 				96D6F73B5E9CBD90A544AE8B /* VIPER */,
 			);
 			path = UI;
@@ -556,7 +545,6 @@
 				1A5B31D223BF27D1E9E85D48 /* MVVMNoteRouter.swift in Sources */,
 				E028E1773966ED5AB9CE7A75 /* MVVMNoteViewController.swift in Sources */,
 				235A441B7CB00BE0B9CC6091 /* MiniPlayer.swift in Sources */,
-				15530F6116C6D79421E9B0A6 /* NoteFeature.swift in Sources */,
 				276AB4A08B1A5BD91C1BAFB9 /* NoteVIPER.swift in Sources */,
 				65B3305D203BEAF6AE16A648 /* NoteViewModel.swift in Sources */,
 				7B64A46D0A8160AB1DD5E840 /* Numbered.swift in Sources */,
