@@ -4,7 +4,7 @@
 
 **Learn it on the web:** [swiftpumpkin.swadharma.ai](https://swiftpumpkin.swadharma.ai) · A [Swadharma Labs](https://swadharmalabs.ai) project.
 
-**A Swift design-patterns refresher you can run.** One tiny Thanksgiving feature, *write a thank-you note and pick a pumpkin*, is built 19 ways: MVC, MVVM, VIPER, Coordinator, DI, protocols, facades, repository, factory and builder, services vs singletons, layers, feature modules, delegates, pub/sub, completion handlers, async/await, Swift concurrency, and SwiftUI state.
+**A Swift design-patterns refresher you can run.** One tiny Thanksgiving feature, *write a thank-you note and pick a pumpkin*, is built 20 ways: MVC, MVVM, VIPER, Coordinator, DI, protocols, facades, repository, factory and builder, services vs singletons, layers, feature modules, delegates, pub/sub, completion handlers, async/await, Swift concurrency, and SwiftUI state.
 
 Every screen opens with a **diagram of how that pattern is wired in this app**, using real type names and files you can jump to. One tap opens a **self-playing deck of interview cards**: your 30-second answer, questions asked *directly* and *indirectly* in Swift, iOS coding and mobile system design rounds, and the staff-level follow-up. Answers are written the way you'd say them in the room.
 
@@ -28,7 +28,7 @@ cd Packages/PumpkinKit && swift test
 ```
 
 ```bash
-# UI tests: opens all 19 pattern screens and their diagrams, flips an interview card, saves a note, reproduces the double-callback bug
+# UI tests: opens all 20 pattern screens and their diagrams, flips an interview card, saves a note, reproduces the double-callback bug
 xcodebuild test -project SwiftPumpkin.xcodeproj -scheme SwiftPumpkin \
   -destination 'platform=iOS Simulator,name=iPhone 17 Pro'
 ```
@@ -51,23 +51,24 @@ Every pattern here decides who is allowed to know about whom. Stable things (you
 | 3 | VIPER | [`NoteVIPER.swift`](App/Patterns/UI/VIPER/NoteVIPER.swift) | Save, and the *Router* shows the alert |
 | 4 | Coordinator | [`ThanksFlowCoordinator.swift`](App/Patterns/UI/Coordinator/ThanksFlowCoordinator.swift) | 3-step flow; screens never push each other |
 | **System architecture** ||||
-| 5 | Dependency injection | [`DependencyInjectionDemo.swift`](App/Patterns/System/DependencyInjectionDemo.swift) · [`AppContainer.swift`](App/Shared/AppContainer.swift) | Swap disk ↔ in-memory store live |
-| 6 | Protocol-oriented | [`ProtocolOrientedDemo.swift`](App/Patterns/System/ProtocolOrientedDemo.swift) | 3 formatters, 1 protocol extension |
+| 5 | Protocol-oriented | [`ProtocolOrientedDemo.swift`](App/Patterns/System/ProtocolOrientedDemo.swift) | 3 formatters, 1 protocol extension |
+| 6 | Dependency injection | [`DependencyInjectionDemo.swift`](App/Patterns/System/DependencyInjectionDemo.swift) · [`AppContainer.swift`](App/Shared/AppContainer.swift) | Swap disk ↔ in-memory store live |
 | 7 | Facade & modules | [`ThanksVault.swift`](Packages/PumpkinKit/Sources/PumpkinStorage/ThanksVault.swift) · [`PumpkinPatchClient.swift`](Packages/PumpkinKit/Sources/PumpkinRPC/PumpkinPatchClient.swift) | See the JSON the RPC facade hides |
 | 8 | Repository | [`RepositoryDemo.swift`](App/Patterns/System/RepositoryDemo.swift) | Load twice: disk, then cache. Writes go disk → cache → remote |
-| 9 | Factory & Builder | [`FactoryBuilderDemo.swift`](App/Patterns/System/FactoryBuilderDemo.swift) | Switch MVC/MVVM; the caller never names a type |
-| 10 | Services vs singletons | [`ServiceVsSingletonDemo.swift`](App/Patterns/System/ServiceVsSingletonDemo.swift) | Run the "test" twice and watch the singleton fail |
-| 11 | Decoupled layers | [`Package.swift`](Packages/PumpkinKit/Package.swift) · [`Domain.swift`](Packages/PumpkinKit/Sources/PumpkinDomain/Domain.swift) | Every arrow points at the domain |
-| 12 | Feature modules | [`ThanksHistoryInterface`](Packages/PumpkinKit/Sources/ThanksHistoryInterface/ThanksHistoryProviding.swift) · [`ThanksHistory`](Packages/PumpkinKit/Sources/ThanksHistory/ThanksHistoryModule.swift) | Screens import the interface; only `AppContainer` imports the implementation |
+| 9 | Factory | [`FactoryDemo.swift`](App/Patterns/System/FactoryDemo.swift) | Switch MVC/MVVM; the caller never names a type |
+| 10 | Builder | [`BuilderDemo.swift`](App/Patterns/System/BuilderDemo.swift) | Chain a note; build() returns it or nil |
+| 11 | Services vs singletons | [`ServiceVsSingletonDemo.swift`](App/Patterns/System/ServiceVsSingletonDemo.swift) | Run the "test" twice and watch the singleton fail |
+| 12 | Decoupled layers | [`Package.swift`](Packages/PumpkinKit/Package.swift) · [`Domain.swift`](Packages/PumpkinKit/Sources/PumpkinDomain/Domain.swift) | Every arrow points at the domain |
+| 13 | Feature modules | [`ThanksHistoryInterface`](Packages/PumpkinKit/Sources/ThanksHistoryInterface/ThanksHistoryProviding.swift) · [`ThanksHistory`](Packages/PumpkinKit/Sources/ThanksHistory/ThanksHistoryModule.swift) | Screens import the interface; only `AppContainer` imports the implementation |
 | **Callbacks and concurrency** ||||
-| 13 | Delegate | [`DelegateDemo.swift`](App/Patterns/Callbacks/DelegateDemo.swift) | `weak var delegate` and why |
-| 14 | Pub/sub | [`PubSubDemo.swift`](App/Patterns/Callbacks/PubSubDemo.swift) | 1 publish → 3 subscribers |
-| 15 | Completion handlers | [`CompletionHandlerDemo.swift`](App/Patterns/Callbacks/CompletionHandlerDemo.swift) | Forget a `return`, get 2 rows |
-| 16 | Promises → async/await | [`PromisesAsyncDemo.swift`](App/Patterns/Callbacks/PromisesAsyncDemo.swift) | A checked continuation traps on a double resume (crashes on purpose) |
-| 17 | Swift concurrency | [`ConcurrencyDemo.swift`](App/Patterns/Callbacks/ConcurrencyDemo.swift) | Type "pumpkin" fast with cancellation off and watch a stale search win |
+| 14 | Delegate | [`DelegateDemo.swift`](App/Patterns/Callbacks/DelegateDemo.swift) | `weak var delegate` and why |
+| 15 | Pub/sub | [`PubSubDemo.swift`](App/Patterns/Callbacks/PubSubDemo.swift) | 1 publish → 3 subscribers |
+| 16 | Completion handlers | [`CompletionHandlerDemo.swift`](App/Patterns/Callbacks/CompletionHandlerDemo.swift) | Forget a `return`, get 2 rows |
+| 17 | Promises → async/await | [`PromisesAsyncDemo.swift`](App/Patterns/Callbacks/PromisesAsyncDemo.swift) | A checked continuation traps on a double resume (crashes on purpose) |
+| 18 | Swift concurrency | [`ConcurrencyDemo.swift`](App/Patterns/Callbacks/ConcurrencyDemo.swift) | Type "pumpkin" fast with cancellation off and watch a stale search win |
 | **Bonus: SwiftUI** ||||
-| 18 | Declarative UI | [`DeclarativeDemo.swift`](App/Patterns/SwiftUI/DeclarativeDemo.swift) | UI = f(state), no `label.text =` |
-| 19 | State management | [`StateManagementDemo.swift`](App/Patterns/SwiftUI/StateManagementDemo.swift) | @State, @Binding, @Environment, @Observable |
+| 19 | Declarative UI | [`DeclarativeDemo.swift`](App/Patterns/SwiftUI/DeclarativeDemo.swift) | UI = f(state), no `label.text =` |
+| 20 | State management | [`StateManagementDemo.swift`](App/Patterns/SwiftUI/StateManagementDemo.swift) | @State, @Binding, @Environment, @Observable |
 
 ## Architecture: storage and RPC behind facades
 

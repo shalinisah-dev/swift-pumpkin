@@ -156,15 +156,21 @@ extension PatternID {
         .arrow("↓ 1. cache  2. disk  3. remote"),
         row(("memory cache", "[ThankYouNote]"), ("NoteStoring", "disk"), ("ThanksSending", "RPC")),
       ]
-    case .factoryBuilder:
+    case .factory:
       [
-        row(("FactoryBuilderDemo", "App code")),
-        .arrow("↓ make(.mvc / .mvvm)    ↓ builder chain"),
-        row(
-          ("NoteScreenFactory", "Factory · picks concrete VC"),
-          ("ThankYouNoteBuilder", "Builder · step by step")),
+        row(("FactoryDemo", "App code")),
+        .arrow("↓ make(.mvc / .mvvm)"),
+        row(("NoteScreenFactory", "Factory · picks concrete VC")),
         .arrow("↓ returns"),
-        row(("UIViewController", "caller never names the type"), ("ThankYouNote", "valid or nil")),
+        row(("UIViewController", "caller never names the type")),
+      ]
+    case .builder:
+      [
+        row(("BuilderDemo", "App code")),
+        .arrow("↓ .to().saying().with()"),
+        row(("ThankYouNoteBuilder", "Builder · step by step")),
+        .arrow("↓ build()"),
+        row(("ThankYouNote", "valid or nil")),
       ]
     case .serviceVsSingleton:
       [

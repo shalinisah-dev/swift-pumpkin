@@ -21,8 +21,10 @@ extension PatternID {
       "A facade only holds while nothing reaches past it. Inside one target, `internal` can't stop a feature from calling the transport directly, so the boundary depends on review. I'd start with the logical facade, and move the subsystem into its own package once I see bypasses in review or more teams depend on it, because then only the facade is `public` and the compiler enforces it."
     case .repository:
       "I decide the source of truth first. For offline-first, I write locally, return success, then queue the change for sync. A failed sync stays in a durable queue and retries, so a user's save never fails just because the network did. That means each change needs an ID the server can deduplicate, because retries will send some changes twice. Callers still only see `notes()` and `save(_:)`."
-    case .factoryBuilder:
-      "I have `make()` return a new instance each time, and keep the truly shared pieces, like an image cache or `URLSession`, as stored properties of the factory. Sharing then becomes a decision visible in one place, instead of an accident of handing out one object. In Swift I reach for default arguments before a builder, and use a builder only for multi-step input or a public API."
+    case .factory:
+      "I have `make()` return a new instance each time, and keep the truly shared pieces, like an image cache or `URLSession`, as stored properties of the factory. Sharing then becomes a decision visible in one place, instead of an accident of handing out one object."
+    case .builder:
+      "I keep required values in `init` and optional ones as chained calls, so the compiler catches a missing path and `build()` only checks rules that span settings. Each chained call returns a modified copy of a struct, so a half-configured builder works as a template: a base request with auth already set that each call site finishes."
     case .serviceVsSingleton:
       "Retrofit a singleton without a rewrite: define a small protocol (`protocol LogOutService`), conform with `extension UserManager: LogOutService {}`, and inject the protocol. Scope user data to a per-user object graph so logout drops it, rather than clearing a global cache that races with background saves."
     case .decoupledLayers:

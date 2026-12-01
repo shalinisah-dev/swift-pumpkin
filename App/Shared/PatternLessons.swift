@@ -1076,46 +1076,53 @@ extension PatternID {
             "A separate background worker drains the outbox with an idempotency key and exponential backoff."
         ))
 
-    case .factoryBuilder:
+    case .factory:
       PatternLesson(
         definition:
-          "Factories create objects so callers don't name concrete types or know their dependencies. Builders assemble an object step by step and validate once at the end.",
-        scaleTitle: "What they buy you",
+          "A factory creates objects so callers don't name the concrete type or know its dependencies.",
+        scaleTitle: "What it buys you",
         scaleBody: [
+          "Callers ask for a kind, not a type, so a new kind is one new type plus one line in the factory.",
           "One place knows how to build a screen and what it needs, so adding a dependency doesn't ripple through every call site.",
           "Return a fresh instance per call to avoid shared mutable state between screens or requests.",
           "Static factory methods (.onDisk(), .inMemory()) name intent better than overloaded initializers.",
-          "In Swift, default arguments and memberwise initializers replace most builders. A builder earns its place for multi-step or user-driven construction.",
           "A factory with one giant switch over every screen becomes a dumping ground. Split factories per feature.",
         ],
         comparison: .init(
-          title: "Static factory vs factory type vs builder",
+          title: "Static factory vs factory type vs enum",
           columns: [
             Col(name: "Static factory", flow: [], note: "NoteStore.onDisk()"),
-            Col(name: "Factory type", flow: [], note: "factory.makeCheckout(cartID:)"),
-            Col(name: "Builder", flow: [], note: ".post().auth().build()"),
+            Col(name: "Factory type", flow: [], note: "identifiers.make(from:)"),
+            Col(name: "Enum", flow: [], note: "switch identifier"),
           ],
           rows: [
-            Row(label: "Chooses the concrete type", values: ["Sometimes", "Yes", "No"]),
-            Row(label: "Holds dependencies", values: ["No", "Yes", "Rarely"]),
-            Row(label: "Validates", values: ["At the call", "At the call", "Once, at build()"]),
+            Row(
+              label: "Hides the concrete type",
+              values: ["Sometimes", "Yes", "No, callers switch on it"]),
+            Row(label: "Holds dependencies", values: ["No", "Yes", "No"]),
+            Row(
+              label: "Adding a kind",
+              values: [
+                "One method", "One type, one factory line", "Every switch, found by the compiler",
+              ]),
           ]),
         whenTitle: "When I'd use each",
         whenBullets: [
           ("Several ways to configure one type", "Static factory methods."),
+          ("Kinds only the service cares about", "A protocol plus a factory."),
+          ("A small, fixed set callers branch on", "An enum."),
           ("Screens needing dependencies callers shouldn't see", "A factory per feature."),
-          ("Multi-step input such as forms or complex requests", "A builder."),
         ],
         closing: [
           "Construction is where coupling hides. Centralize it and the rest of the code stays dumb."
         ],
         example: .init(
-          title: "Swift example: two factories and a builder",
+          title: "Swift example: an identifier factory and a checkout factory",
           intro:
-            "The identifier factory hides which concrete type callers get. The checkout factory hides what a screen depends on. The builder assembles the request that screen sends.",
+            "The identifier factory hides which concrete type callers get. The checkout factory hides what a screen depends on.",
           parts: [
             .init(
-              heading: "Factory: callers never name the identifier type",
+              heading: "Callers never name the identifier type",
               note:
                 "Login, invite and search only need an identifier the account service can look up. If each screen picks the type, each also picks its own parsing, and (415) 555-0100 typed on one screen and +14155550100 on another look up two different accounts. I use a protocol plus factory when only the service cares about the kind, and an enum when callers must branch on it.",
               code: #"""
@@ -1168,7 +1175,7 @@ extension PatternID {
                 //    compiler checks every switch.
                 """#),
             .init(
-              heading: "Factory: callers pass only the cart ID",
+              heading: "Callers pass only the cart ID",
               note:
                 "Callers pass only runtime parameters (cartID); the factory supplies shared services and returns a fresh screen every time.",
               code: #"""
@@ -1198,8 +1205,54 @@ extension PatternID {
                   }
                 }
                 """#),
+          ],
+          footnote:
+            "Keep factories focused on construction. A factory that hands out services has become a service locator."
+        ))
+
+    case .builder:
+      PatternLesson(
+        definition:
+          "A builder assembles an object step by step and checks the combination once, at build().",
+        scaleTitle: "When it earns its place",
+        scaleBody: [
+          "Rules that span settings: a POST needs an idempotency key, a custom host needs a pinned certificate. build() is the one moment to check them.",
+          "Public SDKs read settings once at setup, so a property changed later is silently ignored. A builder makes the order explicit and returns an immutable result.",
+          "Wrapping Objective-C APIs built on mutable objects: build into a private mutable copy and hand out an immutable one.",
+          "In app code, a struct with default values covers most cases. Memberwise init already lets callers set only what they care about.",
+          "A missing step fails at runtime in build(), not at compile time. Values that are always required belong in init.",
+        ],
+        comparison: .init(
+          title: "Struct with defaults vs builder",
+          columns: [
+            Col(name: "Struct with defaults", flow: [], note: "Request(path:method:)"),
+            Col(name: "Builder", flow: [], note: ".post().auth().build()"),
+          ],
+          rows: [
+            Row(
+              label: "Checks combinations", values: ["In init, all at once", "Once, at build()"]),
+            Row(label: "Extra type to maintain", values: ["No", "Yes"]),
+            Row(label: "Internals free to change", values: ["No, every property is API", "Yes"]),
+          ]),
+        whenTitle: "When I'd use each",
+        whenBullets: [
+          ("Few optional settings, no cross-field rules", "A struct with default values."),
+          (
+            "Rules that depend on a combination of settings",
+            "A builder that checks them in build()."
+          ),
+          ("Public SDK configuration", "A builder that returns an immutable result."),
+        ],
+        closing: [
+          "A builder is worth its second type only when build() has something to check."
+        ],
+        example: .init(
+          title: "Swift example: an order request builder",
+          intro:
+            "The checkout screen sends this request when the user places the order.",
+          parts: [
             .init(
-              heading: "Builder: every order request gets auth and an idempotency key",
+              heading: "Every order request gets auth and an idempotency key",
               note:
                 "The rules depend on the combination: any POST needs an idempotency key, so a retry after a timeout can't charge the card twice. build() checks them once, so no call site can skip one.",
               code: #"""
@@ -1259,10 +1312,10 @@ extension PatternID {
                   .auth(session.token)
                   .idempotencyKey(order.id)
                   .build(baseURL: api.baseURL)
-                """#),
+                """#)
           ],
           footnote:
-            "Keep factories focused on construction—never let a factory turn into a global service locator."
+            "The path goes in init, so the compiler catches a missing one. build() checks only the rules that depend on a combination."
         ))
 
     case .serviceVsSingleton:
@@ -1271,9 +1324,11 @@ extension PatternID {
           "A singleton is a type with one globally reachable instance (static let shared). A service is a capability behind a protocol that's passed to whoever needs it. You can have exactly one instance of a service without making it global.",
         scaleTitle: "Why .shared hurts at scale",
         scaleBody: [
-          "Hidden dependencies: a function that calls .shared doesn't say so in its signature. You find out when a test leaks state.",
+          "Hidden dependencies: a function that calls .shared hides its needs from its signature—the same issue hits dynamic DI when resolved inside feature classes (though TaskLocal tools like swift-dependencies isolate parallel tests, unlike a global container). Confine containers to the composition root.",
           "Test pollution: shared state survives between tests and makes them order-dependent. Parallel test execution makes it worse.",
           "Lifetime: a singleton lives forever. Clearing a global cache at logout can race a background save, and user A's data lands in user B's session. Scope user data to a session object that is dropped on logout.",
+          "Scoped singletons via DI: containers like Needle (shared {} on LoggedInComponent) or Swinject (.container on an AccountContainer) give you one shared instance per scope with protocol decoupling. Drop the account scope on logout and every scoped singleton deallocates together.",
+          "Dependency direction: .shared lets infrastructure quietly reach up into product singletons (NetworkClient calling UserSession.shared), creating dependency cycles. With DI, dependencies stay unidirectional—infra defines a tiny protocol like AuthTokenProviding, and the composition root injects the product implementation.",
           "Migration doesn't need a rewrite: add a protocol, conform the singleton, inject it with a default argument, then move call sites one at a time. Pair default arguments with a SwiftLint rule or deprecation warning so new callers don't reintroduce .shared.",
         ],
         comparison: .init(

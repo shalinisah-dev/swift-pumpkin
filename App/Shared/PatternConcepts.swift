@@ -262,32 +262,58 @@ extension PatternID {
           role("ChatAPI", "Remote transport mapped to domain structs", "URLSession / gRPC client"),
         ])
 
-    case .factoryBuilder:
+    case .factory:
       ConceptDiagram(
         nodes: [
-          node("c", "FeedCoordinator", "Passes cartID only", 0.20, 0.14, .green),
-          node("f", "CheckoutFactory", "Holds shared services", 0.80, 0.14, .orange),
-          node("b", "RequestBuilder", "Checks auth + key", 0.20, 0.86, .purple),
-          node("o", "CheckoutVM", "Fresh per screen", 0.80, 0.86, .blue),
+          node("c", "LoginVC", "Passes raw text", 0.20, 0.14, .green),
+          node("f", "UserIdentifierFactory", "Parses + normalizes", 0.80, 0.14, .orange),
+          node("s", "AccountService", "lookup(any UserIdentifier)", 0.20, 0.86, .purple),
+          node("k", "Email / Phone / Username", "Internal to Accounts", 0.80, 0.86, .blue),
         ],
         edges: [
-          call("c", "f", "makeCheckout(cartID:)", at: (0.5, 0.06)),
-          call("f", "o", "wires VM + VC", at: (0.68, 0.5)),
-          call("o", "b", ".post().auth()", at: (0.5, 0.78)),
+          call("c", "f", "make(from:)", at: (0.5, 0.06)),
+          call("f", "k", "picks the kind", at: (0.68, 0.5)),
+          call("c", "s", "lookup(id)", at: (0.32, 0.5)),
         ],
         caption:
-          "The factory builds the checkout screen from cartID plus shared services. When the user places the order, CheckoutVM uses RequestBuilder, and build() returns a URLRequest or throws if auth or the idempotency key is missing.",
+          "LoginVC passes raw text and gets back an any UserIdentifier. Only the Accounts module knows the concrete kinds, so adding one never touches a screen.",
         roles: [
+          role(
+            "UserIdentifierFactory", "Parses, normalizes and picks the concrete kind",
+            "make(from:) -> any UserIdentifier"),
           role(
             "CheckoutFactory", "Holds shared services and builds fresh screens",
             "makeCheckout(cartID:) -> UIViewController"),
           role(
-            "RequestBuilder",
-            "Assembles a URLRequest step by step; build() rejects a POST without auth or an idempotency key",
-            "RequestBuilder(\"orders\").post(order).auth(token).build(baseURL:)"),
-          role(
             "Static factory", "Named constructors for clear intent",
             "NoteStore.onDisk(), .inMemory()"),
+        ])
+
+    case .builder:
+      ConceptDiagram(
+        nodes: [
+          node("v", "CheckoutVM", "placeOrder()", 0.20, 0.14, .green),
+          node("b", "RequestBuilder", "Collects settings", 0.80, 0.14, .purple),
+          node("e", "BuildError", "missingAuth / key", 0.20, 0.86, .red),
+          node("r", "URLRequest", "Auth + key present", 0.80, 0.86, .blue),
+        ],
+        edges: [
+          call("v", "b", ".post().auth()", at: (0.5, 0.06)),
+          call("b", "r", "build()", at: (0.86, 0.5)),
+          call("b", "e", "throws", at: (0.5, 0.5)),
+        ],
+        caption:
+          "CheckoutVM chains what the request needs. build() returns a URLRequest only when auth is set and a POST carries an idempotency key; otherwise it throws.",
+        roles: [
+          role(
+            "RequestBuilder", "Collects settings as modified copies of a struct",
+            "RequestBuilder(\"orders\").post(order).auth(token)"),
+          role(
+            "build()", "The one place rules that span settings run",
+            "func build(baseURL:) throws -> URLRequest"),
+          role(
+            "Struct with defaults", "The default when there are no cross-field rules",
+            "Request(path: \"orders\", method: .post)"),
         ])
 
     case .serviceVsSingleton:

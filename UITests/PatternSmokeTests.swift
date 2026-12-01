@@ -5,7 +5,7 @@ import XCTest
 final class PatternSmokeTests: XCTestCase {
   private let patterns = [
     "mvc", "mvvm", "viper", "coordinator",
-    "dependencyInjection", "protocolOriented", "facadeModules", "repository", "factoryBuilder",
+    "protocolOriented", "dependencyInjection", "facadeModules", "repository", "factory", "builder",
     "serviceVsSingleton", "decoupledLayers", "featureModules",
     "delegate", "pubSub", "completionHandler", "promisesAsync", "concurrency",
     "declarative", "stateManagement",

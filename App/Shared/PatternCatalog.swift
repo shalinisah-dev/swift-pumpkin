@@ -11,7 +11,7 @@ enum PatternSection: String, CaseIterable, Identifiable {
 /// Every pattern in the app, plus its 30-second interview answer.
 enum PatternID: String, CaseIterable, Identifiable, Hashable {
   case mvc, mvvm, viper, coordinator
-  case protocolOriented, dependencyInjection, facadeModules, repository, factoryBuilder,
+  case protocolOriented, dependencyInjection, facadeModules, repository, factory, builder,
     serviceVsSingleton, decoupledLayers, featureModules
   case delegate, pubSub, completionHandler, promisesAsync, concurrency
   case declarative, stateManagement
@@ -21,7 +21,7 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
   var section: PatternSection {
     switch self {
     case .mvc, .mvvm, .viper, .coordinator: .ui
-    case .protocolOriented, .dependencyInjection, .facadeModules, .repository, .factoryBuilder,
+    case .protocolOriented, .dependencyInjection, .facadeModules, .repository, .factory, .builder,
       .serviceVsSingleton, .decoupledLayers, .featureModules:
       .system
     case .delegate, .pubSub, .completionHandler, .promisesAsync, .concurrency: .callbacks
@@ -147,20 +147,34 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
         interviewLine:
           "A repository, which iOS code usually calls a store or client, gives features a small API like `notes()` and `save(_:)` and hides whether data comes from memory, disk or the network. Its real job is policy: which source is the truth, when cached data goes stale, and how conflicts resolve. For offline-first, local is the truth and the network is sync. The cost is one more layer, so I skip it for a single endpoint with no caching.",
         files: ["App/Patterns/System/RepositoryDemo.swift"])
-    case .factoryBuilder:
+    case .factory:
       PatternInfo(
-        title: "Factory & Builder", symbol: "hammer",
+        title: "Factory", symbol: "hammer",
         oneLiner:
-          "A factory picks and wires the concrete type. A builder assembles a value step by step and validates once.",
+          "A factory creates objects so callers never name the concrete type or know its dependencies.",
         whatItIs:
-          "NoteScreenFactory.make(.mvvm) returns a UIViewController with its dependencies set. ThankYouNoteBuilder chains to/saying/with and builds a valid note or nil.",
+          "NoteScreenFactory.make(.mvvm) returns a UIViewController with its dependencies set. The caller never names MVVMNoteViewController or passes the note store.",
         whenToUse:
-          "Factory: screens or objects needing dependencies the caller shouldn't know. Builder: multi-step or user-driven construction.",
+          "Callers need a kind of object but shouldn't know the concrete type, or screens need dependencies callers shouldn't see.",
         tradeoff:
-          "In Swift, default arguments often replace a builder. A factory with a giant switch becomes a dumping ground.",
+          "A factory with one giant switch over every screen becomes a dumping ground. An enum is simpler when callers must branch on the kind.",
         interviewLine:
-          "A factory centralizes construction: callers ask for a kind of screen or object and never name the concrete type or its dependencies, so adding a dependency touches one place. Returning a fresh instance avoids state shared by accident. The risk is one giant switch that every feature edits, so I keep a factory per feature. Builders I keep for multi-step input, since default arguments cover the rest.",
-        files: ["App/Patterns/System/FactoryBuilderDemo.swift"])
+          "A factory centralizes construction: callers ask for a kind of screen or object and never name the concrete type or its dependencies, so a new kind or a new dependency touches one place. Returning a fresh instance avoids state shared by accident. The risk is one giant switch that every feature edits, so I keep a factory per feature. When callers need to branch on the kind, I use an enum instead.",
+        files: ["App/Patterns/System/FactoryDemo.swift"])
+    case .builder:
+      PatternInfo(
+        title: "Builder", symbol: "square.stack.3d.up",
+        oneLiner:
+          "A builder assembles an object step by step and checks the combination once, at build().",
+        whatItIs:
+          "ThankYouNoteBuilder chains to, saying and with, then build() returns a valid note or nil.",
+        whenToUse:
+          "Rules that depend on a combination of settings, multi-step or user-driven construction, and public SDK configuration.",
+        tradeoff:
+          "A struct with default values covers most app code, and a builder is a second type to keep in sync. A missing step fails at runtime in build(), not at compile time.",
+        interviewLine:
+          "In app code I default to a struct with default values, so a builder has to earn its place. It does when the rules depend on a combination, like every POST needing auth and an idempotency key: build() checks them once, so no call site can skip one. It also pays off in public SDKs that read settings once at setup. The cost is a second type, and a missing step fails at runtime, so required values stay in init.",
+        files: ["App/Patterns/System/BuilderDemo.swift"])
     case .serviceVsSingleton:
       PatternInfo(
         title: "Services vs Singletons", symbol: "1.circle",
@@ -317,7 +331,8 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
     case .protocolOriented: ProtocolOrientedDemo()
     case .facadeModules: FacadeDemo()
     case .repository: RepositoryDemo()
-    case .factoryBuilder: FactoryBuilderDemo()
+    case .factory: FactoryDemo()
+    case .builder: BuilderDemo()
     case .serviceVsSingleton: ServiceVsSingletonDemo()
     case .decoupledLayers: DecoupledLayersDemo()
     case .featureModules: FeatureModulesDemo()

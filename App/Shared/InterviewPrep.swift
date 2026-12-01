@@ -205,7 +205,7 @@ extension PrepQuestion {
       expected: "Screen construction, DI",
       answer:
         "Give each feature a factory that takes its dependencies, as protocols, once and builds screens: makeContactPicker(entryPoint:). The composition root creates it with real services; tests create it with fakes. Callers never see the dependency list, a new dependency touches one place, and every call returns a fresh instance. With feature modules, the factory lives in the implementation and is exposed through the interface module. The risk is a factory that grows into a service locator, so it builds screens and nothing else.",
-      study: [.factoryBuilder, .featureModules]),
+      study: [.factory, .featureModules]),
     .init(
       id: 28, priority: .patterns, topic: "Coordinator",
       question: "How would you decouple navigation from ViewControllers?",

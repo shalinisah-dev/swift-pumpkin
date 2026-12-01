@@ -213,30 +213,12 @@
    "answer": "I'd move network and disk access behind injected stores, like `ProfileStore`, and stop view models reaching `NetworkManager.shared`. The coordinator or composition root passes the store in, so each view model's dependencies show in its `init` and tests pass fakes. I'd migrate one view model at a time, keeping the singleton behind the store until nothing else calls it. It's still one shared object, but now it has one owner and a lifetime I can replace."
   }
  ],
- "factoryBuilder": [
-  {
-   "kind": "direct",
-   "round": "swift",
-   "question": "When is the Builder pattern still worth it in Swift, given structs and value types?",
-   "answer": "In app code I default to a struct with default values, because memberwise init plus defaults already lets callers set only what they care about. A builder still pays off when construction has steps or validation, when wrapping Objective-C APIs built on mutable objects, and in public SDKs that read settings once at setup, where a property changed later is silently ignored. That is the `URLSessionConfiguration` trap: `URLSession` copies it at creation. Chained calls collect settings privately and `build()` returns an immutable result. The cost is a second type to keep in sync."
-  },
+ "factory": [
   {
    "kind": "indirect",
    "round": "coding",
    "question": "Fast browsing builds a queue of stale requests on one shared movie loader. How do you fix the design?",
    "answer": "Stop sharing the loader. Inject a `MovieLoaderFactory` that holds the truly shared pieces, the cache and the `URLSession`, and give each screen its own loader. Have the loader's `deinit` cancel pending requests, so stale work dies with its screen. View controllers pass the factory along instead of a loader. Share the cache, and keep request queues per screen."
-  },
-  {
-   "kind": "indirect",
-   "round": "swift",
-   "question": "A mutable attributed string is handed to the database while still being modified, causing crashes. What design prevents this?",
-   "answer": "The root cause is a reference type crossing a boundary while someone still mutates it. On iOS 15 and later I'd prefer Swift's `AttributedString`, a value type, so the database gets its own copy. Where APIs still need `NSAttributedString`, I'd build into a private `NSMutableAttributedString` and have `build()` return an immutable copy. Either way the caller can't change what it already handed off."
-  },
-  {
-   "kind": "indirect",
-   "round": "systemDesign",
-   "question": "You're shipping a persistence framework. How do callers write rich queries without seeing your internal operation types?",
-   "answer": "Give callers a builder, like `db.query(User.self).where(\\.age, >, 18).sorted(by: \\.name)`. They chain declarative filters while your internal operation types stay private, so you can change them without breaking clients. Public frameworks are where builders really earn their place. The cost is another type to keep in sync with the internals."
   },
   {
    "kind": "indirect",
@@ -251,12 +233,32 @@
    "answer": "Add a test-only factory, like `static func stub(permissions: [Permission] = []) -> User`, with defaults for every field. Each test passes only what it cares about, so a new field changes one stub instead of 200 call sites. Keep it in the test target so production can't call it. The name makes it obvious it's test data."
   }
  ],
+ "builder": [
+  {
+   "kind": "direct",
+   "round": "swift",
+   "question": "When is the Builder pattern still worth it in Swift, given structs and value types?",
+   "answer": "In app code I default to a struct with default values, because memberwise init plus defaults already lets callers set only what they care about. A builder still pays off when construction has steps or validation, when wrapping Objective-C APIs built on mutable objects, and in public SDKs that read settings once at setup, where a property changed later is silently ignored. That is the `URLSessionConfiguration` trap: `URLSession` copies it at creation. Chained calls collect settings privately and `build()` returns an immutable result. The cost is a second type to keep in sync."
+  },
+  {
+   "kind": "indirect",
+   "round": "swift",
+   "question": "A mutable attributed string is handed to the database while still being modified, causing crashes. What design prevents this?",
+   "answer": "The root cause is a reference type crossing a boundary while someone still mutates it. On iOS 15 and later I'd prefer Swift's `AttributedString`, a value type, so the database gets its own copy. Where APIs still need `NSAttributedString`, I'd build into a private `NSMutableAttributedString` and have `build()` return an immutable copy. Either way the caller can't change what it already handed off."
+  },
+  {
+   "kind": "indirect",
+   "round": "systemDesign",
+   "question": "You're shipping a persistence framework. How do callers write rich queries without seeing your internal operation types?",
+   "answer": "Give callers a builder, like `db.query(User.self).where(\\.age, >, 18).sorted(by: \\.name)`. They chain declarative filters while your internal operation types stay private, so you can change them without breaking clients. Public frameworks are where builders really earn their place. The cost is another type to keep in sync with the internals."
+  }
+ ],
  "serviceVsSingleton": [
   {
    "kind": "direct",
    "round": "systemDesign",
    "question": "Singletons versus injected services: what goes wrong with UserManager.shared, and how do you migrate?",
-   "answer": "`UserManager.shared` hides who depends on it, carries state between tests, and lives for the whole run, so logout has to reset it by hand. I'd first list its callers and what each uses, because that shows the small protocols to extract. Then I'd make the singleton conform unchanged, inject it with `init(users: UserManaging = UserManager.shared)`, and migrate one flow at a time, starting where tests hurt most. The singleton becomes an implementation detail I can retire later."
+   "answer": "`UserManager.shared` hides dependencies, breaks parallel tests, lets infra reach up into product code creating cycles, and forces manual logout resets. I'd audit callers first to extract narrow protocols (like `AuthTokenProviding` for infra so dependencies stay unidirectional). Then conform the singleton, inject via `init(users: any UserManaging = UserManager.shared)`, and pair that with a SwiftLint or deprecation ratchet so new callers can't sneak `.shared` back in. Migrate high-churn flows first, then retire the singleton."
   },
   {
    "kind": "indirect",
@@ -268,13 +270,13 @@
    "kind": "indirect",
    "round": "systemDesign",
    "question": "Some resources should be shared, like an image cache. How do you share them without a singleton's downsides?",
-   "answer": "I'd share through injection rather than global access. A factory or session object owns the shared pieces, like the image cache and `URLSession`, and creates fresh objects for anything per consumer, like request queues. Every screen shares the cache, yet its dependencies stay visible in `init` and replaceable in tests. The cost is that someone must own each lifetime. For anything holding user data, I'd make that owner the user session, so logout drops it."
+   "answer": "Share through a scoped container rather than global access. A DI-managed scoped singleton—such as `shared {}` on a Needle component, `.container` on a Swinject child container, or an explicit `AppContainer`/`UserSession`—creates one shared image cache and injects it behind a protocol. Dependencies stay visible in `init`, loosely coupled, and swappable in tests. The cost is explicit lifetime ownership: public asset caches live in app scope, while user-scoped caches live in `UserSession` so logout drops them."
   },
   {
    "kind": "indirect",
    "round": "coding",
    "question": "On logout you clear the image-cache singleton, but user A's thumbnails still show up for user B. What happened?",
-   "answer": "An in-flight save wrote A's image into the freshly cleared cache. A singleton has no owner and no end of life, so teardown always races with background work. Scope user state to a user object that owns the cache and is passed down explicitly. Logout drops the whole object graph, work in flight still holds its own user's context, and user B starts clean."
+   "answer": "An in-flight background save wrote user A's image into the shared cache right after logout cleared it. A global singleton has no scoped owner, so teardown always races async work. Scope the cache and `URLSession` to `UserSession` and partition disk paths by `accountID`. On logout, cancel the session's active tasks and `URLSession` and drop the graph—user A's stale writes can't touch user B's memory or disk."
   },
   {
    "kind": "indirect",
