@@ -150,25 +150,28 @@ extension PatternID {
     case .dependencyInjection:
       ConceptDiagram(
         nodes: [
-          node("root", "Composition root", "Builds the graph", 0.21, 0.14, .purple),
-          node("impl", "Implementation", "Concrete type", 0.79, 0.14, .gray),
-          node("use", "Consumer", "Uses an abstraction", 0.21, 0.86, .green),
-          node("proto", "Protocol", "The contract", 0.79, 0.86, .blue),
+          node("root", "AppContainer", "Composition root", 0.20, 0.14, .purple),
+          node("prod", "AnalyticsSDK", "Real service (prod)", 0.80, 0.14, .gray),
+          node("proto", "AnalyticsTracking", "protocol track(_:)", 0.50, 0.50, .blue),
+          node("use", "CheckoutVM", "init(analytics:)", 0.20, 0.86, .green),
+          node("fake", "SpyAnalytics", "Fake (unit tests)", 0.80, 0.86, .orange),
         ],
         edges: [
-          call("root", "impl", "Creates", at: (0.5, 0.06)),
-          call("root", "use", "Injects via init", at: (0.4, 0.5)),
-          call("use", "proto", "Uses", at: (0.5, 0.78)),
-          reply("impl", "proto", "Conforms", at: (0.65, 0.5)),
+          call("root", "prod", "creates", at: (0.50, 0.06)),
+          call("root", "use", "injects via init", at: (0.14, 0.50)),
+          call("use", "proto", "depends only on", at: (0.35, 0.72)),
+          reply("prod", "proto", "conforms", at: (0.72, 0.30)),
+          reply("fake", "proto", "conforms", at: (0.72, 0.72)),
         ],
         caption:
-          "Only the composition root knows concrete types. Everything else receives what it needs.",
+          "CheckoutVM only knows the AnalyticsTracking protocol, never the concrete SDK. AppContainer injects AnalyticsSDK in production, while unit tests pass SpyAnalytics with zero network calls.",
         roles: [
-          role("Composition root", "Create and wire concrete objects", "AppContainer, App init"),
+          role("AppContainer", "Creates concrete services and passes them into init", "AppContainer, test setup"),
           role(
-            "Consumer", "Declare needs in init, never reach out", "init(store: any NoteStoring)"),
-          role("Protocol", "The seam tests and features swap", "protocol NoteStoring"),
-          role("Implementation", "Real or fake behavior", "ThanksVault, InMemoryStore"),
+            "CheckoutVM", "Declares needs in init; never imports the SDK",
+            "init(analytics: any AnalyticsTracking)"),
+          role("AnalyticsTracking", "The seam that lets prod and tests swap implementations", "protocol AnalyticsTracking: Sendable"),
+          role("Real vs. fake", "Swap AnalyticsSDK for SpyAnalytics without touching CheckoutVM", "AnalyticsSDK, SpyAnalytics"),
         ])
 
     case .protocolOriented:
