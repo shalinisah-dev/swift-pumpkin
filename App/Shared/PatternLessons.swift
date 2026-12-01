@@ -1510,6 +1510,8 @@ extension PatternID {
           "Extensions force early sharing: even a small app with WidgetKit, ShareExtension or AppIntents needs a shared module so models and storage aren't duplicated across targets.",
           "Right-size granularity: one module per screen (hundreds of tiny targets) slows SwiftPM resolution and adds public boilerplate; aim for one module per owned capability or product surface.",
           "Cost of waiting too long: extracting modules from a mature monolith is expensive—implicit cross-feature imports, shared extensions and Bundle.main lookups tangle fast. Even on a small team, start with 2–3 coarse modules (App, ProductPlatform, Infra) if you know the app will grow.",
+          "Build systems (Bazel): remote caching and strict target visibility slash incremental build times at 50+ engineers, but add real dev-productivity overhead—BUILD files, rules_xcodeproj sync, and dedicated build-infra ownership. Stick to Xcode and SwiftPM until build pain earns it.",
+          "AI-assisted development: narrow feature modules let agents read one package, edit locally and run fast unit tests without loading the monolith. Over-splitting into tiny targets backfires—agents burn context chasing public APIs and Package.swift or BUILD edits across six modules.",
         ],
         comparison: .init(
           title: "Monolith vs layer modules vs feature modules",
