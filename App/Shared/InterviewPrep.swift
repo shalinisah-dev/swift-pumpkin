@@ -275,17 +275,8 @@ struct InterviewPrepScreen: View {
             .font(.callout)
         }
       }
-      Section("P0 · Mobile system design walkthroughs") {
-        ForEach(DesignWalkthrough.all) { walkthrough in
-          NavigationLink(value: ExtraScreen.walkthrough(walkthrough)) {
-            VStack(alignment: .leading, spacing: 4) {
-              Text(walkthrough.title).font(.headline)
-              Text(walkthrough.prompt).font(.caption).foregroundStyle(.secondary).lineLimit(2)
-            }
-          }
-          .accessibilityIdentifier("walkthroughRow.\(walkthrough.id)")
-        }
-      }
+      // System design walkthroughs stay unpublished in app and web while under P0/P1 polish.
+      // Section("P0 · Mobile system design walkthroughs") { ... }
       ForEach(PrepQuestion.Priority.allCases) { priority in
         Section(priority.sectionTitle) {
           ForEach(PrepQuestion.all.filter { $0.priority == priority }) { question in
