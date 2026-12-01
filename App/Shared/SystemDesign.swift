@@ -48,7 +48,7 @@ extension DesignWalkthrough {
         points: [
           "Persist the first page or two in a local database for an instant cold start. Stale-while-revalidate: render the cache, fetch fresh, merge by id.",
           "Images live in their own pipeline (memory plus disk cache, downsampled to display size). See the image pipeline walkthrough.",
-          "Clear user-specific caches on logout.",
+          "Cancel in-flight feed tasks and URLSession on logout, and partition user-specific disk caches by accountID so stale writes can't leak across accounts.",
         ]),
       .init(
         title: "Failure handling",
@@ -141,7 +141,7 @@ extension DesignWalkthrough {
           "Request: URL plus target size.",
           "Memory cache of decoded, downsampled images keyed by URL and size, cleared on memory warnings.",
           "Disk cache of the original bytes in Caches with a size cap and LRU eviction, honoring HTTP cache headers and tolerating iOS purging storage under pressure.",
-          "Network via URLSession, coalescing duplicate in-flight requests for the same URL.",
+          "Network via URLSession, coalescing duplicate in-flight requests for the same URL (track waiter counts if you want fast-scroll cancellation when every caller disappears).",
           "Decode and downsample off the main thread with ImageIO thumbnails or UIImage.preparingForDisplay(), then deliver on the main actor.",
         ]),
       .init(

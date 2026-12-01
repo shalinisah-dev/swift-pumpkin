@@ -64,7 +64,7 @@ extension PrepQuestion {
       question: "Compare MVC, MVVM and VIPER. When would you choose each?",
       expected: "Responsibility boundaries, data flow, complexity",
       answer:
-        "In MVC the controller mediates between model and view and tends to own everything. In MVVM the view binds to state a ViewModel exposes, so presentation logic is testable without UIKit. VIPER adds explicit view contracts and splits business orchestration (Interactor) from presentation (Presenter), with a Router for navigation. MVVM with a router is my production default; MVC is the exception, for thin static screens like Settings. Reach for VIPER when business rules and UI change on independent axes (pricing, eligibility, privacy rules), multiple data sources need orchestration, or a complex UIKit flow like a contact picker or checkout needs strict independent testing. On a CRUD or display screen, VIPER is pure ceremony, so skip it.",
+        "In MVC the controller mediates between model and view and tends to own everything. In MVVM the view binds to state a ViewModel exposes, so presentation logic is testable without UIKit. VIPER adds explicit view contracts and splits business orchestration (Interactor) from presentation (Presenter), with a Router for navigation. MVVM with a router is my production default; MVC is the exception, for thin static screens like Settings. Reach for VIPER when business rules and UI change on independent axes (pricing, eligibility, privacy rules), multiple data sources need orchestration, or a complex UIKit flow like a social app's multi-source contact picker or checkout needs strict independent testing. On a CRUD or display screen, VIPER is pure ceremony, so skip it.",
       study: [.mvc, .mvvm, .viper]),
     .init(
       id: 3, priority: .p0,
@@ -78,14 +78,14 @@ extension PrepQuestion {
       question: "How do you implement navigation independently of screens?",
       expected: "Router, Coordinator, deep linking",
       answer:
-        "Screens report intent through a closure or delegate (\"user picked a contact\") and never construct or push the next screen. A router or coordinator owns construction and transitions, modeling destinations as a Route enum so deep links build the right stack. In SwiftUI the router owns a NavigationStack path. Back-swipe and interactive dismissal bypass finish callbacks unless you observe the navigation controller delegate. In production, also handle deferred deep links across login, modal collisions where UIKit drops a present over an active sheet, and async route lookups before pushing. Inject the router protocol so tests verify routes without UIKit. The cost is another object per flow and lifecycle bookkeeping, so skip coordinators on a simple list-to-detail screen.",
+        "Screens report intent through a closure or delegate (\"user picked a contact\") and never construct or push the next screen. A router or coordinator owns construction and transitions, modeling destinations as a Route enum so deep links build the right stack. In SwiftUI the router owns a NavigationStack path. In UIKit, observe one root navigation delegate (avoiding single-delegate overwrites) so back-swipes don't leak children. In large apps, put a central Presentation Queue underneath coordinators to handle deferred deep links, third-party SDK modals and animation collisions. Inject the router protocol so tests verify routes without UIKit. The cost is lifecycle bookkeeping, so skip coordinators on a simple list-to-detail screen.",
       study: [.coordinator]),
     .init(
       id: 5, priority: .p0,
       question: "How would you architect a large iOS application from scratch?",
       expected: "Feature modules, layering, dependency graph",
       answer:
-        "Separate domain complexity, runtime scale, team structure and evolution first; MVVM versus VIPER only settles presentation. Size the graph to the team: a pair can ship SwiftUI with @Observable models; a single team wants MVVM with injected dependencies and routers; several teams need feature packages split into interface and implementation modules wired at a composition root. Enforce boundaries with the module graph rather than wiki pages. Watch the year-two failure modes: a shared CoreInterfaces module can bloat into a monolith that triggers full rebuilds on every PR, and one giant composition root becomes a merge bottleneck. Split interfaces by domain, decentralize screen creation through feature factories, and skip physical modules until ownership or build pain earns the setup cost.",
+        "Separate domain complexity, runtime scale, team structure and evolution first; MVVM versus VIPER only settles presentation. Organize code into three unidirectional tiers—Features → ProductPlatform (models, UI kit, ports) → Platform/Infra (networking, DB, analytics)—wired at a composition root and enforced by the module graph. Watch year-two failure modes: CoreInterfaces can bloat into a monolith triggering full rebuilds, and one composition root becomes a merge bottleneck. Split interfaces by domain and decentralize wiring via feature factories. Waiting too long to modularize a growing monolith is also expensive, so start with 2–3 coarse modules (App, ProductPlatform, Infra) early and split features as teams and build pain grow.",
       study: [.featureModules, .decoupledLayers, .dependencyInjection]),
     .init(
       id: 15, priority: .p0,
@@ -127,7 +127,7 @@ extension PrepQuestion {
       question: "How do you structure SwiftUI versus UIKit applications?",
       expected: "State ownership, lifecycle, observation",
       answer:
-        "In SwiftUI, views are values and the core question is state ownership: @State for local state, @Observable models owned once (or ObservableObject when supporting iOS 16), @Environment for dependencies, and a router owning NavigationStack path. In UIKit, MVVM with a router keeps view controllers thin. Share domain and data layers between both. In hybrid apps, keep UINavigationController hosting UIHostingController as the root navigation shell when you need deterministic transitions and deep-link control, and test UIHostingController self-sizing carefully inside collection cells. Skip ViewModels on tiny SwiftUI views. Mixing both costs two binding and navigation models, so keep the bridge thin and owned by one team.",
+        "In SwiftUI, views are cheap value descriptions and the core question is state ownership: @State for local state, @Observable models owned once (or ObservableObject on iOS 16), @Environment for dependencies, and NavigationStack(path:) for routing. Use UIKit where it still wins: high-throughput custom UICollectionViewLayout feeds, TextKit 2 editors, and gesture-scrubbed 120 Hz animations. In hybrid apps, keep UINavigationController as the root shell, add new leaf screens with UIHostingController, modernize cells with UIHostingConfiguration, and share @Observable models (auto-tracked in iOS 26 UIViewController.updateProperties()). Mixing both costs two binding models, so keep the bridge thin and owned by one team.",
       study: [.declarative, .stateManagement]),
     .init(
       id: 11, priority: .p1,
@@ -225,7 +225,7 @@ extension PrepQuestion {
       question: "What problems do singletons introduce?",
       expected: "Shared services, hidden dependencies",
       answer:
-        "Hidden dependencies that aren't in any signature. Global mutable state shared between tests, which makes them order-dependent and breaks parallel runs. Process-long lifetime: logout can race a background save and leak data across accounts, and multiple accounts become impossible. One instance is fine; global access is the problem. Migrate with a protocol and default-argument injection, call site by call site, and scope user data to a session. Pair default arguments with a CI ratchet—a SwiftLint rule, allowlist, or deprecation warning on `.shared`—otherwise new callers quietly reintroduce the singleton and the migration stalls forever.",
+        "Global `.shared` singletons hide dependencies, pollute parallel tests, and let infra quietly reach up into product singletons creating cycles. Process-long lifetimes also race background work on logout and break multi-account support. One shared instance is fine when scoped through DI—such as a `UserSession` or a DI container's scoped singleton—so dependencies stay unidirectional and logout drops the whole graph cleanly. Migrate via protocols and default-argument injection, paired with a CI or SwiftLint ratchet banning new `.shared` call sites so the migration actually converges.",
       study: [.serviceVsSingleton]),
     .init(
       id: 31, priority: .patterns, topic: "State machine",
