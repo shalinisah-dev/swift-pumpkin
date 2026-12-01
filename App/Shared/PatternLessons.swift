@@ -1021,7 +1021,40 @@ extension PatternID {
           ),
           ("A subsystem another team owns", "The facade is the contract between teams."),
         ],
-        closing: ["Make the boundary a compiler error, not a code-review comment."])
+        closing: ["Make the boundary a compiler error, not a code-review comment."],
+        example: .init(
+          title: "Swift example: raw subsystem calls vs. a module facade",
+          intro: "Without a facade, every caller knows about permissions, SQL, caches and framework errors.",
+          parts: [
+            .init(
+              heading: "Before vs. after: hiding Contacts behind a facade",
+              note: "Internal types (CNContactStore, SQLite cache, privacy filters) stay internal to the module; callers only see domain types and domain errors.",
+              code: #"""
+                // ❌ Before: every feature touches CNContactStore, cache and error mapping directly.
+                // Changing privacy rules or storage means editing 15 callers.
+                let store = CNContactStore()
+                let keys = [CNContactGivenNameKey as CNKeyDescriptor]
+                let raw = try store.unifiedContacts(matching: predicate, keysToFetch: keys)
+
+                // ✅ After: one narrow public facade inside a ContactsModule.
+                public struct ContactSummary: Sendable, Identifiable {
+                  public let id: String
+                  public let displayName: String
+                }
+
+                public enum ContactsError: Error, Sendable {
+                  case permissionDenied
+                  case unavailable
+                }
+
+                public protocol ContactsFacade: Sendable {
+                  func search(_ query: String) async throws(ContactsError) -> [ContactSummary]
+                }
+                // CNContactStore, caches, and privacy rules stay `internal` inside ContactsModule.
+                """#),
+          ],
+          footnote: "Split facades by capability (contacts, sync, billing) so no single facade grows into an 80-method god object."
+        ))
 
     case .repository:
       PatternLesson(
@@ -1130,7 +1163,44 @@ extension PatternID {
         ],
         closing: [
           "Construction is where coupling hides. Centralize it and the rest of the code stays dumb."
-        ])
+        ],
+        example: .init(
+          title: "Swift example: call-site coupling vs. a feature factory",
+          intro: "Centralizing construction means adding a dependency touches one factory instead of every caller.",
+          parts: [
+            .init(
+              heading: "Before vs. after: feature factory + validating builder",
+              note: "Callers pass only runtime parameters (cartID); the factory supplies shared services and returns a fresh screen every time.",
+              code: #"""
+                // ❌ Before: every caller must hold and pass every downstream dependency.
+                let vc = CheckoutViewController(
+                  viewModel: CheckoutViewModel(
+                    cartID: id, api: api, store: store, analytics: analytics, flags: flags
+                  )
+                )
+
+                // ✅ After: feature factory owns shared dependencies; callers pass only runtime input.
+                @MainActor
+                final class CheckoutFactory {
+                  private let api: any CheckoutAPI
+                  private let store: any CartStoring
+                  private let analytics: any AnalyticsTracking
+
+                  init(api: any CheckoutAPI, store: any CartStoring, analytics: any AnalyticsTracking) {
+                    self.api = api
+                    self.store = store
+                    self.analytics = analytics
+                  }
+
+                  func makeCheckout(cartID: String) -> UIViewController {
+                    let vm = CheckoutViewModel(cartID: cartID, api: api, store: store, analytics: analytics)
+                    return CheckoutViewController(viewModel: vm)
+                  }
+                }
+                """#),
+          ],
+          footnote: "Keep factories focused on construction—never let a factory turn into a global service locator."
+        ))
 
     case .serviceVsSingleton:
       PatternLesson(
@@ -1163,7 +1233,40 @@ extension PatternID {
           ),
           ("Anything holding user data", "Session-scoped, injected."),
         ],
-        closing: ["One instance is fine. Global access is the problem."])
+        closing: ["One instance is fine. Global access is the problem."],
+        example: .init(
+          title: "Swift example: global singleton race vs. session scope",
+          intro: "A singleton lives as long as the process, so logout can race a background save and leak user A's data into user B's session.",
+          parts: [
+            .init(
+              heading: "Before vs. after: session-scoped service + migration ratchet",
+              note: "Scoping services to a UserSession object makes logout clean by construction: drop the session and its graph is gone.",
+              code: #"""
+                // ❌ Before: hidden dependency, global mutable state, breaks parallel tests & logout.
+                final class DraftCache {
+                  static let shared = DraftCache()
+                  var drafts: [String] = []
+                }
+
+                // ✅ After: protocol + session-scoped instance (one per login, dropped on logout).
+                protocol DraftStoring: Sendable {
+                  func save(_ draft: String) async
+                }
+
+                actor UserDraftStore: DraftStoring {
+                  private var drafts: [String] = []
+                  func save(_ draft: String) { drafts.append(draft) }
+                }
+
+                // Incremental migration: default argument + deprecation ratchet so new callers don't add .shared.
+                final class ComposerVM {
+                  private let store: any DraftStoring
+                  init(store: any DraftStoring) { self.store = store }
+                }
+                """#),
+          ],
+          footnote: "Pair default-argument migrations with a SwiftLint rule or @available(*, deprecated) on .shared so the migration actually finishes."
+        ))
 
     case .decoupledLayers:
       PatternLesson(
@@ -1186,7 +1289,47 @@ extension PatternID {
           ("Several teams sharing models and rules", "A domain module everyone depends on."),
           ("Prototypes", "Folders. Formal layers come later."),
         ],
-        closing: ["Layers aren't about neatness. They decide what you can change without fear."])
+        closing: ["Layers aren't about neatness. They decide what you can change without fear."],
+        example: .init(
+          title: "Swift example: leaked Core Data type vs. mapped domain boundary",
+          intro: "Passing an NSManagedObject into a ViewModel ties UI code to Core Data's thread-confined context.",
+          parts: [
+            .init(
+              heading: "Before vs. after: map storage records at the data boundary",
+              note: "Domain structs are plain Sendable values; Core Data or SQLite stays isolated inside the data adapter.",
+              code: #"""
+                // ❌ Before: Core Data leaks into presentation (non-Sendable, crashes off-queue).
+                final class LeakyNotesVM {
+                  var entities: [NoteManagedObject] = []  // tied to NSManagedObjectContext!
+                }
+
+                // ✅ After: Domain defines plain Sendable types + ports; Data maps at the boundary.
+                struct Note: Sendable, Identifiable {
+                  let id: UUID
+                  let body: String
+                }
+
+                protocol NoteRepository: Sendable {
+                  func fetchNotes() async throws -> [Note]
+                }
+
+                final class CoreDataNoteRepository: NoteRepository {
+                  private let context: NSManagedObjectContext
+                  init(context: NSManagedObjectContext) { self.context = context }
+
+                  func fetchNotes() async throws -> [Note] {
+                    try await context.perform {
+                      // Map NSManagedObject -> plain Sendable Note before crossing the boundary.
+                      try self.context.fetch(NoteManagedObject.fetchRequest()).map {
+                        Note(id: $0.id, body: $0.body)
+                      }
+                    }
+                  }
+                }
+                """#),
+          ],
+          footnote: "For large tables, paginate or window queries at the repository boundary rather than eagerly mapping thousands of rows."
+        ))
 
     case .featureModules:
       PatternLesson(
@@ -1225,7 +1368,40 @@ extension PatternID {
         ],
         closing: [
           "Modularize along ownership lines. A module boundary no team owns is just friction."
-        ])
+        ],
+        example: .init(
+          title: "Swift example: circular feature imports vs. interface modules",
+          intro: "Splitting each feature into a tiny Interface module and an Implementation module breaks cycles and keeps incremental builds fast.",
+          parts: [
+            .init(
+              heading: "Interface + Implementation + Composition Root",
+              note: "FeedFeature imports ProfileInterface, never ProfileImpl—so editing ProfileImpl does not recompile FeedFeature.",
+              code: #"""
+                // Module: ProfileInterface (tiny, rarely changes)
+                @MainActor
+                public protocol ProfileBuilding {
+                  func makeProfile(userID: String) -> UIViewController
+                }
+
+                // Module: FeedImpl (imports ProfileInterface only—NOT ProfileImpl)
+                @MainActor
+                public final class FeedCoordinator {
+                  private let profileBuilder: any ProfileBuilding
+                  public init(profileBuilder: any ProfileBuilding) {
+                    self.profileBuilder = profileBuilder
+                  }
+                  func didTapAuthor(_ id: String) {
+                    let vc = profileBuilder.makeProfile(userID: id)
+                    nav.pushViewController(vc, animated: true)
+                  }
+                }
+
+                // Module: App (Composition Root—the ONLY target importing both Impl modules)
+                let feed = FeedCoordinator(profileBuilder: ProfileBuilderImpl(api: api))
+                """#),
+          ],
+          footnote: "Keep Interface modules narrow per domain; one giant CoreInterfaces module imported by everyone rebuilds the whole app on every PR."
+        ))
 
     case .delegate:
       PatternLesson(
@@ -1260,7 +1436,39 @@ extension PatternID {
           ("One callback", "A closure."),
           ("Broadcasts", "Pub/sub or an observable model."),
         ],
-        closing: ["Delegates are for conversations, pub/sub is for broadcasts."])
+        closing: ["Delegates are for conversations, pub/sub is for broadcasts."],
+        example: .init(
+          title: "Swift example: retain-cycle delegate vs. weak AnyObject protocol",
+          intro: "A strong delegate creates a retain cycle whenever the parent holds the child and the child holds the parent as its delegate.",
+          parts: [
+            .init(
+              heading: "Before vs. after: weak delegate + source-first naming",
+              note: "Constrain the protocol to AnyObject so `weak var` compiles; pass the sender first so one parent can distinguish multiple pickers.",
+              code: #"""
+                // ❌ Before: strong reference -> ParentVC retains PickerVC retains ParentVC (leaks).
+                protocol LeakyPickerDelegate { func didPick(_ item: String) }
+                final class LeakyPickerVC: UIViewController {
+                  var delegate: (any LeakyPickerDelegate)?  // STRONG!
+                }
+
+                // ✅ After: AnyObject + weak var breaks the cycle.
+                @MainActor
+                protocol PumpkinPickerDelegate: AnyObject {
+                  func picker(_ picker: PumpkinPickerVC, didPick item: String)
+                  func pickerDidCancel(_ picker: PumpkinPickerVC)
+                }
+
+                final class PumpkinPickerVC: UIViewController {
+                  weak var delegate: (any PumpkinPickerDelegate)?
+
+                  func userSelected(_ item: String) {
+                    delegate?.picker(self, didPick: item)
+                  }
+                }
+                """#),
+          ],
+          footnote: "If a component only has one callback (no multi-event conversation), a plain closure `onPick: (String) -> Void` is lighter."
+        ))
 
     case .pubSub:
       PatternLesson(
@@ -1294,7 +1502,36 @@ extension PatternID {
           ("System events", "Keyboard, app lifecycle (NotificationCenter)."),
           ("A single consumer", "A delegate, closure or async sequence instead."),
         ],
-        closing: ["Use it for broadcasts, and keep the event types typed and few."])
+        closing: ["Use it for broadcasts, and keep the event types typed and few."],
+        example: .init(
+          title: "Swift example: untyped NotificationCenter vs. typed AsyncStream",
+          intro: "Untyped userInfo dictionaries crash or silently fail on renames, and NotificationCenter delivers on the posting thread.",
+          parts: [
+            .init(
+              heading: "Before vs. after: typed broadcast with automatic Task cancellation",
+              note: "For app-wide events, a typed AsyncStream or NotificationCenter.notifications(named:) ties subscription lifetime to a Task.",
+              code: #"""
+                // ❌ Before: untyped dictionary, wrong thread, forgotten token leaks observer.
+                NotificationCenter.default.addObserver(forName: .init("noteSaved"), object: nil, queue: nil) { note in
+                  let saved = note.userInfo?["note"] as? ThankYouNote  // untyped, runs on posting thread!
+                  self.updateBanner(saved)                             // potential background UI crash
+                }
+
+                // ✅ After: typed payload + MainActor delivery + lifetime tied to Task.
+                func observeSavedNotes(
+                  stream: AsyncStream<ThankYouNote>,
+                  onUpdate: @escaping @MainActor (ThankYouNote) -> Void
+                ) -> Task<Void, Never> {
+                  Task { @MainActor in
+                    for await note in stream {
+                      onUpdate(note)  // typed, main-actor safe, stops when Task cancels
+                    }
+                  }
+                }
+                """#),
+          ],
+          footnote: "On iOS 26+, NotificationCenter.MainActorMessage also provides compile-time typed, main-actor notifications."
+        ))
 
     case .completionHandler:
       PatternLesson(
@@ -1326,7 +1563,38 @@ extension PatternID {
         ],
         closing: [
           "Every path calls completion once. Use defer or a single exit if you have to keep the style."
-        ])
+        ],
+        example: .init(
+          title: "Swift example: double-callback bug vs. checked continuation",
+          intro: "Completion handlers rely on convention: forgetting `return` fires the callback twice, and an early `guard` leaves callers hanging forever.",
+          parts: [
+            .init(
+              heading: "Before vs. after: broken callback vs. async wrapper",
+              note: "Wrap legacy callback APIs once at the boundary with withCheckedThrowingContinuation, which traps on double-resume in debug.",
+              code: #"""
+                // ❌ Before: two classic bugs in one function.
+                func fetchNote(id: String, completion: @escaping (Result<ThankYouNote, Error>) -> Void) {
+                  guard !id.isEmpty else { return }  // Bug 1: completion NEVER called -> spinner hangs!
+                  api.get(id) { data, error in
+                    if let error {
+                      completion(.failure(error))    // Bug 2: forgot `return` -> calls completion TWICE!
+                    }
+                    completion(.success(decode(data)))
+                  }
+                }
+
+                // ✅ After: wrap the legacy callback once and expose async throws to Swift callers.
+                func fetchNote(id: String) async throws -> ThankYouNote {
+                  try await withCheckedThrowingContinuation { continuation in
+                    legacyFetchNote(id: id) { result in
+                      continuation.resume(with: result)  // runtime trap if resumed twice
+                    }
+                  }
+                }
+                """#),
+          ],
+          footnote: "Never call completion handlers without documenting which queue/actor they run on."
+        ))
 
     case .promisesAsync:
       PatternLesson(
@@ -1361,7 +1629,42 @@ extension PatternID {
         ],
         closing: [
           "Structured concurrency is the point: work that can't outlive its scope can't leak."
-        ])
+        ],
+        example: .init(
+          title: "Swift example: forwarding Task cancellation + structured async let",
+          intro: "Cancelling a Swift Task does not automatically cancel a wrapped callback API unless you wire withTaskCancellationHandler.",
+          parts: [
+            .init(
+              heading: "Cooperative cancellation bridge + parallel structured fetch",
+              note: "withTaskCancellationHandler cancels the underlying URLSessionTask immediately; async let auto-cancels sibling fetches if one throws.",
+              code: #"""
+                // ✅ Forward Swift Task cancellation to an underlying callback-based request.
+                func downloadData(from url: URL, session: URLSession) async throws -> Data {
+                  let box = TaskBox()  // thread-safe holder for URLSessionDataTask
+                  return try await withTaskCancellationHandler {
+                    try await withCheckedThrowingContinuation { continuation in
+                      let task = session.dataTask(with: url) { data, _, error in
+                        if let error { continuation.resume(throwing: error) }
+                        else { continuation.resume(returning: data ?? Data()) }
+                      }
+                      box.set(task)
+                      task.resume()
+                    }
+                  } onCancel: {
+                    box.cancel()  // stops network transfer instead of leaking bandwidth
+                  }
+                }
+
+                // ✅ Structured parallelism: if either call throws, the sibling is cancelled automatically.
+                func loadDashboard(userID: String) async throws -> (Profile, [ThankYouNote]) {
+                  async let profile = api.fetchProfile(userID)
+                  async let notes = api.fetchNotes(userID)
+                  return try await (profile, notes)
+                }
+                """#),
+          ],
+          footnote: "Prefer URLSession.shared.data(from:) when available; use this bridge pattern for legacy or third-party callback SDKs."
+        ))
 
     case .concurrency:
       PatternLesson(
@@ -1511,7 +1814,40 @@ extension PatternID {
         ],
         closing: [
           "In SwiftUI you don't update views. You update state, and identity decides what survives."
-        ])
+        ],
+        example: .init(
+          title: "Swift example: broken structural identity vs. preserved state",
+          intro: "In SwiftUI, an `if/else` creates two distinct view identities—toggling it destroys and recreates any `@State` inside the view.",
+          parts: [
+            .init(
+              heading: "Before vs. after: preserving identity across state changes",
+              note: "Apply modifiers conditionally on the same view instead of branching into two separate views, and always use stable model IDs in ForEach.",
+              code: #"""
+                // ❌ Before: two different structural identities -> toggling `isExpanded` wipes EditorView's @State!
+                struct BrokenNoteContainer: View {
+                  @State private var isExpanded = false
+                  var body: some View {
+                    if isExpanded {
+                      EditorView()
+                    } else {
+                      EditorView().padding(12)
+                    }
+                  }
+                }
+
+                // ✅ After: ONE structural identity -> @State survives and layout animates smoothly.
+                struct StableNoteContainer: View {
+                  @State private var isExpanded = false
+                  var body: some View {
+                    EditorView()
+                      .padding(isExpanded ? 0 : 12)
+                  }
+                }
+                // Never use `.id(UUID())` in body: a new UUID every redraw resets all child state.
+                """#),
+          ],
+          footnote: "Use `if/else` only when you genuinely want two different screens (such as SignedOutView vs. SignedInView) with fresh state."
+        ))
 
     case .stateManagement:
       PatternLesson(
