@@ -143,8 +143,12 @@ extension PatternID {
           role(
             "CheckoutCoordinator", "Builds screens, owns flow state and navigation transitions",
             "Holds UINavigationController + PresentationQueue"),
-          role("CartVC / PaymentVC", "Display UI and emit intent closures only", "onCheckout: () -> Void"),
-          role("Child coordinators", "Sub-flows retained by parent and released on pop/finish", "children: [ObjectIdentifier: AnyObject]"),
+          role(
+            "CartVC / PaymentVC", "Display UI and emit intent closures only",
+            "onCheckout: () -> Void"),
+          role(
+            "Child coordinators", "Sub-flows retained by parent and released on pop/finish",
+            "children: [ObjectIdentifier: AnyObject]"),
         ])
 
     case .dependencyInjection:
@@ -166,12 +170,18 @@ extension PatternID {
         caption:
           "CheckoutVM only knows the AnalyticsTracking protocol, never the concrete SDK. AppContainer injects AnalyticsSDK in production, while unit tests pass SpyAnalytics with zero network calls.",
         roles: [
-          role("AppContainer", "Creates concrete services and passes them into init", "AppContainer, test setup"),
+          role(
+            "AppContainer", "Creates concrete services and passes them into init",
+            "AppContainer, test setup"),
           role(
             "CheckoutVM", "Declares needs in init; never imports the SDK",
             "init(analytics: any AnalyticsTracking)"),
-          role("AnalyticsTracking", "The seam that lets prod and tests swap implementations", "protocol AnalyticsTracking: Sendable"),
-          role("Real vs. fake", "Swap AnalyticsSDK for SpyAnalytics without touching CheckoutVM", "AnalyticsSDK, SpyAnalytics"),
+          role(
+            "AnalyticsTracking", "The seam that lets prod and tests swap implementations",
+            "protocol AnalyticsTracking: Sendable"),
+          role(
+            "Real vs. fake", "Swap AnalyticsSDK for SpyAnalytics without touching CheckoutVM",
+            "AnalyticsSDK, SpyAnalytics"),
         ])
 
     case .protocolOriented:
@@ -188,9 +198,13 @@ extension PatternID {
         caption:
           "Value types share behavior through RetryPolicy extensions without a base class. Call sites take `some RetryPolicy` for static dispatch.",
         roles: [
-          role("RetryPolicy", "Declares required methods for dynamic dispatch", "protocol RetryPolicy: Sendable"),
+          role(
+            "RetryPolicy", "Declares required methods for dynamic dispatch",
+            "protocol RetryPolicy: Sendable"),
           role("Extension", "Shared default behavior for conformers", "extension RetryPolicy"),
-          role("Conformers", "Value types adopting or overriding behavior", "struct ExponentialBackoff, FixedDelay"),
+          role(
+            "Conformers", "Value types adopting or overriding behavior",
+            "struct ExponentialBackoff, FixedDelay"),
           role(
             "Call site", "Prefer `some` (specialized) over `any` (existential box)",
             "func send(policy: some RetryPolicy)"
@@ -213,9 +227,14 @@ extension PatternID {
         caption:
           "ContactsModule exports only ContactsFacade and domain errors. The compiler blocks ChatFeature from touching CNContactStore or SQLiteCache directly.",
         roles: [
-          role("ContactsFacade", "The single public API surface of the module", "public protocol ContactsFacade"),
-          role("CNContactStore / SQLiteCache", "Internal details free to change or swap", "internal types in ContactsModule"),
-          role("SwiftPM module", "Turns the boundary into a compile error", "ContactsModule target"),
+          role(
+            "ContactsFacade", "The single public API surface of the module",
+            "public protocol ContactsFacade"),
+          role(
+            "CNContactStore / SQLiteCache", "Internal details free to change or swap",
+            "internal types in ContactsModule"),
+          role(
+            "SwiftPM module", "Turns the boundary into a compile error", "ContactsModule target"),
         ])
 
     case .repository:
@@ -237,7 +256,9 @@ extension PatternID {
           role(
             "MessageRepository", "Collection-like API + offline/online policy",
             "actor MessageRepository: MessageStoring"),
-          role("SQLiteStore", "Source of truth for fast reads and durable outbox", "WAL SQLite / GRDB / FMDB"),
+          role(
+            "SQLiteStore", "Source of truth for fast reads and durable outbox",
+            "WAL SQLite / GRDB / FMDB"),
           role("ChatAPI", "Remote transport mapped to domain structs", "URLSession / gRPC client"),
         ])
 
@@ -246,21 +267,27 @@ extension PatternID {
         nodes: [
           node("c", "FeedCoordinator", "Passes cartID only", 0.20, 0.14, .green),
           node("f", "CheckoutFactory", "Holds shared services", 0.80, 0.14, .orange),
-          node("b", "RequestBuilder", "Stepwise + validates", 0.20, 0.86, .purple),
-          node("o", "CheckoutVC", "Fresh screen instance", 0.80, 0.86, .blue),
+          node("b", "RequestBuilder", "Checks auth + key", 0.20, 0.86, .purple),
+          node("o", "CheckoutVM", "Fresh per screen", 0.80, 0.86, .blue),
         ],
         edges: [
           call("c", "f", "makeCheckout(cartID:)", at: (0.5, 0.06)),
           call("f", "o", "wires VM + VC", at: (0.68, 0.5)),
-          call("c", "b", ".auth().body()", at: (0.36, 0.5)),
-          call("b", "o", "build() throws", at: (0.5, 0.78)),
+          call("o", "b", ".post().auth()", at: (0.5, 0.78)),
         ],
         caption:
-          "FeedCoordinator passes only runtime input (cartID); CheckoutFactory supplies shared API, store and analytics dependencies so callers stay decoupled.",
+          "The factory builds the checkout screen from cartID plus shared services. When the user places the order, CheckoutVM uses RequestBuilder, and build() returns a URLRequest or throws if auth or the idempotency key is missing.",
         roles: [
-          role("CheckoutFactory", "Holds shared services and builds fresh screens", "makeCheckout(cartID:) -> UIViewController"),
-          role("RequestBuilder", "Multi-step construction validated once at build()", "URLRequestBuilder.build()"),
-          role("Static factory", "Named constructors for clear intent", "NoteStore.onDisk(), .inMemory()"),
+          role(
+            "CheckoutFactory", "Holds shared services and builds fresh screens",
+            "makeCheckout(cartID:) -> UIViewController"),
+          role(
+            "RequestBuilder",
+            "Assembles a URLRequest step by step; build() rejects a POST without auth or an idempotency key",
+            "RequestBuilder(\"orders\").post(order).auth(token).build(baseURL:)"),
+          role(
+            "Static factory", "Named constructors for clear intent",
+            "NoteStore.onDisk(), .inMemory()"),
         ])
 
     case .serviceVsSingleton:
@@ -278,9 +305,15 @@ extension PatternID {
         caption:
           "One instance per user is fine; global .shared access is the bug. Scoping DraftStoring to UserSession drops all user state cleanly on logout.",
         roles: [
-          role("DraftCache.shared", "Global mutable state that breaks parallel tests and logout", "static let shared"),
-          role("DraftStoring", "Protocol boundary injected into init", "protocol DraftStoring: Sendable"),
-          role("UserSession", "Owns per-user services; released as a unit on logout", "App, session, or screen scope"),
+          role(
+            "DraftCache.shared", "Global mutable state that breaks parallel tests and logout",
+            "static let shared"),
+          role(
+            "DraftStoring", "Protocol boundary injected into init",
+            "protocol DraftStoring: Sendable"),
+          role(
+            "UserSession", "Owns per-user services; released as a unit on logout",
+            "App, session, or screen scope"),
         ])
 
     case .decoupledLayers:
@@ -298,9 +331,14 @@ extension PatternID {
         caption:
           "NotesUI and CoreDataAdapter both point inward at NotesDomain. NSManagedObject never crosses into ViewModels, so storage can swap without touching UI.",
         roles: [
-          role("NotesDomain", "Plain Sendable structs, rules and repository ports", "struct Note, protocol NoteStoring"),
-          role("CoreDataAdapter", "Implements ports and maps storage records to structs", "CoreDataNoteRepository"),
-          role("NotesUI", "Screens and ViewModels talking only to domain ports", "NotesFeature target"),
+          role(
+            "NotesDomain", "Plain Sendable structs, rules and repository ports",
+            "struct Note, protocol NoteStoring"),
+          role(
+            "CoreDataAdapter", "Implements ports and maps storage records to structs",
+            "CoreDataNoteRepository"),
+          role(
+            "NotesUI", "Screens and ViewModels talking only to domain ports", "NotesFeature target"),
         ])
 
     case .featureModules:
@@ -320,9 +358,14 @@ extension PatternID {
         caption:
           "FeedImpl imports ProfileInterface—never ProfileImpl—so editing ProfileImpl does not recompile FeedImpl. Only AppCompositionRoot wires both.",
         roles: [
-          role("ProfileInterface", "Tiny, stable public protocol module", "public protocol ProfileBuilding"),
-          role("ProfileImpl", "Internal screens and logic; fast incremental rebuilds", "ProfileBuilderImpl"),
-          role("AppCompositionRoot", "Wires concrete implementations at app launch", "AppContainer"),
+          role(
+            "ProfileInterface", "Tiny, stable public protocol module",
+            "public protocol ProfileBuilding"),
+          role(
+            "ProfileImpl", "Internal screens and logic; fast incremental rebuilds",
+            "ProfileBuilderImpl"),
+          role(
+            "AppCompositionRoot", "Wires concrete implementations at app launch", "AppContainer"),
         ])
 
     case .delegate:
@@ -340,11 +383,15 @@ extension PatternID {
         caption:
           "ContactPickerVC holds NewChatVC through a weak AnyObject delegate protocol, preventing a retain cycle while supporting multiple related callbacks.",
         roles: [
-          role("ContactPickerVC", "Reports user actions through weak var delegate", "weak var delegate: (any ContactPickerDelegate)?"),
+          role(
+            "ContactPickerVC", "Reports user actions through weak var delegate",
+            "weak var delegate: (any ContactPickerDelegate)?"),
           role(
             "ContactPickerDelegate", "AnyObject protocol with sender-first methods",
             "picker(_:didPick:), pickerDidCancel(_:)"),
-          role("NewChatVC", "Conforms and handles picker outcomes", "Parent view controller or coordinator"),
+          role(
+            "NewChatVC", "Conforms and handles picker outcomes",
+            "Parent view controller or coordinator"),
         ])
 
     case .pubSub:
@@ -363,9 +410,15 @@ extension PatternID {
         caption:
           "AuthSession broadcasts .didLogout without knowing about CacheStore or RootCoordinator. UI subscribers hop to @MainActor and cancel on teardown.",
         roles: [
-          role("AuthSession", "Emits app-wide events without knowing listeners", "continuation.yield(.didLogout)"),
-          role("Channel", "Typed fan-out; prefer typed streams over userInfo dicts", "AsyncStream, MainActorMessage"),
-          role("Subscribers", "React independently and own their Task / token lifetime", "CacheStore, RootCoordinator"),
+          role(
+            "AuthSession", "Emits app-wide events without knowing listeners",
+            "continuation.yield(.didLogout)"),
+          role(
+            "Channel", "Typed fan-out; prefer typed streams over userInfo dicts",
+            "AsyncStream, MainActorMessage"),
+          role(
+            "Subscribers", "React independently and own their Task / token lifetime",
+            "CacheStore, RootCoordinator"),
         ])
 
     case .completionHandler:
@@ -381,8 +434,12 @@ extension PatternID {
         caption:
           "LegacyImageAPI must invoke completion exactly once on every path—forgetting it hangs spinners, calling it twice corrupts state, and the compiler doesn't check.",
         roles: [
-          role("FeedVM", "Captures [weak self] and hops to @MainActor for UI", "api.fetch(url) { [weak self] result in }"),
-          role("LegacyImageAPI", "Documents callback queue and calls completion once", "@escaping (Result<UIImage, Error>) -> Void"),
+          role(
+            "FeedVM", "Captures [weak self] and hops to @MainActor for UI",
+            "api.fetch(url) { [weak self] result in }"),
+          role(
+            "LegacyImageAPI", "Documents callback queue and calls completion once",
+            "@escaping (Result<UIImage, Error>) -> Void"),
         ])
 
     case .promisesAsync:
@@ -401,9 +458,15 @@ extension PatternID {
         caption:
           "CheckedContinuation bridges legacy callbacks into async/await (trapping on double-resume), while withTaskCancellationHandler forwards cancellation to URLSessionDataTask.",
         roles: [
-          role("ProfileVM", "Calls async throws inside structured Task / async let", "try await download(from: url)"),
-          role("CheckedContinuation", "Enforces exactly-once resume and forwards cancellation", "withCheckedThrowingContinuation"),
-          role("URLSessionDataTask", "Underlying callback work cancelled on Task cancel", "task.cancel() in onCancel"),
+          role(
+            "ProfileVM", "Calls async throws inside structured Task / async let",
+            "try await download(from: url)"),
+          role(
+            "CheckedContinuation", "Enforces exactly-once resume and forwards cancellation",
+            "withCheckedThrowingContinuation"),
+          role(
+            "URLSessionDataTask", "Underlying callback work cancelled on Task cancel",
+            "task.cancel() in onCancel"),
         ])
 
     case .concurrency:
@@ -453,9 +516,14 @@ extension PatternID {
         caption:
           "FeedView.body is a pure description of FeedModel. Mutate state and SwiftUI diffs by structural and explicit identity—unstable IDs wipe @State.",
         roles: [
-          role("@Observable FeedModel", "Single source of truth you mutate", "@MainActor @Observable class"),
-          role("FeedView.body", "Cheap value recomputed often; keep I/O out", "struct FeedView: View"),
-          role("Identity", "What SwiftUI diffs to preserve @State and animate", "ForEach(posts, id: \\.id)"),
+          role(
+            "@Observable FeedModel", "Single source of truth you mutate",
+            "@MainActor @Observable class"),
+          role(
+            "FeedView.body", "Cheap value recomputed often; keep I/O out", "struct FeedView: View"),
+          role(
+            "Identity", "What SwiftUI diffs to preserve @State and animate",
+            "ForEach(posts, id: \\.id)"),
         ])
 
     case .stateManagement:
@@ -473,9 +541,15 @@ extension PatternID {
         caption:
           "NoteEditorScreen owns NoteEditorModel once with @State (cheap init) and passes it to NoteFormView via @Bindable or plain let—never duplicate @State in children.",
         roles: [
-          role("@State", "Owns view-local value or @Observable model lifetime", "@State private var model = NoteEditorModel()"),
-          role("@Binding / @Bindable", "Borrows read-write access from parent or model", "@Bindable var model: NoteEditorModel"),
-          role("@Environment", "Injects shared dependencies down a subtree", "@Environment(AppContainer.self)"),
+          role(
+            "@State", "Owns view-local value or @Observable model lifetime",
+            "@State private var model = NoteEditorModel()"),
+          role(
+            "@Binding / @Bindable", "Borrows read-write access from parent or model",
+            "@Bindable var model: NoteEditorModel"),
+          role(
+            "@Environment", "Injects shared dependencies down a subtree",
+            "@Environment(AppContainer.self)"),
           role(
             "@Observable", "Tracks stored var getters actually executed at runtime",
             "@MainActor @Observable class"),

@@ -695,14 +695,28 @@ extension PatternID {
               values: ["In signature", "Via protocols", "Hidden", "Per view"]),
             Row(
               label: "Use for",
-              values: ["Focused types", "Features / migration", "Avoid globally", "SwiftUI subtree"]),
+              values: [
+                "Focused types", "Features / migration", "Avoid globally", "SwiftUI subtree",
+              ]),
           ]),
         whenTitle: "How I choose (accepting the right cons)",
         whenBullets: [
-          ("Focused components (ViewModels, repositories)", "Granular initializer injection: explicit, compile-time safe, trivial parallel tests."),
-          ("Cohesive features or migrating off a global locator", "Typed scoped context with protocol composition (HasMessaging & HasAnalytics): cuts drilling while staying compile-time safe."),
-          ("100+ engineer apps with deep hierarchies", "Generated static DI (like Needle): accept the code-gen build step to eliminate manual factory threading."),
-          ("Small apps or legacy Storyboard/Obj-C boundaries", "A constrained container at the root or property injection: pragmatic when full init wiring costs more than it saves."),
+          (
+            "Focused components (ViewModels, repositories)",
+            "Granular initializer injection: explicit, compile-time safe, trivial parallel tests."
+          ),
+          (
+            "Cohesive features or migrating off a global locator",
+            "Typed scoped context with protocol composition (HasMessaging & HasAnalytics): cuts drilling while staying compile-time safe."
+          ),
+          (
+            "100+ engineer apps with deep hierarchies",
+            "Generated static DI (like Needle): accept the code-gen build step to eliminate manual factory threading."
+          ),
+          (
+            "Small apps or legacy Storyboard/Obj-C boundaries",
+            "A constrained container at the root or property injection: pragmatic when full init wiring costs more than it saves."
+          ),
         ],
         closing: [
           "Centralize dependency construction, not dependency access. Every DI approach has trade-offs—pick the cons your team and app stage can afford."
@@ -1077,9 +1091,9 @@ extension PatternID {
         comparison: .init(
           title: "Static factory vs factory type vs builder",
           columns: [
-            Col(name: "Static factory", flow: [], note: "ThanksVault.onDisk()"),
-            Col(name: "Factory type", flow: [], note: "factory.make(.mvvm)"),
-            Col(name: "Builder", flow: [], note: ".to().saying().build()"),
+            Col(name: "Static factory", flow: [], note: "NoteStore.onDisk()"),
+            Col(name: "Factory type", flow: [], note: "factory.makeCheckout(cartID:)"),
+            Col(name: "Builder", flow: [], note: ".post().auth().build()"),
           ],
           rows: [
             Row(label: "Chooses the concrete type", values: ["Sometimes", "Yes", "No"]),
@@ -1096,12 +1110,12 @@ extension PatternID {
           "Construction is where coupling hides. Centralize it and the rest of the code stays dumb."
         ],
         example: .init(
-          title: "Swift example: call-site coupling vs. a feature factory",
+          title: "Swift example: a checkout factory and an order request builder",
           intro:
-            "Centralizing construction means adding a dependency touches one factory instead of every caller.",
+            "The factory builds the checkout screen. The builder builds the network request that screen sends when the user places the order.",
           parts: [
             .init(
-              heading: "Before vs. after: feature factory + validating builder",
+              heading: "Factory: callers pass only the cart ID",
               note:
                 "Callers pass only runtime parameters (cartID); the factory supplies shared services and returns a fresh screen every time.",
               code: #"""
@@ -1130,7 +1144,69 @@ extension PatternID {
                     return CheckoutViewController(viewModel: vm)
                   }
                 }
-                """#)
+                """#),
+            .init(
+              heading: "Builder: every order request gets auth and an idempotency key",
+              note:
+                "The rules depend on the combination: any POST needs an idempotency key, so a retry after a timeout can't charge the card twice. build() checks them once, so no call site can skip one.",
+              code: #"""
+                // ❌ Before: each call site assembles the request and forgets a different step.
+                var request = URLRequest(url: baseURL.appending(path: "orders"))
+                request.httpMethod = "POST"
+                request.httpBody = try JSONEncoder().encode(order)
+                // No auth header, no Content-Type, no idempotency key.
+
+                // ✅ After: callers say what they need; build() enforces the rules.
+                struct RequestBuilder {
+                  enum BuildError: Error { case missingAuth, missingIdempotencyKey }
+
+                  private let path: String
+                  private var method = "GET"
+                  private var body: Data?
+                  private var headers: [String: String] = [:]
+
+                  init(_ path: String) { self.path = path }
+
+                  func post(_ value: some Encodable) throws -> Self {
+                    var copy = self
+                    copy.method = "POST"
+                    copy.body = try JSONEncoder().encode(value)
+                    copy.headers["Content-Type"] = "application/json"
+                    return copy
+                  }
+
+                  func auth(_ token: String) -> Self {
+                    var copy = self
+                    copy.headers["Authorization"] = "Bearer \(token)"
+                    return copy
+                  }
+
+                  func idempotencyKey(_ key: UUID) -> Self {
+                    var copy = self
+                    copy.headers["Idempotency-Key"] = key.uuidString
+                    return copy
+                  }
+
+                  func build(baseURL: URL) throws -> URLRequest {
+                    guard headers["Authorization"] != nil else { throw BuildError.missingAuth }
+                    if method == "POST", headers["Idempotency-Key"] == nil {
+                      throw BuildError.missingIdempotencyKey
+                    }
+                    var request = URLRequest(url: baseURL.appending(path: path))
+                    request.httpMethod = method
+                    request.httpBody = body
+                    request.allHTTPHeaderFields = headers
+                    return request
+                  }
+                }
+
+                // In CheckoutViewModel.placeOrder(): the call site reads like the request it sends.
+                let request = try RequestBuilder("orders")
+                  .post(order)
+                  .auth(session.token)
+                  .idempotencyKey(order.id)
+                  .build(baseURL: api.baseURL)
+                """#),
           ],
           footnote:
             "Keep factories focused on construction—never let a factory turn into a global service locator."
