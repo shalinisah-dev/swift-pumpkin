@@ -926,7 +926,7 @@ extension PatternID {
         scaleBody: [
           "Without a module boundary a facade is a suggestion. Under deadline, someone imports the transport directly.",
           "Facades grow into god objects. Split by capability (notes, sync, catalog) instead of one API client with 80 methods.",
-          "The facade is what you version. Behind it you can swap HTTP for gRPC, JSON for protobuf, or add caching without touching a single caller.",
+          "The facade is what you version. Behind it you can swap HTTP for gRPC, JSON for protobuf, one analytics SDK for another, or add caching without touching a single caller.",
         ],
         comparison: .init(
           title: "Facade vs adapter",
