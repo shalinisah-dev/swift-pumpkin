@@ -4,9 +4,9 @@
 
 **Learn it on the web:** [swiftpumpkin.swadharma.ai](https://swiftpumpkin.swadharma.ai) · A [Swadharma Labs](https://swadharmalabs.ai) project.
 
-**A Swift design-patterns refresher you can run.** One tiny Thanksgiving feature, *write a thank-you note and pick a pumpkin*, is built 20 ways: MVC, MVVM, VIPER, Coordinator, DI, protocols, facades, repository, factory and builder, services vs singletons, layers, feature modules, delegates, pub/sub, completion handlers, async/await, Swift concurrency, and SwiftUI state.
+**A Swift design-patterns refresher you can run.** One tiny feature, *write a thank-you note and pick a pumpkin*, is built 20 ways: MVC, MVVM, VIPER, Coordinator, DI, protocols, facades, repository, factory, builder, services vs singletons, decoupled layers, feature modules, delegates, pub/sub, completion handlers, promises → async/await, Swift concurrency, declarative UI (with UIKit/SwiftUI interop), and state management.
 
-Every screen opens with a **diagram of how that pattern is wired in this app**, using real type names and files you can jump to. One tap opens a **self-playing deck of interview cards**: your 30-second answer, questions asked *directly* and *indirectly* in Swift, iOS coding and mobile system design rounds, and the staff-level follow-up. Answers are written the way you'd say them in the room.
+Every lesson pairs a **diagram using real iOS types** with **Before/After Swift 6 code**, what the pattern costs, and when to skip it—useful for specs, design reviews, refactors, or interview prep. One tap in the app opens a **self-playing deck of cards** to practice explaining trade-offs out loud.
 
 ## Run it (≈1 minute)
 
@@ -23,7 +23,7 @@ Pick any iPhone simulator and press **⌘R**. There's no signing, no network and
 ### Verify it yourself
 
 ```bash
-# 10 unit tests for the storage + RPC layers (macOS, no simulator)
+# 13 unit tests across domain, storage, RPC, and feature modules (macOS, no simulator)
 cd Packages/PumpkinKit && swift test
 ```
 
@@ -92,6 +92,10 @@ ThanksHistory (feature impl) ──▶ ThanksHistoryInterface (contract) ◀─�
 - [RIBs](https://github.com/uber/RIBs): where VIPER goes when dozens of teams share one app.
 - [The Coordinator](https://khanlou.com/2015/01/the-coordinator/): the child-coordinator lifecycle in `ThanksFlowCoordinator`.
 - [The Composable Architecture](https://github.com/pointfreeco/swift-composable-architecture) and [isowords](https://github.com/pointfreeco/isowords): the interface/implementation feature modules.
+
+## Contributing
+
+Issues and PRs are welcome—whether you spot a Swift 6 / UIKit edge case, a clearer diagram, or a trade-off you'd frame differently. Open an [issue](https://github.com/shalinisah-dev/swift-pumpkin/issues) or submit a pull request directly.
 
 ## License
 
