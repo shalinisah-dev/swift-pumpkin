@@ -673,42 +673,43 @@ extension PatternID {
           "Dependency injection means an object receives what it depends on, usually through its initializer, instead of creating or looking it up itself. Concrete types are chosen in one place: the composition root.",
         scaleTitle: "What matters at scale",
         scaleBody: [
-          "Constructor injection makes dependencies impossible to forget. A long initializer is a signal the type does too much, not a reason to fall back to globals.",
-          "A service locator (container.resolve) hides dependencies again and moves failures from compile time to runtime. Use a container only at the root, if at all.",
-          "Scope matters more than mechanism: app-wide (network client), user session (caches, user store, dropped on logout), screen. Scopes are how you stop one account's data leaking into the next.",
-          "Default arguments give zero-ceremony injection: init(store: any NoteStoring = ThanksVault.onDisk()) keeps call sites clean while tests pass fakes.",
-          "Static (compile-time) DI resolves the graph when you build: plain initializer injection at a composition root, or a code-generated graph like Needle. A missing dependency is a build error. Runtime DI resolves when the app runs: a container like Swinject, or swift-dependencies. Less plumbing and easy overrides, but a missing registration is a crash or a silent default.",
+          "Investigate DI friction before switching patterns: 15-parameter initializers signal a class doing too much, dependency drilling signals construction at the wrong boundary, and slow launch signals eager init (use lazy providers).",
+          "Typed dependency contexts (such as ChatDependencies or protocol composition like HasMessaging & HasAnalytics) sit between granular init and a global locator: they cut drilling while staying compile-time safe and session-scoped.",
+          "Runtime global DI is notorious to debug: launch-order races, silent registration overwrites, opaque jump-to-definition, and runtime circular-dependency crashes. Restrict any container (like Swinject) to the composition root or feature factories.",
+          "Static DI (hand-written AppContainer or generated Needle) catches missing dependencies and cycles at compile time, at the cost of wiring boilerplate, composition-root rebuild bottlenecks, or a code-gen step. Often those cons are acceptable for the safety.",
+          "Scopes matter more than mechanism: app-wide (transport, logging), account/session (caches, user DB), and feature. On logout, cancel the session's tasks and URLSession and partition disk paths by accountID so stale writes can't leak.",
         ],
         comparison: .init(
           title: "Ways to inject",
           columns: [
             Col(name: "Initializer", flow: [], note: "Default choice."),
-            Col(name: "Property", flow: [], note: "When you don't own init."),
+            Col(name: "Typed context", flow: [], note: "Protocol composition."),
             Col(name: "Locator", flow: [], note: "Global lookup."),
             Col(name: "Environment", flow: [], note: "SwiftUI tree."),
           ],
           rows: [
-            Row(label: "Compile-time safe", values: ["Yes", "Partly", "No", "Partly"]),
+            Row(label: "Compile-time safe", values: ["Yes", "Yes", "No", "Partly"]),
             Row(
               label: "Dependencies visible",
-              values: ["In signature", "As properties", "Hidden", "Per view"]),
+              values: ["In signature", "Via protocols", "Hidden", "Per view"]),
             Row(
               label: "Use for",
-              values: ["Almost everything", "Storyboard VCs", "Avoid", "Shared models"]),
+              values: ["Focused types", "Features / migration", "Avoid globally", "SwiftUI subtree"]),
           ]),
-        whenTitle: "How I set it up",
+        whenTitle: "How I choose (accepting the right cons)",
         whenBullets: [
-          ("Everything with side effects", "Inject it: storage, network, clock, analytics."),
-          ("App launch", "One composition root builds the graph."),
-          ("Login and logout", "A session scope you can drop as a whole."),
+          ("Focused components (ViewModels, repositories)", "Granular initializer injection: explicit, compile-time safe, trivial parallel tests."),
+          ("Cohesive features or migrating off a global locator", "Typed scoped context with protocol composition (HasMessaging & HasAnalytics): cuts drilling while staying compile-time safe."),
+          ("100+ engineer apps with deep hierarchies", "Generated static DI (like Needle): accept the code-gen build step to eliminate manual factory threading."),
+          ("Small apps or legacy Storyboard/Obj-C boundaries", "A constrained container at the root or property injection: pragmatic when full init wiring costs more than it saves."),
         ],
         closing: [
-          "The goal is a dependency graph you can see and scope. DI is just how you get there."
+          "Centralize dependency construction, not dependency access. Every DI approach has trade-offs—pick the cons your team and app stage can afford."
         ],
         example: .init(
-          title: "Swift example: static vs runtime DI",
+          title: "Swift example: static vs typed context vs runtime DI",
           intro:
-            "The same ComposerModel, wired four ways. The first two are checked at compile time; the last two resolve at runtime.",
+            "The same ComposerModel wired from compile-time static DI through typed protocol-composition contexts to runtime containers.",
           parts: [
             .init(
               heading: "Static: initializer injection at a composition root",
@@ -727,6 +728,24 @@ extension PatternID {
 
                 // Test: pass a fake. No container, no global state.
                 let testComposer = ComposerModel(notes: ThanksVault.inMemory())
+                """#),
+            .init(
+              heading: "Static middle ground: typed context + protocol composition",
+              note:
+                "Avoids dependency drilling across a feature or migration while keeping exact dependencies visible and compile-time checked.",
+              code: #"""
+                protocol HasNotes: Sendable { var notes: any NoteStoring { get } }
+                protocol HasAnalytics: Sendable { var analytics: any AnalyticsTracking { get } }
+
+                // AccountContext or FeatureDeps conforms to all capability protocols.
+                // Each consumer declares ONLY the narrow slice it actually uses.
+                @MainActor
+                final class ScopedComposerModel {
+                  typealias Dependencies = HasNotes & HasAnalytics
+                  private let deps: any Dependencies
+
+                  init(deps: any Dependencies) { self.deps = deps }
+                }
                 """#),
             .init(
               heading: "Static, generated: Needle",

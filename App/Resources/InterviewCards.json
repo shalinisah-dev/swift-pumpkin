@@ -138,7 +138,7 @@
    "kind": "indirect",
    "round": "systemDesign",
    "question": "A teammate proposes a global service locator so any class can fetch its dependencies. What's your concern?",
-   "answer": "My concern is the cost of change. A locator hides each class's real needs behind lookup calls, so reading `init` no longer tells you what a type touches. A missing registration fails at runtime instead of at build, and every test shares one global registry. So I'd say no to the global locator and inject through `init`. If the team wants a container like Swinject, I'd allow it only at the composition root, which keeps the convenience in one file and the dependencies visible everywhere else."
+   "answer": "First I'd diagnose what's hurting—initializer bloat, dependency drilling, eager startup, or account-switching lifecycles—so we fix the real friction. Global runtime locators hide dependencies, fail at runtime on launch-order races or overwrites, pollute parallel tests, and leak across logout. Instead, centralize construction without globalizing access: granular init for focused types, typed scoped contexts with protocol composition for cohesive features or migration, and containers confined to the composition root. On a small or legacy app, accepting a constrained root container's cons can be pragmatic."
   },
   {
    "kind": "indirect",
