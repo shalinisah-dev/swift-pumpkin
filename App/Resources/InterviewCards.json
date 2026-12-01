@@ -218,7 +218,7 @@
    "kind": "direct",
    "round": "swift",
    "question": "When is the Builder pattern still worth it in Swift, given structs and value types?",
-   "answer": "In app code I default to a struct with default values, because memberwise init plus defaults already lets callers set only what they care about. A builder still pays off when construction has steps or validation, when wrapping Objective-C APIs built on mutable objects, and in public frameworks that allow customization without exposing mutable properties. Chained calls collect settings privately and `build()` returns an immutable result. The cost is a second type to keep in sync."
+   "answer": "In app code I default to a struct with default values, because memberwise init plus defaults already lets callers set only what they care about. A builder still pays off when construction has steps or validation, when wrapping Objective-C APIs built on mutable objects, and in public SDKs that read settings once at setup, where a property changed later is silently ignored. That is the `URLSessionConfiguration` trap: `URLSession` copies it at creation. Chained calls collect settings privately and `build()` returns an immutable result. The cost is a second type to keep in sync."
   },
   {
    "kind": "indirect",
