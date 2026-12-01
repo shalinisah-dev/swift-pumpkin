@@ -1821,6 +1821,8 @@ extension PatternID {
           "Futures and promises turn \"call me back\" into a value that represents a result arriving later. Swift's async/await makes that part of the language: an async function suspends, then returns or throws exactly once.",
         scaleTitle: "What staff engineers watch for",
         scaleBody: [
+          "Why teams built Promises in Obj-C and early Swift: libraries like Bolts, FBLPromises, PromiseKit or in-house Promise<T> were syntactic sugar over callback pyramids—flattening .then chains, unifying .catch error propagation, and enforcing single-settlement.",
+          "What broke with custom Promises: no built-in cancellation (requiring bolted-on tokens), hidden GCD queue hops and retain cycles in .then closures, opaque dispatch stack traces, and years of maintaining an in-house library that eventually has to bridge to async/await.",
           "Bridging: wrap callback APIs with withCheckedThrowingContinuation. It traps on a double resume and logs if never resumed. Unsafe continuations remove those checks.",
           "Cancellation is cooperative. Cancelling a Task doesn't stop the callback API underneath; use withTaskCancellationHandler to cancel the real work.",
           "Task {} is unstructured: no automatic cancellation, and it inherits the current actor. Prefer async let and task groups, and .task in SwiftUI so work dies with the view.",
