@@ -126,25 +126,25 @@ extension PatternID {
     case .coordinator:
       ConceptDiagram(
         nodes: [
-          node("c", "Coordinator", "Owns the flow", 0.5, 0.14, .purple),
-          node("a", "Screen A", "Reports intent", 0.21, 0.84, .green),
-          node("b", "Screen B", "Reports intent", 0.79, 0.84, .green),
+          node("c", "CheckoutCoordinator", "Owns flow + nav stack", 0.5, 0.14, .purple),
+          node("a", "CartVC", "Reports onCheckout", 0.20, 0.84, .green),
+          node("b", "PaymentVC", "Reports onPaid", 0.80, 0.84, .green),
         ],
         edges: [
-          call("c", "a", "Creates, pushes", at: (0.11, 0.47), offset: 10),
-          reply("a", "c", "onNext", at: (0.43, 0.58), offset: 10),
-          call("c", "b", "Creates, pushes", at: (0.89, 0.47), offset: -10),
-          reply("b", "c", "onFinish", at: (0.58, 0.58), offset: -10),
+          call("c", "a", "builds, pushes", at: (0.12, 0.47), offset: 10),
+          reply("a", "c", "onCheckout()", at: (0.42, 0.58), offset: 10),
+          call("c", "b", "builds, pushes", at: (0.88, 0.47), offset: -10),
+          reply("b", "c", "onPaid()", at: (0.58, 0.58), offset: -10),
         ],
         forbidden: [("a", "b")],
         caption:
-          "Screens never create or push each other. The coordinator decides what comes next.",
+          "CartVC never constructs or pushes PaymentVC, so CartVC needs none of PaymentVC's dependencies and can be reused in any flow.",
         roles: [
           role(
-            "Coordinator", "Create screens, decide flow, own navigation",
-            "Class holding UINavigationController"),
-          role("Screen", "Display and report intent", "UIViewController with closures"),
-          role("Child coordinators", "Sub-flows with their own lifetime", "Array in parent"),
+            "CheckoutCoordinator", "Builds screens, owns flow state and navigation transitions",
+            "Holds UINavigationController + PresentationQueue"),
+          role("CartVC / PaymentVC", "Display UI and emit intent closures only", "onCheckout: () -> Void"),
+          role("Child coordinators", "Sub-flows retained by parent and released on pop/finish", "children: [ObjectIdentifier: AnyObject]"),
         ])
 
     case .dependencyInjection:
@@ -177,298 +177,308 @@ extension PatternID {
     case .protocolOriented:
       ConceptDiagram(
         nodes: [
-          node("p", "Protocol", "Requirements + default impls", 0.5, 0.14, .blue),
-          node("a", "struct Card", "Conforms", 0.21, 0.86, .green),
-          node("b", "struct Poem", "Conforms, overrides", 0.79, 0.86, .green),
+          node("p", "RetryPolicy", "protocol + default delay()", 0.5, 0.14, .blue),
+          node("a", "ExponentialBackoff", "struct (uses default)", 0.20, 0.86, .green),
+          node("b", "FixedDelay", "struct (overrides)", 0.80, 0.86, .green),
         ],
         edges: [
-          reply("a", "p", "Conforms", at: (0.18, 0.5)),
-          reply("b", "p", "Conforms", at: (0.82, 0.5)),
+          reply("a", "p", "conforms", at: (0.18, 0.5)),
+          reply("b", "p", "conforms", at: (0.82, 0.5)),
         ],
         caption:
-          "Behavior comes from protocol extensions, not a base class. Value types stay value types.",
+          "Value types share behavior through RetryPolicy extensions without a base class. Call sites take `some RetryPolicy` for static dispatch.",
         roles: [
-          role("Protocol", "Declare requirements", "protocol ThanksFormatter"),
-          role("Extension", "Default implementations", "extension ThanksFormatter"),
-          role("Conformers", "Value types adopting behavior", "struct, enum"),
+          role("RetryPolicy", "Declares required methods for dynamic dispatch", "protocol RetryPolicy: Sendable"),
+          role("Extension", "Shared default behavior for conformers", "extension RetryPolicy"),
+          role("Conformers", "Value types adopting or overriding behavior", "struct ExponentialBackoff, FixedDelay"),
           role(
-            "Generic use", "Static dispatch at call sites", "func render(_ f: some ThanksFormatter)"
+            "Call site", "Prefer `some` (specialized) over `any` (existential box)",
+            "func send(policy: some RetryPolicy)"
           ),
         ])
 
     case .facadeModules:
       ConceptDiagram(
         nodes: [
-          node("c", "App code", "Calls one API", 0.5, 0.14, .green),
-          node("f", "Facade", "Public, small", 0.5, 0.5, .orange),
-          node("a", "Subsystem A", "internal", 0.21, 0.86, .gray),
-          node("b", "Subsystem B", "internal", 0.79, 0.86, .gray),
+          node("c", "ChatFeature", "Imports ContactsModule", 0.5, 0.14, .green),
+          node("f", "ContactsFacade", "public search(_:)", 0.5, 0.5, .orange),
+          node("a", "CNContactStore", "internal framework", 0.20, 0.86, .gray),
+          node("b", "SQLiteCache", "internal storage", 0.80, 0.86, .gray),
         ],
         edges: [
-          call("c", "f", "send(note)", at: (0.73, 0.32)),
-          call("f", "a", "Encodes", at: (0.2, 0.62)),
-          call("f", "b", "Transports", at: (0.81, 0.62)),
+          call("c", "f", "search(query)", at: (0.74, 0.32)),
+          call("f", "a", "fetches", at: (0.19, 0.62)),
+          call("f", "b", "caches", at: (0.81, 0.62)),
         ],
         caption:
-          "The module exports only the facade. The compiler stops anyone reaching the internals.",
+          "ContactsModule exports only ContactsFacade and domain errors. The compiler blocks ChatFeature from touching CNContactStore or SQLiteCache directly.",
         roles: [
-          role("Facade", "The only public entry point", "PumpkinPatchClient, ThanksVault"),
-          role("Subsystem", "Complex internals, free to change", "internal types in the package"),
-          role("Module", "Enforces the boundary", "Swift package target"),
+          role("ContactsFacade", "The single public API surface of the module", "public protocol ContactsFacade"),
+          role("CNContactStore / SQLiteCache", "Internal details free to change or swap", "internal types in ContactsModule"),
+          role("SwiftPM module", "Turns the boundary into a compile error", "ContactsModule target"),
         ])
 
     case .repository:
       ConceptDiagram(
         nodes: [
-          node("c", "Caller", "Asks for data", 0.5, 0.14, .green),
-          node("r", "Repository", "Decides the source", 0.5, 0.5, .orange),
-          node("l", "Local store", "Cache + disk", 0.21, 0.86, .blue),
-          node("rm", "Remote API", "Sync", 0.79, 0.86, .purple),
+          node("c", "ChatVM", "Observes messages", 0.5, 0.14, .green),
+          node("r", "MessageRepository", "actor · source-of-truth policy", 0.5, 0.5, .orange),
+          node("l", "SQLiteStore", "Messages + outbox tx", 0.20, 0.86, .blue),
+          node("rm", "ChatAPI", "Remote sync", 0.80, 0.86, .purple),
         ],
         edges: [
-          call("c", "r", "notes() / save()", at: (0.77, 0.32)),
-          call("r", "l", "Read / write", at: (0.18, 0.62)),
-          call("r", "rm", "Sync", at: (0.82, 0.62)),
+          call("c", "r", "messages() / send()", at: (0.78, 0.32)),
+          call("r", "l", "atomic write", at: (0.18, 0.62)),
+          call("r", "rm", "sync / pull", at: (0.82, 0.62)),
         ],
         caption:
-          "Callers never learn where data lives. The repository owns the source-of-truth policy.",
+          "ChatVM never knows whether data comes from SQLite or the network. MessageRepository owns atomic local+outbox writes and sync policy.",
         roles: [
           role(
-            "Repository", "Collection-like API, source-of-truth policy", "actor ThanksRepository"),
-          role("Local store", "Fast reads, offline", "Memory cache, file, Core Data"),
-          role("Remote", "Server of record or sync target", "RPC / HTTP client"),
+            "MessageRepository", "Collection-like API + offline/online policy",
+            "actor MessageRepository: MessageStoring"),
+          role("SQLiteStore", "Source of truth for fast reads and durable outbox", "WAL SQLite / GRDB / FMDB"),
+          role("ChatAPI", "Remote transport mapped to domain structs", "URLSession / gRPC client"),
         ])
 
     case .factoryBuilder:
       ConceptDiagram(
         nodes: [
-          node("c", "Caller", "Wants an object", 0.21, 0.14, .green),
-          node("f", "Factory", "Picks + wires type", 0.79, 0.14, .orange),
-          node("b", "Builder", "Assembles step by step", 0.21, 0.86, .purple),
-          node("o", "Product", "Returned as abstraction", 0.79, 0.86, .blue),
+          node("c", "FeedCoordinator", "Passes cartID only", 0.20, 0.14, .green),
+          node("f", "CheckoutFactory", "Holds shared services", 0.80, 0.14, .orange),
+          node("b", "RequestBuilder", "Stepwise + validates", 0.20, 0.86, .purple),
+          node("o", "CheckoutVC", "Fresh screen instance", 0.80, 0.86, .blue),
         ],
         edges: [
-          call("c", "f", "make(.mvvm)", at: (0.5, 0.06)),
-          call("f", "o", "Creates", at: (0.66, 0.5)),
-          call("c", "b", ".to().saying()", at: (0.38, 0.5)),
-          call("b", "o", "build()", at: (0.5, 0.78)),
+          call("c", "f", "makeCheckout(cartID:)", at: (0.5, 0.06)),
+          call("f", "o", "wires VM + VC", at: (0.68, 0.5)),
+          call("c", "b", ".auth().body()", at: (0.36, 0.5)),
+          call("b", "o", "build() throws", at: (0.5, 0.78)),
         ],
-        caption: "Callers never name concrete types or know the dependencies they need.",
+        caption:
+          "FeedCoordinator passes only runtime input (cartID); CheckoutFactory supplies shared API, store and analytics dependencies so callers stay decoupled.",
         roles: [
-          role("Factory", "Choose and assemble the concrete type", "NoteScreenFactory.make(_:)"),
-          role("Builder", "Stepwise construction, validate once", "ThankYouNoteBuilder"),
-          role("Static factory", "Named constructors", "ThanksVault.onDisk(), .inMemory()"),
+          role("CheckoutFactory", "Holds shared services and builds fresh screens", "makeCheckout(cartID:) -> UIViewController"),
+          role("RequestBuilder", "Multi-step construction validated once at build()", "URLRequestBuilder.build()"),
+          role("Static factory", "Named constructors for clear intent", "NoteStore.onDisk(), .inMemory()"),
         ])
 
     case .serviceVsSingleton:
       ConceptDiagram(
         nodes: [
-          node("a", "Consumer", "Hidden dependency", 0.21, 0.14, .red),
-          node("s", "Singleton", ".shared, global state", 0.21, 0.86, .red),
-          node("b", "Consumer", "Declared dependency", 0.79, 0.14, .green),
-          node("p", "Service protocol", "Injected instance", 0.79, 0.86, .green),
+          node("a", "CheckoutVM", "Hidden dependency", 0.20, 0.14, .red),
+          node("s", "DraftCache.shared", "Process lifetime (leaks)", 0.20, 0.86, .red),
+          node("b", "CheckoutVM", "init(drafts:)", 0.80, 0.14, .green),
+          node("p", "UserSession", "Owns DraftStoring", 0.80, 0.86, .green),
         ],
         edges: [
-          call("a", "s", ".shared", at: (0.32, 0.5)),
-          call("b", "p", "Injected", at: (0.68, 0.5)),
+          call("a", "s", ".shared (global)", at: (0.33, 0.5)),
+          call("b", "p", "injected (dropped on logout)", at: (0.67, 0.5)),
         ],
         caption:
-          "One instance is fine. Reaching for it globally is the problem: hidden coupling and shared test state.",
+          "One instance per user is fine; global .shared access is the bug. Scoping DraftStoring to UserSession drops all user state cleanly on logout.",
         roles: [
-          role("Singleton", "One global instance", "static let shared"),
-          role("Service", "Capability behind a protocol", "protocol ThanksCounting"),
-          role("Scope", "Who owns the instance's lifetime", "App, user session, screen"),
+          role("DraftCache.shared", "Global mutable state that breaks parallel tests and logout", "static let shared"),
+          role("DraftStoring", "Protocol boundary injected into init", "protocol DraftStoring: Sendable"),
+          role("UserSession", "Owns per-user services; released as a unit on logout", "App, session, or screen scope"),
         ])
 
     case .decoupledLayers:
       ConceptDiagram(
         nodes: [
-          node("ui", "UI layer", "Screens", 0.21, 0.14, .green),
-          node("data", "Data layer", "Disk, network", 0.79, 0.14, .purple),
-          node("d", "Domain", "Models, rules, ports", 0.5, 0.86, .blue),
+          node("ui", "NotesUI", "ViewModels + Views", 0.20, 0.14, .green),
+          node("data", "CoreDataAdapter", "Maps NSManagedObject", 0.80, 0.14, .purple),
+          node("d", "NotesDomain", "Note + NoteStoring", 0.5, 0.86, .blue),
         ],
         edges: [
-          call("ui", "d", "Depends on", at: (0.18, 0.55)),
-          reply("data", "d", "Implements ports", at: (0.84, 0.55)),
+          call("ui", "d", "uses ports", at: (0.18, 0.55)),
+          reply("data", "d", "implements NoteStoring", at: (0.82, 0.55)),
         ],
         forbidden: [("ui", "data")],
-        caption: "Every arrow points at the domain. The domain imports nothing but Foundation.",
+        caption:
+          "NotesUI and CoreDataAdapter both point inward at NotesDomain. NSManagedObject never crosses into ViewModels, so storage can swap without touching UI.",
         roles: [
-          role("Domain", "Entities, rules, protocols (ports)", "PumpkinDomain"),
-          role("Data", "Adapters implementing ports", "PumpkinStorage, PumpkinRPC"),
-          role("UI", "Screens talking to ports only", "App target"),
+          role("NotesDomain", "Plain Sendable structs, rules and repository ports", "struct Note, protocol NoteStoring"),
+          role("CoreDataAdapter", "Implements ports and maps storage records to structs", "CoreDataNoteRepository"),
+          role("NotesUI", "Screens and ViewModels talking only to domain ports", "NotesFeature target"),
         ])
 
     case .featureModules:
       ConceptDiagram(
         nodes: [
-          node("root", "App / root", "Wires everything", 0.21, 0.14, .purple),
-          node("impl", "Feature B", "Implementation", 0.79, 0.14, .gray),
-          node("a", "Feature A", "Uses B", 0.21, 0.86, .green),
-          node("iface", "B Interface", "Protocol only", 0.79, 0.86, .blue),
+          node("root", "AppCompositionRoot", "Only target seeing Impls", 0.20, 0.14, .purple),
+          node("impl", "ProfileImpl", "internal VCs + VM", 0.80, 0.14, .gray),
+          node("a", "FeedImpl", "Needs Profile screen", 0.20, 0.86, .green),
+          node("iface", "ProfileInterface", "protocol ProfileBuilding", 0.80, 0.86, .blue),
         ],
         edges: [
-          call("root", "impl", "Imports, builds", at: (0.5, 0.06)),
-          call("root", "a", "Injects B", at: (0.36, 0.5)),
-          call("a", "iface", "Imports", at: (0.5, 0.78)),
-          reply("impl", "iface", "Conforms", at: (0.65, 0.5)),
+          call("root", "impl", "imports, builds", at: (0.5, 0.06)),
+          call("root", "a", "injects builder", at: (0.35, 0.5)),
+          call("a", "iface", "imports only", at: (0.5, 0.78)),
+          reply("impl", "iface", "conforms", at: (0.67, 0.5)),
         ],
         caption:
-          "Features depend on each other's interfaces, never implementations. Only the root sees both.",
+          "FeedImpl imports ProfileInterface—never ProfileImpl—so editing ProfileImpl does not recompile FeedImpl. Only AppCompositionRoot wires both.",
         roles: [
-          role("Interface module", "Tiny, stable contract", "ThanksHistoryInterface"),
-          role("Implementation module", "Screens and logic, internal", "ThanksHistory"),
-          role("Composition root", "The one place implementations meet", "AppContainer"),
+          role("ProfileInterface", "Tiny, stable public protocol module", "public protocol ProfileBuilding"),
+          role("ProfileImpl", "Internal screens and logic; fast incremental rebuilds", "ProfileBuilderImpl"),
+          role("AppCompositionRoot", "Wires concrete implementations at app launch", "AppContainer"),
         ])
 
     case .delegate:
       ConceptDiagram(
         nodes: [
-          node("o", "Owner", "Conforms to protocol", 0.5, 0.14, .green),
-          node("d", "Delegating object", "weak var delegate", 0.21, 0.86, .orange),
-          node("p", "Delegate protocol", "AnyObject", 0.79, 0.86, .blue),
+          node("o", "NewChatVC", "Conforms to delegate", 0.5, 0.14, .green),
+          node("d", "ContactPickerVC", "weak var delegate", 0.20, 0.86, .orange),
+          node("p", "ContactPickerDelegate", "AnyObject protocol", 0.80, 0.86, .blue),
         ],
         edges: [
-          call("o", "d", "Sets delegate", at: (0.13, 0.47), offset: 10),
-          reply("d", "o", "didPick(_:)", at: (0.43, 0.58), offset: 10),
-          reply("o", "p", "Conforms", at: (0.8, 0.42)),
+          call("o", "d", "picker.delegate = self", at: (0.14, 0.47), offset: 10),
+          reply("d", "o", "picker(_:didPick:)", at: (0.43, 0.58), offset: 10),
+          reply("o", "p", "conforms", at: (0.80, 0.42)),
         ],
-        caption: "One-to-one callbacks through a protocol, held weakly to avoid a retain cycle.",
+        caption:
+          "ContactPickerVC holds NewChatVC through a weak AnyObject delegate protocol, preventing a retain cycle while supporting multiple related callbacks.",
         roles: [
-          role("Delegating object", "Ask or tell its delegate", "weak var delegate"),
+          role("ContactPickerVC", "Reports user actions through weak var delegate", "weak var delegate: (any ContactPickerDelegate)?"),
           role(
-            "Protocol", "The conversation's contract", "protocol PumpkinPickerDelegate: AnyObject"),
-          role("Owner", "Conforms and answers", "Parent view controller"),
+            "ContactPickerDelegate", "AnyObject protocol with sender-first methods",
+            "picker(_:didPick:), pickerDidCancel(_:)"),
+          role("NewChatVC", "Conforms and handles picker outcomes", "Parent view controller or coordinator"),
         ])
 
     case .pubSub:
       ConceptDiagram(
         nodes: [
-          node("pub", "Publisher", "Emits events", 0.5, 0.14, .orange),
-          node("ch", "Channel", "Subject / center", 0.5, 0.5, .gray),
-          node("s1", "Subscriber", "Reacts", 0.21, 0.86, .green),
-          node("s2", "Subscriber", "Reacts", 0.79, 0.86, .green),
+          node("pub", "AuthSession", "Emits .didLogout", 0.5, 0.14, .orange),
+          node("ch", "AsyncStream / Center", "Typed broadcast", 0.5, 0.5, .gray),
+          node("s1", "CacheStore", "Wipes disk cache", 0.20, 0.86, .green),
+          node("s2", "RootCoordinator", "Shows LoginVC", 0.80, 0.86, .green),
         ],
         edges: [
-          call("pub", "ch", "send(event)", at: (0.75, 0.32)),
-          reply("ch", "s1", "Delivers", at: (0.18, 0.62)),
-          reply("ch", "s2", "Delivers", at: (0.82, 0.62)),
+          call("pub", "ch", "yield(.didLogout)", at: (0.76, 0.32)),
+          reply("ch", "s1", "delivers", at: (0.18, 0.62)),
+          reply("ch", "s2", "delivers (@MainActor)", at: (0.82, 0.62)),
         ],
-        caption: "The publisher never knows who is listening, or how many.",
+        caption:
+          "AuthSession broadcasts .didLogout without knowing about CacheStore or RootCoordinator. UI subscribers hop to @MainActor and cancel on teardown.",
         roles: [
-          role("Publisher", "Emit events", "subject.send(_:), post(name:)"),
-          role("Channel", "Fan out to subscribers", "PassthroughSubject, NotificationCenter"),
-          role("Subscriber", "React, own its subscription", "sink + AnyCancellable, for await"),
+          role("AuthSession", "Emits app-wide events without knowing listeners", "continuation.yield(.didLogout)"),
+          role("Channel", "Typed fan-out; prefer typed streams over userInfo dicts", "AsyncStream, MainActorMessage"),
+          role("Subscribers", "React independently and own their Task / token lifetime", "CacheStore, RootCoordinator"),
         ])
 
     case .completionHandler:
       ConceptDiagram(
         nodes: [
-          node("c", "Caller", "Continues later", 0.21, 0.5, .green),
-          node("api", "Async API", "Does work", 0.79, 0.5, .blue),
+          node("c", "FeedVM", "Passes @escaping closure", 0.20, 0.5, .green),
+          node("api", "LegacyImageAPI", "Calls completion once", 0.80, 0.5, .blue),
         ],
         edges: [
-          call("c", "api", "send(_:completion:)", at: (0.5, 0.3), offset: -10),
-          reply("api", "c", "completion(Result)", at: (0.5, 0.7), offset: -10),
+          call("c", "api", "fetch(url, completion:)", at: (0.5, 0.3), offset: -10),
+          reply("api", "c", "Result<UIImage, Error>", at: (0.5, 0.7), offset: -10),
         ],
-        caption: "The contract is \"exactly once, on every path\", and nothing enforces it.",
+        caption:
+          "LegacyImageAPI must invoke completion exactly once on every path—forgetting it hangs spinners, calling it twice corrupts state, and the compiler doesn't check.",
         roles: [
-          role("Caller", "Pass a closure, continue inside it", "API call with trailing closure"),
-          role("Callee", "Call completion exactly once", "@escaping (Result<T, Error>) -> Void"),
+          role("FeedVM", "Captures [weak self] and hops to @MainActor for UI", "api.fetch(url) { [weak self] result in }"),
+          role("LegacyImageAPI", "Documents callback queue and calls completion once", "@escaping (Result<UIImage, Error>) -> Void"),
         ])
 
     case .promisesAsync:
       ConceptDiagram(
         nodes: [
-          node("c", "Caller", "try await", 0.5, 0.14, .green),
-          node("w", "Continuation", "Bridges callback", 0.5, 0.5, .orange),
-          node("l", "Legacy API", "Completion handler", 0.5, 0.86, .blue),
+          node("c", "ProfileVM", "try await download()", 0.5, 0.14, .green),
+          node("w", "CheckedContinuation", "withTaskCancellationHandler", 0.5, 0.5, .orange),
+          node("l", "URLSessionDataTask", "Legacy callback API", 0.5, 0.86, .blue),
         ],
         edges: [
-          call("c", "w", "await", at: (0.25, 0.32), offset: 10),
-          reply("w", "c", "returns / throws", at: (0.79, 0.32), offset: 10),
-          call("w", "l", "Calls", at: (0.27, 0.68), offset: 10),
-          reply("l", "w", "resume(with:)", at: (0.76, 0.68), offset: 10),
+          call("c", "w", "await / cancel", at: (0.24, 0.32), offset: 10),
+          reply("w", "c", "returns or throws", at: (0.78, 0.32), offset: 10),
+          call("w", "l", "resume() / cancel()", at: (0.24, 0.68), offset: 10),
+          reply("l", "w", "resume(with:)", at: (0.77, 0.68), offset: 10),
         ],
         caption:
-          "The compiler guarantees an async function returns once. The continuation enforces it at the bridge.",
+          "CheckedContinuation bridges legacy callbacks into async/await (trapping on double-resume), while withTaskCancellationHandler forwards cancellation to URLSessionDataTask.",
         roles: [
-          role("async function", "Returns or throws exactly once", "func send() async throws"),
-          role("Continuation", "Wrap a callback API", "withCheckedThrowingContinuation"),
-          role("Future", "One-shot value object (Combine)", "Future<Output, Failure>"),
+          role("ProfileVM", "Calls async throws inside structured Task / async let", "try await download(from: url)"),
+          role("CheckedContinuation", "Enforces exactly-once resume and forwards cancellation", "withCheckedThrowingContinuation"),
+          role("URLSessionDataTask", "Underlying callback work cancelled on Task cancel", "task.cancel() in onCancel"),
         ])
 
     case .concurrency:
       ConceptDiagram(
         nodes: [
-          node("main", "Main actor", "UI state", 0.21, 0.14, .green),
-          node("actor", "Actor", "Isolated state", 0.79, 0.14, .blue),
-          node("task", "Task tree", "Cancellable work", 0.21, 0.86, .orange),
-          node("val", "Sendable values", "Cross boundaries", 0.79, 0.86, .purple),
+          node("main", "@MainActor SearchVM", "UI state + Task handle", 0.20, 0.14, .green),
+          node("actor", "actor ImageCache", "In-flight [URL: Task]", 0.80, 0.14, .blue),
+          node("task", "Search Task", "Cancelled on keystroke", 0.20, 0.86, .orange),
+          node("val", "Sendable DTO", "Immutable value type", 0.80, 0.86, .purple),
         ],
         edges: [
-          call("main", "actor", "await call", at: (0.5, 0.05), offset: -9),
-          reply("actor", "main", "result", at: (0.5, 0.25), offset: -9),
-          call("main", "task", "starts, cancels", at: (0.4, 0.5)),
-          reply("val", "actor", "only Sendable", at: (0.62, 0.5)),
+          call("main", "actor", "await image(for:)", at: (0.5, 0.05), offset: -9),
+          reply("actor", "main", "Sendable result", at: (0.5, 0.25), offset: -9),
+          call("main", "task", "starts / cancels", at: (0.38, 0.5)),
+          reply("val", "actor", "crosses domains", at: (0.64, 0.5)),
         ],
         caption:
-          "Each piece of state has one isolation domain. Crossing domains takes an await and a Sendable value, checked at compile time.",
+          "SearchVM owns UI state on @MainActor and cancels stale tasks; ImageCache isolates shared state in an actor; only Sendable values cross domains.",
         roles: [
           role(
-            "@MainActor", "UI state and anything touching UIKit or SwiftUI",
+            "@MainActor SearchVM", "UI state and anything touching UIKit or SwiftUI",
             "@MainActor @Observable"),
-          role("actor", "Shared mutable state off the main thread", "actor ThanksRepository"),
+          role("actor ImageCache", "Shared mutable state off the main thread", "actor ImageCache"),
           role(
-            "Sendable", "Values safe to share across domains",
+            "Sendable DTO", "Values safe to share across isolation domains",
             "value types, immutable final classes"),
           role(
-            "Structured tasks", "Child work that's cancelled with its parent",
+            "Structured tasks", "Child work cancelled automatically with its parent",
             "async let, TaskGroup, .task"),
           role(
-            "Unstructured Task", "Bridge from sync code; you own cancellation",
-            "Task { }, stored handle"),
+            "Unstructured Task", "Bridge from sync code; store handle and cancel",
+            "task?.cancel(); task = Task { }"),
         ])
 
     case .declarative:
       ConceptDiagram(
         nodes: [
-          node("s", "State", "Source of truth", 0.5, 0.14, .blue),
-          node("b", "body", "UI = f(state)", 0.79, 0.86, .orange),
-          node("ui", "Rendered UI", "Diffed by SwiftUI", 0.21, 0.86, .green),
+          node("s", "@Observable FeedModel", "posts, isLoading", 0.5, 0.14, .blue),
+          node("b", "FeedView.body", "Pure function of state", 0.80, 0.86, .orange),
+          node("ui", "Rendered List", "Diffed by item.id", 0.20, 0.86, .green),
         ],
         edges: [
-          call("s", "b", "Recompute", at: (0.85, 0.45)),
-          call("b", "ui", "Render", at: (0.5, 0.78)),
-          reply("ui", "s", "Events mutate state", at: (0.15, 0.45)),
+          call("s", "b", "recomputes read props", at: (0.85, 0.45)),
+          call("b", "ui", "diffs by identity", at: (0.5, 0.78)),
+          reply("ui", "s", "tap mutates model", at: (0.15, 0.45)),
         ],
         caption:
-          "You never update views. You change state, and the framework works out what to redraw.",
+          "FeedView.body is a pure description of FeedModel. Mutate state and SwiftUI diffs by structural and explicit identity—unstable IDs wipe @State.",
         roles: [
-          role("State", "The only thing you mutate", "@State, @Observable"),
-          role("View value", "Cheap description, recomputed often", "struct: View"),
-          role("Identity", "What SwiftUI diffs against", "Structural identity, .id(_:)"),
+          role("@Observable FeedModel", "Single source of truth you mutate", "@MainActor @Observable class"),
+          role("FeedView.body", "Cheap value recomputed often; keep I/O out", "struct FeedView: View"),
+          role("Identity", "What SwiftUI diffs to preserve @State and animate", "ForEach(posts, id: \\.id)"),
         ])
 
     case .stateManagement:
       ConceptDiagram(
         nodes: [
-          node("p", "Parent view", "@State owns", 0.5, 0.14, .green),
-          node("c", "Child view", "@Binding borrows", 0.21, 0.86, .green),
-          node("m", "Model", "@Observable, shared", 0.79, 0.86, .blue),
+          node("p", "NoteEditorScreen", "@State owns model", 0.5, 0.14, .green),
+          node("c", "NoteFormView", "@Bindable edits", 0.20, 0.86, .green),
+          node("m", "NoteEditorModel", "@MainActor @Observable", 0.80, 0.86, .blue),
         ],
         edges: [
-          call("p", "c", "$value", at: (0.12, 0.47), offset: 10),
-          reply("c", "p", "Writes back", at: (0.42, 0.58), offset: 10),
-          call("p", "m", "Owns, passes down", at: (0.82, 0.4)),
+          call("p", "c", "passes model", at: (0.14, 0.47), offset: 10),
+          reply("c", "p", "$model.message", at: (0.43, 0.58), offset: 10),
+          call("p", "m", "@State owns lifetime", at: (0.82, 0.4)),
         ],
-        caption: "Every piece of state has exactly one owner. Everyone else borrows it.",
+        caption:
+          "NoteEditorScreen owns NoteEditorModel once with @State (cheap init) and passes it to NoteFormView via @Bindable or plain let—never duplicate @State in children.",
         roles: [
-          role("@State", "View-owned value or model lifetime", "@State private var draft"),
-          role("@Binding", "Read-write borrow from a parent", "@Binding var selection"),
-          role("@Environment", "Handed down the tree", "@Environment(AppContainer.self)"),
+          role("@State", "Owns view-local value or @Observable model lifetime", "@State private var model = NoteEditorModel()"),
+          role("@Binding / @Bindable", "Borrows read-write access from parent or model", "@Bindable var model: NoteEditorModel"),
+          role("@Environment", "Injects shared dependencies down a subtree", "@Environment(AppContainer.self)"),
           role(
-            "@Observable", "Shared model, per-property tracking", "@MainActor @Observable class"),
+            "@Observable", "Tracks stored var getters actually executed at runtime",
+            "@MainActor @Observable class"),
         ])
     }
   }
