@@ -539,7 +539,10 @@ extension PatternID {
         scaleTitle: "What makes coordinators hard",
         scaleBody: [
           "Lifetime. A parent must retain its child coordinators and release them when a child finishes. Back-swipe and interactive modal dismissal bypass your finish callback, so you also need UINavigationControllerDelegate or the presentation controller's delegate, or the child leaks.",
-          "Deep links. Navigation becomes \"set state, then start\": a coordinator should be able to build any valid stack from a route, not only push one step at a time.",
+          "Single-delegate contention. UINavigationController has only one delegate, so a child setting navigation.delegate = self silently overwrites its parent's delegate. Route callbacks through one root nav delegate or multiplexer instead.",
+          "Modal and transition collisions. UIKit silently drops present(_:) when another modal is active—including sheets pushed by third-party SDKs or first-party libraries without notifying your coordinator—and pushing mid-animation corrupts the stack. Check the live presentation hierarchy before presenting.",
+          "Flow vs. execution. Coordinators or stateless Routers decide what comes next; in large UIKit apps, put a central Presentation Queue underneath to serialize animations, catch third-party SDK modals, and enforce priority and staleness so an expired promo doesn't appear after checkout.",
+          "Deep links. Navigation becomes \"set state, then start\": build any valid stack from a route, and handle links arriving while logged out (deferred until post-auth), over an active modal, or requiring an async lookup first.",
           "In SwiftUI, NavigationStack(path:) makes navigation a value. The coordinator becomes an @Observable router that owns the path, which is easy to unit test and restore.",
         ],
         comparison: .init(
