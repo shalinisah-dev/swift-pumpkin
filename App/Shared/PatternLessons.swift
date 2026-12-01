@@ -1823,6 +1823,8 @@ extension PatternID {
         scaleBody: [
           "Why teams built Promises in Obj-C and early Swift: libraries like Bolts, FBLPromises, PromiseKit or in-house Promise<T> were syntactic sugar over callback pyramids—flattening .then chains, unifying .catch error propagation, and enforcing single-settlement.",
           "What broke with custom Promises: no built-in cancellation (requiring bolted-on tokens), hidden GCD queue hops and retain cycles in .then closures, opaque dispatch stack traces, and years of maintaining an in-house library that eventually has to bridge to async/await.",
+          "Why Promise stack traces broke: in A().then { B() }.then { C() }, A() returns immediately and pops its stack frame. When C() crashes on a new GCD turn, you only see libdispatch → Promise.fulfill—with zero trace of A(), B(), or the caller.",
+          "Why async/await fixes debugging: Swift Concurrency chains suspended frames as linked AsyncContext records in the runtime, so Xcode, LLDB and crash reports stitch a readable async backtrace across await suspension points even across thread hops.",
           "Bridging: wrap callback APIs with withCheckedThrowingContinuation. It traps on a double resume and logs if never resumed. Unsafe continuations remove those checks.",
           "Cancellation is cooperative. Cancelling a Task doesn't stop the callback API underneath; use withTaskCancellationHandler to cancel the real work.",
           "Task {} is unstructured: no automatic cancellation, and it inherits the current actor. Prefer async let and task groups, and .task in SwiftUI so work dies with the view.",
