@@ -536,8 +536,10 @@ extension PatternID {
       PatternLesson(
         definition:
           "A coordinator is an object that owns navigation for a flow. Screens report what happened (\"user picked a pumpkin\") and the coordinator decides what comes next, so view controllers never create or push each other.",
-        scaleTitle: "What makes coordinators hard",
+        scaleTitle: "Why pull navigation out, and what makes coordinators hard",
         scaleBody: [
+          "Why not navigate from the ViewModel? First, transitive dependencies: if FeedViewModel builds ProfileScreen, which builds ChatScreen, FeedViewModel's init must carry ChatScreen's dependencies even though it never uses them.",
+          "Second, flow coupling and lifetime: reusing a ContactPicker from New Chat versus Add to Group forces EntryPoint switches inside the ViewModel, and multi-step flow state (checkout, onboarding) outlives any single screen.",
           "Lifetime. A parent must retain its child coordinators and release them when a child finishes. Back-swipe and interactive modal dismissal bypass your finish callback, so you also need UINavigationControllerDelegate or the presentation controller's delegate, or the child leaks.",
           "Single-delegate contention. UINavigationController has only one delegate, so a child setting navigation.delegate = self silently overwrites its parent's delegate. Route callbacks through one root nav delegate or multiplexer instead.",
           "Modal and transition collisions. UIKit silently drops present(_:) when another modal is active—including sheets pushed by third-party SDKs or first-party libraries without notifying your coordinator—and pushing mid-animation corrupts the stack. Check the live presentation hierarchy before presenting.",
@@ -578,10 +580,46 @@ extension PatternID {
           "A good interview signal: a screen should be usable from two flows without edits. If it can't be, something is pushing it from the wrong place."
         ],
         example: .init(
-          title: "Swift example: back-swipe cleanup and modal collision",
+          title: "Swift example: why navigation leaves the ViewModel, plus UIKit pitfalls",
           intro:
-            "The two UIKit coordinator bugs that ship most often: leaked child coordinators on back-swipe, and dropped modal presentations.",
+            "First, see why a ViewModel shouldn't push the next screen; then see the two UIKit coordinator bugs that ship most often (back-swipe leaks and modal collisions).",
           parts: [
+            .init(
+              heading: "Before vs. after: decoupling a reused screen from its flow",
+              note:
+                "With navigation in the ViewModel, reusing ContactPicker forces EntryPoint branching and drags downstream dependencies (MessageStore, GroupService) into a picker that doesn't use them.",
+              code: #"""
+                // ❌ Navigation inside ViewModel: coupled to every caller and its dependencies.
+                @MainActor
+                final class CoupledContactPickerVM {
+                  enum EntryPoint { case newChat, addToGroup(groupID: String) }
+                  private let entryPoint: EntryPoint
+                  private let messages: MessageStore   // only needed to build ChatVC!
+                  private let groups: GroupService     // only needed to add to a group!
+
+                  func didSelect(_ contact: Contact) {
+                    switch entryPoint {
+                    case .newChat:
+                      nav.pushViewController(ChatVC(contact: contact, messages: messages), animated: true)
+                    case .addToGroup(let id):
+                      groups.add(contact, to: id)
+                      nav.dismiss(animated: true)
+                    }
+                  }
+                }
+
+                // ✅ Report intent only: the owning coordinator decides what happens next.
+                @MainActor
+                final class ContactPickerVM {
+                  private let onSelect: (Contact) -> Void
+                  init(onSelect: @escaping (Contact) -> Void) { self.onSelect = onSelect }
+
+                  func didSelect(_ contact: Contact) { onSelect(contact) }
+                }
+
+                // NewChatCoordinator passes: { self.showChat(with: $0) }
+                // AddToGroupCoordinator passes: { self.addMember($0) }
+                """#),
             .init(
               heading: "Child lifecycle + safe modal presentation",
               note:
