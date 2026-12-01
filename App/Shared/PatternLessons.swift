@@ -677,6 +677,7 @@ extension PatternID {
           "Typed dependency contexts (such as ChatDependencies or protocol composition like HasMessaging & HasAnalytics) sit between granular init and a global locator: they cut drilling while staying compile-time safe and session-scoped.",
           "Runtime global DI is notorious to debug: launch-order races, silent registration overwrites, opaque jump-to-definition, and runtime circular-dependency crashes. Restrict any container (like Swinject) to the composition root or feature factories.",
           "Static DI (hand-written AppContainer or generated Needle) catches missing dependencies and cycles at compile time, at the cost of wiring boilerplate, composition-root rebuild bottlenecks, or a code-gen step. Often those cons are acceptable for the safety.",
+          "Framework adoption is a people decision too: before bringing in Needle, Swinject or swift-dependencies, check team buy-in and verify at least one engineer knows it deeply enough to unblock upgrades and subtle failures.",
           "Scopes matter more than mechanism: app-wide (transport, logging), account/session (caches, user DB), and feature. On logout, cancel the session's tasks and URLSession and partition disk paths by accountID so stale writes can't leak.",
         ],
         comparison: .init(
