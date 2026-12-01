@@ -1509,6 +1509,7 @@ extension PatternID {
           "Linking matters: many dynamic frameworks slow dyld cold launch; prefer static linking or Xcode Mergeable Libraries for feature modules.",
           "Extensions force early sharing: even a small app with WidgetKit, ShareExtension or AppIntents needs a shared module so models and storage aren't duplicated across targets.",
           "Right-size granularity: one module per screen (hundreds of tiny targets) slows SwiftPM resolution and adds public boilerplate; aim for one module per owned capability or product surface.",
+          "Cost of waiting too long: extracting modules from a mature monolith is expensive—implicit cross-feature imports, shared extensions and Bundle.main lookups tangle fast. Even on a small team, start with 2–3 coarse modules (App, ProductPlatform, Infra) if you know the app will grow.",
         ],
         comparison: .init(
           title: "Monolith vs layer modules vs feature modules",
