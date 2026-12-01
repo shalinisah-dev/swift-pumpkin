@@ -100,7 +100,7 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
         tradeoff:
           "Long initializers and plumbing. Solve that with a composition root, not a global.",
         interviewLine:
-          "I use dependency injection to make change cheap. An object receives what it needs through its initializer instead of reaching for `.shared`, so its real dependencies are visible and tests can pass fakes. Concrete types are chosen once, in a composition root. I add protocols only at seams likely to change, like storage, networking and vendor SDKs, because a protocol per class is indirection with nothing behind it. The hard part, and the main risk, is scoping lifetimes: app, user session and screen.",
+          "Dependency injection is a reasonable replacement for singletons: it makes dependencies explicit and testable, and it builds on protocol-oriented programming. Most commonly, an object receives its dependencies as protocols through its initializer instead of reaching for `.shared`. In large apps, migrations become swapping one implementation behind a protocol, and A/B tests inject a different implementation per variant without touching callers. The cost is more wiring, so I add protocols only where an implementation will really change, and I scope lifetimes per app, session and screen.",
         files: [
           "App/Patterns/System/DependencyInjectionDemo.swift", "App/Shared/AppContainer.swift",
         ])
