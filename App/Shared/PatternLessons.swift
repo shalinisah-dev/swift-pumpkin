@@ -925,6 +925,7 @@ extension PatternID {
         scaleTitle: "What matters in practice",
         scaleBody: [
           "Without a module boundary a facade is a suggestion. Under deadline, someone imports the transport directly.",
+          "DI frameworks alone (Swinject, Needle) can't hide internals inside the same module; real encapsulation comes from Swift module boundaries (`internal` or `package` access) and build-system visibility rules restricting Implementation targets to the composition root.",
           "Facades grow into god objects. Split by capability (notes, sync, catalog) instead of one API client with 80 methods.",
           "The facade is what you version. Behind it you can swap HTTP for gRPC, JSON for protobuf, one analytics SDK for another, or add caching without touching a single caller.",
         ],
