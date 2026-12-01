@@ -345,26 +345,33 @@ extension PatternID {
     case .decoupledLayers:
       ConceptDiagram(
         nodes: [
-          node("ui", "NotesUI", "ViewModels + Views", 0.20, 0.14, .green),
-          node("data", "CoreDataAdapter", "Maps NSManagedObject", 0.80, 0.14, .purple),
-          node("d", "NotesDomain", "Note + NoteStoring", 0.5, 0.86, .blue),
+          node("feat", "Feature Layer", "Chat, Feed, Checkout", 0.20, 0.14, .green),
+          node("root", "CompositionRoot", "Wires DI + scopes", 0.80, 0.14, .purple),
+          node("prod", "ProductPlatform", "Models, UI Kit, Ports", 0.50, 0.50, .blue),
+          node("infra", "Platform / Infra", "Net, DB, Analytics", 0.50, 0.86, .gray),
         ],
         edges: [
-          call("ui", "d", "uses ports", at: (0.18, 0.55)),
-          reply("data", "d", "implements NoteStoring", at: (0.82, 0.55)),
+          call("feat", "prod", "imports ports", at: (0.24, 0.34)),
+          reply("infra", "prod", "implements ports", at: (0.71, 0.68)),
+          call("root", "feat", "injects", at: (0.50, 0.06)),
+          call("root", "infra", "builds adapters", at: (0.85, 0.50)),
         ],
-        forbidden: [("ui", "data")],
+        forbidden: [("feat", "infra")],
         caption:
-          "NotesUI and CoreDataAdapter both point inward at NotesDomain. NSManagedObject never crosses into ViewModels, so storage can swap without touching UI.",
+          "Dependencies flow strictly downward: Features import ProductPlatform protocols only, Platform/Infra implements them with zero product knowledge, and CompositionRoot wires both via DI.",
         roles: [
           role(
-            "NotesDomain", "Plain Sendable structs, rules and repository ports",
-            "struct Note, protocol NoteStoring"),
+            "Feature Layer", "Self-contained screens and flows; never imports Infra directly",
+            "ChatFeature, FeedFeature, CheckoutFeature"),
           role(
-            "CoreDataAdapter", "Implements ports and maps storage records to structs",
-            "CoreDataNoteRepository"),
+            "ProductPlatform", "Shared product models, design system, and service protocols/facades",
+            "AnalyticsTracking, MessageStoring, DesignSystem"),
           role(
-            "NotesUI", "Screens and ViewModels talking only to domain ports", "NotesFeature target"),
+            "Platform / Infra", "Zero product knowledge: networking, SQLite, analytics SDKs, logging",
+            "URLSessionClient, SQLiteStore, AnalyticsSDK"),
+          role(
+            "CompositionRoot", "The only target importing both Features and Infra to wire DI scopes",
+            "AppContainer, UserSession"),
         ])
 
     case .featureModules:

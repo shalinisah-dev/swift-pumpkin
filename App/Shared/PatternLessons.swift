@@ -1392,67 +1392,108 @@ extension PatternID {
     case .decoupledLayers:
       PatternLesson(
         definition:
-          "Decoupled layers organize code so dependencies point inward: the UI and data layers depend on the domain, and the domain (models, rules and protocols, or ports) depends on nothing.",
-        scaleTitle: "How to tell the layers are real",
+          "Decoupled layers split a large iOS app into three unidirectional tiers—Features → ProductPlatform (Product Infra) → Platform (Core Infra)—wired together only at the Composition Root via DI and facades.",
+        scaleTitle: "How the three layers stay clean at scale",
         scaleBody: [
-          "The swap test: could you replace disk storage with CloudKit without touching a view? If not, a layer leaked.",
-          "Map at the boundary. The data layer converts DTOs and managed objects into domain structs. A Core Data type inside a ViewModel is a leak.",
-          "Enforce with modules, not folders. A Swift package per layer makes an illegal import fail to compile.",
-          "Don't over-layer. Every boundary costs mapping code. A two-screen app needs folders, not five packages.",
+          "Platform / Core Infra (bottom) has zero product knowledge: networking, SQLite/Core Data, analytics SDK wrappers, logging, media and feature flags. It never imports a Feature or calls a product singleton.",
+          "ProductPlatform / Product Infra (middle) holds shared product code used by 2+ features: design system, shared UI components, domain models and service protocols (AnalyticsTracking, MessageStoring). Features depend on this layer only.",
+          "Features (top) never import Platform directly—no raw URLSession, SQLite or Firebase SDK inside feature code. If Infra needs product data (like an auth token), Infra defines a tiny protocol (AuthTokenProviding) injected from the root.",
+          "Map storage and transport types at the boundary: Core Data NSManagedObject or JSON DTOs become plain Sendable domain structs before reaching ViewModels.",
+          "Enforce layer direction with SwiftPM or Bazel modules (not folders) so an illegal import from Feature to Infra fails to compile, while skipping formal packages on a tiny prototype.",
         ],
-        comparison: nil,
+        comparison: .init(
+          title: "The three app layers",
+          columns: [
+            Col(name: "Features", flow: [], note: "Product flows (top)."),
+            Col(name: "ProductPlatform", flow: [], note: "Product infra (middle)."),
+            Col(name: "Platform / Infra", flow: [], note: "Core infra (bottom)."),
+          ],
+          rows: [
+            Row(
+              label: "Contains",
+              values: [
+                "Chat, Feed, Checkout screens",
+                "Design system, domain models, ports",
+                "Networking, SQLite, Analytics SDK, logging",
+              ]),
+            Row(
+              label: "May import",
+              values: [
+                "ProductPlatform + feature interfaces",
+                "Foundation, UIKit/SwiftUI",
+                "Foundation, OS frameworks, vendor SDKs",
+              ]),
+            Row(
+              label: "Forbidden",
+              values: [
+                "Importing Platform or sibling Impls",
+                "Importing any Feature",
+                "Product logic or product .shared calls",
+              ]),
+          ]),
         whenTitle: "When I'd layer formally",
         whenBullets: [
           (
-            "Apps expected to outlive their backend or UI framework",
-            "Domain package plus adapters."
+            "Production apps with 2+ features sharing networking, DB, analytics and design system",
+            "Three-tier modules (Features → ProductPlatform → Platform) wired at one Composition Root."
           ),
-          ("Several teams sharing models and rules", "A domain module everyone depends on."),
-          ("Prototypes", "Folders. Formal layers come later."),
+          (
+            "Multi-team apps swapping vendors or backends (analytics, SQLite/Core Data, HTTP/gRPC)",
+            "Strict module boundaries + facades so swaps never touch feature code."
+          ),
+          (
+            "Early prototypes or 2-screen apps",
+            "Logical folders first; promote to SwiftPM modules when build times or team boundaries earn it."
+          ),
         ],
-        closing: ["Layers aren't about neatness. They decide what you can change without fear."],
+        closing: [
+          "Layers aren't about neatness. They enforce one-way dependencies so infra and features evolve independently without circular breakage."
+        ],
         example: .init(
-          title: "Swift example: leaked Core Data type vs. mapped domain boundary",
+          title: "Swift example: 3-tier layering with Facades + DI at the Composition Root",
           intro:
-            "Passing an NSManagedObject into a ViewModel ties UI code to Core Data's thread-confined context.",
+            "Features talk only to ProductPlatform protocols; Platform/Infra implements them with zero product imports, and CompositionRoot wires everything.",
           parts: [
             .init(
-              heading: "Before vs. after: map storage records at the data boundary",
+              heading: "ProductPlatform (ports) + Platform/Infra (adapters) + CompositionRoot",
               note:
-                "Domain structs are plain Sendable values; Core Data or SQLite stays isolated inside the data adapter.",
+                "Notice how Infra stays unidirectional: when NetworkClient needs an auth token, it defines AuthTokenProviding instead of reaching up into a product singleton.",
               code: #"""
-                // ❌ Before: Core Data leaks into presentation (non-Sendable, crashes off-queue).
-                final class LeakyNotesVM {
-                  var entities: [NoteManagedObject] = []  // tied to NSManagedObjectContext!
+                // ── Layer 2: ProductPlatform (shared models + service protocols) ──
+                public struct Message: Sendable, Identifiable {
+                  public let id: UUID
+                  public let body: String
+                }
+                public protocol MessageStoring: Sendable { func save(_ msg: Message) async throws }
+                public protocol AnalyticsTracking: Sendable { func track(_ event: String) }
+
+                // ── Layer 3: Platform / Core Infra (zero product imports) ──
+                public protocol AuthTokenProviding: Sendable { func bearerToken() async -> String? }
+
+                public final class SQLiteMessageStore: MessageStoring {
+                  public func save(_ msg: Message) async throws { /* maps struct <-> SQLite row */ }
+                }
+                public final class VendorAnalyticsAdapter: AnalyticsTracking {
+                  public func track(_ event: String) { /* wraps third-party SDK */ }
                 }
 
-                // ✅ After: Domain defines plain Sendable types + ports; Data maps at the boundary.
-                struct Note: Sendable, Identifiable {
-                  let id: UUID
-                  let body: String
-                }
-
-                protocol NoteRepository: Sendable {
-                  func fetchNotes() async throws -> [Note]
-                }
-
-                final class CoreDataNoteRepository: NoteRepository {
-                  private let context: NSManagedObjectContext
-                  init(context: NSManagedObjectContext) { self.context = context }
-
-                  func fetchNotes() async throws -> [Note] {
-                    try await context.perform {
-                      // Map NSManagedObject -> plain Sendable Note before crossing the boundary.
-                      try self.context.fetch(NoteManagedObject.fetchRequest()).map {
-                        Note(id: $0.id, body: $0.body)
-                      }
-                    }
+                // ── Layer 1: Feature (imports ProductPlatform ONLY—never Platform/Infra) ──
+                @MainActor
+                public final class ChatViewModel {
+                  private let store: any MessageStoring
+                  private let analytics: any AnalyticsTracking
+                  public init(store: any MessageStoring, analytics: any AnalyticsTracking) {
+                    self.store = store
+                    self.analytics = analytics
                   }
                 }
+
+                // ── App CompositionRoot (the ONLY target importing Features + Infra) ──
+                let chatVM = ChatViewModel(store: SQLiteMessageStore(), analytics: VendorAnalyticsAdapter())
                 """#)
           ],
           footnote:
-            "For large tables, paginate or window queries at the repository boundary rather than eagerly mapping thousands of rows."
+            "Because ChatViewModel never imports SQLite or the analytics SDK, you can swap storage or analytics vendors in one line at the Composition Root."
         ))
 
     case .featureModules:
