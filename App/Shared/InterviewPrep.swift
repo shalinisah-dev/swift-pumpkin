@@ -47,7 +47,7 @@ extension PrepQuestion {
     ("Senior", "Asks about the team and lifespan, picks a structure, names its cost."),
     (
       "Staff",
-      "Separates domain, runtime, team and evolution scale; contains the essential complexity even with a small team; adds seams only where change is likely; says what it won't build yet."
+      "Separates domain, runtime, team and evolution scale; contains essential complexity even with a small team; adds seams only where change is likely; balances immediate delivery with intentional, reversible tech debt and says what it won't build yet."
     ),
   ]
 
