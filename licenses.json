@@ -1,0 +1,15 @@
+{
+  "project": {
+    "name": "SwiftPumpkin",
+    "holder": "Swadharma Labs LLC",
+    "year": "2026",
+    "code": {"license": "MIT", "file": "LICENSE"},
+    "content": {"license": "CC-BY-NC-4.0", "file": "CONTENT-LICENSE.md", "url": "https://creativecommons.org/licenses/by-nc/4.0/"}
+  },
+  "allowedLicenses": ["MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "OFL-1.1"],
+  "thirdParty": [],
+  "notes": [
+    "Apple frameworks and SF Symbols are used under Apple's developer and SF Symbols terms; they are not redistributed and need no notice.",
+    "Library names in lesson code (Swinject, Needle, swift-dependencies, TCA) are mentioned for teaching; their code is not included."
+  ]
+}

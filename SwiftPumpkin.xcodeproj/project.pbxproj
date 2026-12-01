@@ -12,6 +12,7 @@
 		0BAC7097C9C75C91172F692F /* CallbackAndContentTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 62DCD6084550757304BFA291 /* CallbackAndContentTests.swift */; };
 		0EDDD170BD5C497F3E5DEBB5 /* ProtocolOrientedDemo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 078C4C485A5430C94FEE8A36 /* ProtocolOrientedDemo.swift */; };
 		0F368BC6C229C94A61F0C051 /* AudioScript.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB5236A19826A1602DB56315 /* AudioScript.swift */; };
+		11AA5792330D66618016CFC1 /* LicensesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E642692E569EE3AFA5AF7CAB /* LicensesView.swift */; };
 		1A5B31D223BF27D1E9E85D48 /* MVVMNoteRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9764B457BE6C804DE117867D /* MVVMNoteRouter.swift */; };
 		1D5F21310CE3912470A0AE02 /* AppContainer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D5EE24AAB22A66B59F361AE /* AppContainer.swift */; };
 		1E88E31533348675527AB6AA /* DelegateDemo.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4CC40CDBC93C1C531680022 /* DelegateDemo.swift */; };
@@ -33,6 +34,7 @@
 		48908D70F2FCA5107CAA3AC3 /* SystemDesign.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8FF026F01727E749169E722 /* SystemDesign.swift */; };
 		4AD0B74007E1A53DB656794F /* TestSupport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78A0CED8ABEB4A35CB976685 /* TestSupport.swift */; };
 		4C7D96F2D1D8745274D196D0 /* GoDeeper.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32B91D4FD6A585A6B9DBED0A /* GoDeeper.swift */; };
+		4D12AEE6637BF669E812982A /* Licenses.json in Resources */ = {isa = PBXBuildFile; fileRef = B044BDF33EEE631F84D0DB15 /* Licenses.json */; };
 		4E040A539F7B1AF417F5D683 /* PumpkinRPC in Frameworks */ = {isa = PBXBuildFile; productRef = 0CB1008869BC9D8E59FFCEA5 /* PumpkinRPC */; };
 		50BADCB91C00589D038E6FE8 /* PatternDiagram.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0AC4B790BD870A59837EE6F /* PatternDiagram.swift */; };
 		588986533175ADEBFADE9264 /* SharedViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C164F44E9FA7322EE166E01 /* SharedViews.swift */; };
@@ -132,6 +134,7 @@
 		A811F8E86EFB21CC92635C4A /* PatternCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PatternCatalog.swift; sourceTree = "<group>"; };
 		AD7C3C6B17426E29A506827E /* PatternLesson.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PatternLesson.swift; sourceTree = "<group>"; };
 		AE0814539F84148E5D503C8D /* InterviewCards.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = InterviewCards.json; sourceTree = "<group>"; };
+		B044BDF33EEE631F84D0DB15 /* Licenses.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = Licenses.json; sourceTree = "<group>"; };
 		B39147C9BC0D081A5C615A2F /* NoteViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoteViewModel.swift; sourceTree = "<group>"; };
 		B62978BC7F52191D12149E48 /* SwiftOutlineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwiftOutlineTests.swift; sourceTree = "<group>"; };
 		BB5236A19826A1602DB56315 /* AudioScript.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioScript.swift; sourceTree = "<group>"; };
@@ -144,6 +147,7 @@
 		D04CEACC9DB4291E28B2E77E /* CodeBlock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodeBlock.swift; sourceTree = "<group>"; };
 		DA4555FEE5FA12E87CD888B1 /* InterviewDeck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InterviewDeck.swift; sourceTree = "<group>"; };
 		E4CC40CDBC93C1C531680022 /* DelegateDemo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DelegateDemo.swift; sourceTree = "<group>"; };
+		E642692E569EE3AFA5AF7CAB /* LicensesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LicensesView.swift; sourceTree = "<group>"; };
 		E6B0BAB23CF0501E1AC58122 /* PromisesAsyncDemo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PromisesAsyncDemo.swift; sourceTree = "<group>"; };
 		EBED92C5B7B67BDCD6587A87 /* AudioAndCompletionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioAndCompletionTests.swift; sourceTree = "<group>"; };
 		F6A26A641BFDCB283905A664 /* SwiftOutline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwiftOutline.swift; sourceTree = "<group>"; };
@@ -228,6 +232,7 @@
 			isa = PBXGroup;
 			children = (
 				AE0814539F84148E5D503C8D /* InterviewCards.json */,
+				B044BDF33EEE631F84D0DB15 /* Licenses.json */,
 			);
 			path = Resources;
 			sourceTree = "<group>";
@@ -313,6 +318,7 @@
 				32B91D4FD6A585A6B9DBED0A /* GoDeeper.swift */,
 				DA4555FEE5FA12E87CD888B1 /* InterviewDeck.swift */,
 				FAD05670A24F6B5943E6074E /* InterviewPrep.swift */,
+				E642692E569EE3AFA5AF7CAB /* LicensesView.swift */,
 				456190D1C2651DC283FEAC6E /* MiniPlayer.swift */,
 				43501B37ADB7B0AB18BA979E /* Numbered.swift */,
 				A811F8E86EFB21CC92635C4A /* PatternCatalog.swift */,
@@ -491,6 +497,7 @@
 			files = (
 				AEDFCD4628965D30D8C44D8D /* Assets.xcassets in Resources */,
 				2A7B848701FE46E32F66110F /* InterviewCards.json in Resources */,
+				4D12AEE6637BF669E812982A /* Licenses.json in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -541,6 +548,7 @@
 				4C7D96F2D1D8745274D196D0 /* GoDeeper.swift in Sources */,
 				ED31E6A6878FDAA337FFA869 /* InterviewDeck.swift in Sources */,
 				5F3DF0186973C33EC3D5E080 /* InterviewPrep.swift in Sources */,
+				11AA5792330D66618016CFC1 /* LicensesView.swift in Sources */,
 				22BCCD1B91F4902510E42AE0 /* MVCNoteViewController.swift in Sources */,
 				1A5B31D223BF27D1E9E85D48 /* MVVMNoteRouter.swift in Sources */,
 				E028E1773966ED5AB9CE7A75 /* MVVMNoteViewController.swift in Sources */,

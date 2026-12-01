@@ -81,6 +81,9 @@ unsafe=$([[ ${#existing[@]} -gt 0 ]] && grep -rnE -B6 --include='*.swift' '@unch
 [[ -z "$unsafe" ]] || { echo "✘ add a '// SAFETY:' comment (invariant + removal plan) within 6 lines above:"; echo "$unsafe"; exit 1; }
 echo "✔ all documented"
 
+step "Licenses: every dependency listed and allowed; notices current (scripts/licenses.py)"
+python3 scripts/licenses.py --check
+
 step "References resolve: diagrams, file lists, README links (scripts/verify-references.py)"
 python3 scripts/verify-references.py
 

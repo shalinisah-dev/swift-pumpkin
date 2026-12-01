@@ -94,5 +94,7 @@ ThanksHistory (feature impl) ──▶ ThanksHistoryInterface (contract) ◀─�
 
 ## License
 
+See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for third-party notices (currently none) and run `python3 scripts/licenses.py --check` before adding a dependency.
+
 - **Code: MIT.** Fork it, break it and pick your pumpkin.
 - **Lessons and interview content: [CC BY-NC 4.0](CONTENT-LICENSE.md).** Free to study, share and adapt for non-commercial use, with credit. Want to use the content commercially? [Get in touch](https://github.com/shalinisah-dev/swift-pumpkin/issues).

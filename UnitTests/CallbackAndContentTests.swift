@@ -36,6 +36,14 @@ struct CallbackTests {
 
 @Suite("Content integrity", .tags(.content))
 struct ContentTests {
+  @Test("About screen: bundled licenses name Swadharma Labs and the two licenses")
+  func licensesBundled() {
+    let info = LicenseInfo.bundled
+    #expect(info.holder == "Swadharma Labs LLC")
+    #expect(info.code == "MIT")
+    #expect(info.content == "CC BY-NC 4.0")
+  }
+
   @Test("Interview prep: unique ids, P0s first, every question links to a lesson")
   func interviewPrep() {
     let ids = PrepQuestion.all.map(\.id)

@@ -351,6 +351,7 @@ enum ExtraScreen: Hashable {
   case interviewPrep
   case uiComparison
   case savedNotes
+  case licenses
 }
 
 // MARK: - Home
@@ -362,6 +363,14 @@ struct PatternCatalogView: View {
     NavigationStack {
       PumpkinPatchView()
         .navigationTitle("SwiftPumpkin 🎃")
+        .toolbar {
+          ToolbarItem(placement: .topBarTrailing) {
+            NavigationLink(value: ExtraScreen.licenses) {
+              Label("About", systemImage: "info.circle")
+            }
+            .accessibilityIdentifier("about")
+          }
+        }
         // Keep the title crisp while the path scrolls under it.
         .legibleTitleBar()
         .reservesMiniPlayerSpace()
@@ -384,6 +393,7 @@ struct PatternCatalogView: View {
                   .progression,
                 ])
             case .savedNotes: SavedNotesView()
+            case .licenses: LicensesView()
             }
           }
           .reservesMiniPlayerSpace()
