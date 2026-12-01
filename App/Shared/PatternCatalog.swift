@@ -11,7 +11,7 @@ enum PatternSection: String, CaseIterable, Identifiable {
 /// Every pattern in the app, plus its 30-second interview answer.
 enum PatternID: String, CaseIterable, Identifiable, Hashable {
   case mvc, mvvm, viper, coordinator
-  case dependencyInjection, protocolOriented, facadeModules, repository, factoryBuilder,
+  case protocolOriented, dependencyInjection, facadeModules, repository, factoryBuilder,
     serviceVsSingleton, decoupledLayers, featureModules
   case delegate, pubSub, completionHandler, promisesAsync, concurrency
   case declarative, stateManagement
@@ -21,7 +21,7 @@ enum PatternID: String, CaseIterable, Identifiable, Hashable {
   var section: PatternSection {
     switch self {
     case .mvc, .mvvm, .viper, .coordinator: .ui
-    case .dependencyInjection, .protocolOriented, .facadeModules, .repository, .factoryBuilder,
+    case .protocolOriented, .dependencyInjection, .facadeModules, .repository, .factoryBuilder,
       .serviceVsSingleton, .decoupledLayers, .featureModules:
       .system
     case .delegate, .pubSub, .completionHandler, .promisesAsync, .concurrency: .callbacks
