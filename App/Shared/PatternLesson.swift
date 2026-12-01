@@ -132,10 +132,16 @@ extension PatternLesson.Comparison {
         values: [
           "Production default: isolates presentation logic (testable without UIKit) and navigation (reusable screens) from view lifecycle without VIPER's ceremony, and @Observable avoids RxSwift/Combine binding overhead"
         ]),
-      .init(label: "VIPER", values: ["Adopt selectively, for complex features"]),
+      .init(
+        label: "VIPER",
+        values: [
+          "Adopt selectively when business rules and UI evolve on independent axes (pricing, eligibility, multi-source flows); skip on CRUD screens"
+        ]),
       .init(
         label: "RIBs",
-        values: ["When hierarchical business workflows and scoped lifecycles warrant it"]),
+        values: [
+          "Only when deeply hierarchical business subtrees share one canvas and the team has an in-depth expert; otherwise session coordinators and feature modules are lighter"
+        ]),
     ])
 
   /// Screens where a thin controller is enough and a ViewModel would be indirection.
@@ -310,6 +316,18 @@ extension PatternLesson.Comparison {
         values: [
           "Six-month MVP or ten-year product?", "How much to invest in migration-friendly seams",
         ]),
+      .init(
+        label: "Team buy-in & expertise",
+        values: [
+          "Does at least one engineer know the framework deeply?",
+          "Avoid third-party architecture frameworks (TCA, Needle, RIBs) without an in-depth owner",
+        ]),
+      .init(
+        label: "Delivery & tech debt",
+        values: [
+          "Hard launch window?",
+          "Take intentional, reversible shortcuts behind a clean seam rather than over-engineering upfront",
+        ]),
     ])
 
   /// Which architectural problem each technique addresses.
@@ -352,7 +370,11 @@ extension PatternLesson.Comparison {
       .init(label: "UI coupling", values: ["Higher", "Lower", "Lower"]),
       .init(
         label: "Best suited for",
-        values: ["Simple features", "State-driven features", "Complex modular features"]),
+        values: [
+          "Thin static screens (About, Settings)",
+          "Interactive async screens (feeds, forms, search)",
+          "Multi-source flows with independent business/UI churn",
+        ]),
     ])
 }
 
