@@ -2011,6 +2011,7 @@ extension PatternID {
           "Identity drives everything. Structural identity (if/else branches) and explicit identity (.id, ForEach ids) decide whether state is kept or reset. Unstable ids reset state and break animations.",
           "Where UIKit still wins: high-throughput custom UICollectionViewLayout feeds, TextKit 2 rich editors, and pixel-exact or gesture-scrubbed animations (UIViewPropertyAnimator, CADisplayLink, CALayer.presentation()). SwiftUI's AttributeGraph hides direct layer and scroll-offset control, making gesture-synchronized 120 Hz animations harder.",
           "Incremental adoption: keep UINavigationController as the root shell, add new leaf screens with UIHostingController, modernize cells with UIHostingConfiguration, and share @Observable models across both.",
+          "Interop gotchas: pick one nav-bar owner (UIKit navigationItem vs. SwiftUI .toolbar), use UIHostingConfiguration or sizingOptions = .intrinsicContentSize for self-sizing, and diff inside updateUIView so parent redraws don't reset cursor or scroll state.",
           "Apple's direction: new surfaces (Widgets, Live Activities, visionOS) land in SwiftUI first, while UIKit remains a first-class foundation—iOS 26 added automatic @Observable tracking in UIViewController.updateProperties() specifically for hybrid apps.",
         ],
         comparison: .init(
@@ -2071,7 +2072,44 @@ extension PatternID {
                   }
                 }
                 // Never use `.id(UUID())` in body: a new UUID every redraw resets all child state.
-                """#)
+                """#),
+            .init(
+              heading: "UIKit ↔ SwiftUI interop in both directions",
+              note:
+                "Use UIHostingController for screens, UIHostingConfiguration (iOS 16+) for collection/table cells, and UIViewRepresentable (diffing in updateUIView) to embed UIKit inside SwiftUI.",
+              code: #"""
+                // 1. SwiftUI inside UIKit: push a screen or configure a cell (iOS 16+).
+                let host = UIHostingController(rootView: NoteDetailView(model: model))
+                navigationController.pushViewController(host, animated: true)
+
+                cell.contentConfiguration = UIHostingConfiguration {
+                  NoteRowView(note: note)
+                }
+
+                // 2. UIKit inside SwiftUI: bridge delegates via Coordinator and diff in updateUIView.
+                struct RichTextEditor: UIViewRepresentable {
+                  @Binding var text: String
+
+                  func makeCoordinator() -> Coordinator { Coordinator(text: $text) }
+
+                  func makeUIView(context: Context) -> UITextView {
+                    let view = UITextView()
+                    view.delegate = context.coordinator
+                    return view
+                  }
+
+                  func updateUIView(_ uiView: UITextView, context: Context) {
+                    // Diff first: setting uiView.text unconditionally resets the user's cursor!
+                    if uiView.text != text { uiView.text = text }
+                  }
+
+                  final class Coordinator: NSObject, UITextViewDelegate {
+                    @Binding var text: String
+                    init(text: Binding<String>) { _text = text }
+                    func textViewDidChange(_ textView: UITextView) { text = textView.text }
+                  }
+                }
+                """#),
           ],
           footnote:
             "Use `if/else` only when you genuinely want two different screens (such as SignedOutView vs. SignedInView) with fresh state."
