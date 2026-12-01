@@ -44,7 +44,7 @@ extension PrepQuestion {
   /// The same question answered at three levels.
   static let answerLadder: [(level: String, sounds: String)] = [
     ("Weak", "Names a pattern and a slogan: \"MVVM, because separation of concerns.\""),
-    ("Senior", "Asks about the team and lifespan, picks a structure, names its cost."),
+    ("Senior", "Clarifies the problem being solved, asks about team and lifespan, picks a structure, and names its cost."),
     (
       "Staff",
       "Separates domain, runtime, team and evolution scale; contains essential complexity even with a small team; adds seams only where change is likely; balances immediate delivery with intentional, reversible tech debt and says what it won't build yet."
