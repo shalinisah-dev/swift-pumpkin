@@ -23,12 +23,11 @@ extension DesignWalkthrough {
       "Design the home feed of a social app: an endless, image-heavy list that loads fast and scrolls smoothly.",
     sections: [
       .init(
-        title: "Requirements and numbers",
+        title: "Goals, non-goals and numbers",
         points: [
-          "First content on screen in under a second from a cold start, using cached data.",
-          "No dropped frames: at 120 Hz you have about 8 ms per frame, so nothing heavy on the main thread.",
-          "Pages of about 20 items; prefetch one or two pages ahead, not more, to bound memory and data.",
-          "Readable offline: show the last feed you saw, clearly marked as not fresh.",
+          "Goals: first content on screen in under 1s from cold start (cached), smooth 120 Hz scrolling (~8 ms/frame budget), offline readability.",
+          "Non-goals: post creation/editing, feed ranking ML on device, live video streaming, and cross-device read-position sync.",
+          "Pages of about 20 items; prefetch one or two pages ahead, not more, to bound memory and cellular data.",
         ]),
       .init(
         title: "API and data model",
@@ -75,12 +74,11 @@ extension DesignWalkthrough {
       "Design one-to-one and group chat that lets you send while offline, never shows duplicates, and keeps order.",
     sections: [
       .init(
-        title: "Requirements and numbers",
+        title: "Goals, non-goals and numbers",
         points: [
-          "Sent messages appear instantly, online or not.",
-          "Each message's effect happens exactly once, even if the transport retries.",
-          "Per-conversation ordering; conversations with tens of thousands of messages still scroll smoothly.",
-          "Survives app termination mid-send.",
+          "Goals: instant optimistic sends online or offline, exactly-once effect despite retries, per-conversation ordering, survives termination mid-send.",
+          "Non-goals: voice/video calling, server-side fan-out architecture, search indexing across encrypted history, and multi-device key exchange details.",
+          "Conversations with tens of thousands of messages must still scroll at 120 Hz using windowed database reads.",
         ]),
       .init(
         title: "Data model",
@@ -130,9 +128,11 @@ extension DesignWalkthrough {
       "Design the image loading used by every list in the app: fast, memory-safe, and never showing the wrong image in a reused cell.",
     sections: [
       .init(
-        title: "The numbers that drive the design",
+        title: "Goals, non-goals and the numbers",
         points: [
-          "A decoded sRGB bitmap costs width × height × 4 bytes (about 48 MB for a 4000 × 3000 photo). Wide Color (Display P3) and 16-bit HDR images can double that to 8 bytes per pixel.",
+          "Goals: fast memory + disk hits, bounded memory peaks, off-main decoding, and never flashing the wrong image in a reused cell.",
+          "Non-goals: image editing/filters, CDN/server transcoding pipeline, and video playback.",
+          "A decoded sRGB bitmap costs width × height × 4 bytes (about 48 MB for a 4000 × 3000 photo); Wide Color (Display P3) and 16-bit HDR can double that to 8 bytes per pixel.",
           "Downsampled to a 300 × 300 pt thumbnail at 3x (900 × 900 px), sRGB drops to about 3.2 MB. Downsampling is the single biggest win.",
         ]),
       .init(
@@ -173,8 +173,10 @@ extension DesignWalkthrough {
       "Design sync for a notes app used offline on several devices: edits must converge and nothing may be lost.",
     sections: [
       .init(
-        title: "Data model",
+        title: "Goals, non-goals and data model",
         points: [
+          "Goals: offline reads/writes on multiple devices, eventual per-record convergence with zero silent data loss, and safe background catch-up.",
+          "Non-goals: real-time collaborative cursor editing (Google Docs), multi-user permissions/ACLs, and cross-account sharing.",
           "The local database is the source of truth. Each record has a UUID, a server version, an updatedAt, a dirty flag, and a deleted tombstone.",
           "Never trust device clocks for ordering; use server versions or hybrid logical clocks.",
         ]),
